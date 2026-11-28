@@ -600,7 +600,7 @@
         </div>
 
         <div id="status-bar">
-            <span id="status-text">Ready. Wheel/Pinch to Zoom, Drag to Pan, Click node to copy Target.</span>
+            <span id="status-text">Ready. Wheel/Pinch to Zoom, Drag to Pan, Click node to copy Target, Right-click to copy Song.</span>
             <div class="status-meta">
                 <span id="step-counter">Step: -</span>
                 <span id="list-stats">Songs: 0 | Playing: -</span>
@@ -677,7 +677,7 @@
 
             <h3>Tips &amp; Keyboard Shortcuts</h3>
             <ul>
-                <li><strong>Mouse / Touch:</strong> Drag to pan, scroll wheel or pinch to zoom, click/tap any node to copy its song into <em>Target</em>, hover to inspect neighbours.</li>
+                <li><strong>Mouse / Touch:</strong> Drag to pan, scroll wheel or pinch to zoom, click/tap any node to copy its song into <em>Target</em>, right-click to copy into <em>Song</em>, hover to inspect neighbours.</li>
                 <li><strong>Shortcuts:</strong> <kbd>Enter</kbd> in Song inserts at end, <kbd>Space</kbd> Pause/Resume/Next, <kbd>←</kbd>/<kbd>→</kbd> Step Back/Forward, <kbd>Ctrl+Z</kbd> Undo, <kbd>Esc</kbd> Close Help.</li>
             </ul>
         </div>
@@ -1135,9 +1135,9 @@
                             afterExtra: { first: oldFirst, playing, ptrs: [pn] },
                             source: { kind: 'ptr', key: 'p_node' },
                             targets: [{ kind: 'prev', key: oldFirst }],
-                            phase1Text: 'p_node is going to be used to update the old first node p_previous field.',
-                            phase2Text: 'The old first node p_previous field is selected to be updated.',
-                            phase3Text: 'The old first node p_previous field now points to p_node.'
+                            phase1Text: 'p_node is going to be used to update p_first->p_previous.',
+                            phase2Text: 'p_first->p_previous is selected to be updated.',
+                            phase3Text: 'p_first->p_previous now points to p_node.'
                         });
                         shifted.splice(0, shifted.length, ...shiftedUpdated);
                     }
@@ -1834,13 +1834,80 @@
 
                     const targetIndex = oldItems.findIndex(x => x.id === target);
                     const insertPos = after ? targetIndex + 1 : targetIndex;
+                    const targetBaseNode = base.find(n => n.id === target);
+                    const beforeTarget = targetBaseNode.prev;
+                    const afterTarget = targetBaseNode.next;
+                    let pb = null;
+                    let pa = null;
+
+                    if (after) {
+                        const paInit = this.makePtr('p_after', UNINITIALIZED, base, 1, { x: pt.x + 155, y: V.auxY });
+                        recorder.emit('Function-local pointer p_after is created (uninitialized).', base, {
+                            first,
+                            playing,
+                            ptrs: [pt, paInit],
+                            pause: true
+                        });
+
+                        const paAssigned = this.makePtr('p_after', afterTarget, base, 1, paInit);
+                        recorder.emitAssignment({
+                            beforeNodes: base,
+                            beforeExtra: { first, playing, ptrs: [pt, paInit] },
+                            afterNodes: base,
+                            afterExtra: { first, playing, ptrs: [pt, paAssigned] },
+                            source: { kind: 'next', key: target },
+                            targets: [{ kind: 'ptr', key: 'p_after' }],
+                            phase1Text: afterTarget != null
+                                ? 'p_target->p_next is going to be used to initialize p_after.'
+                                : 'p_target->p_next (NULL) is going to be used to initialize p_after.',
+                            phase2Text: 'p_after is selected to be updated.',
+                            phase3Text: afterTarget != null
+                                ? 'p_after now points to the following node.'
+                                : 'p_after stores NULL.'
+                        });
+                        pa = paAssigned;
+                    } else {
+                        const pbInit = this.makePtr('p_before', UNINITIALIZED, base, 1, { x: pt.x - 155, y: V.auxY });
+                        recorder.emit('Function-local pointer p_before is created (uninitialized).', base, {
+                            first,
+                            playing,
+                            ptrs: [pt, pbInit],
+                            pause: true
+                        });
+
+                        const pbAssigned = this.makePtr('p_before', beforeTarget, base, 1, pbInit);
+                        recorder.emitAssignment({
+                            beforeNodes: base,
+                            beforeExtra: { first, playing, ptrs: [pt, pbInit] },
+                            afterNodes: base,
+                            afterExtra: { first, playing, ptrs: [pt, pbAssigned] },
+                            source: { kind: 'prev', key: target },
+                            targets: [{ kind: 'ptr', key: 'p_before' }],
+                            phase1Text: beforeTarget != null
+                                ? 'p_target->p_previous is going to be used to initialize p_before.'
+                                : 'p_target->p_previous (NULL) is going to be used to initialize p_before.',
+                            phase2Text: 'p_before is selected to be updated.',
+                            phase3Text: beforeTarget != null
+                                ? 'p_before now points to the preceding node.'
+                                : 'p_before stores NULL.'
+                        });
+                        pb = pbAssigned;
+                    }
+
                     const shifted = base.map((n, i) => ({ ...n, x: n.x + (i >= insertPos ? V.step : 0) }));
                     pt = this.makePtr('p_target', target, shifted, 0);
+                    if (after) {
+                        const nextShifted = afterTarget != null ? shifted.find(n => n.id === afterTarget) : null;
+                        pa = this.makePtr('p_after', afterTarget, shifted, 1, { x: nextShifted ? nextShifted.x - 48 : pa.x, y: V.auxY });
+                    } else {
+                        const prevShifted = beforeTarget != null ? shifted.find(n => n.id === beforeTarget) : null;
+                        pb = this.makePtr('p_before', beforeTarget, shifted, 1, { x: prevShifted ? prevShifted.x - 48 : pb.x, y: V.auxY });
+                    }
 
                     recorder.emit('Visualization only: nodes move right to open the insertion gap.', shifted, {
                         first,
                         playing,
-                        ptrs: [pt],
+                        ptrs: after ? [pt, pa] : [pt, pb],
                         pause: true
                     });
 
@@ -1850,7 +1917,7 @@
                     let nn = this.allocNode(UNINITIALIZED, id, V.x + insertPos * V.step, V.tempY, UNINITIALIZED, UNINITIALIZED);
                     let all = [...shifted, nn];
                     const pn = this.makePtr('p_node', id, all, 1, { x: nn.x - 82, y: nn.y - 72 });
-                    const ptrs = [pt, pn];
+                    const ptrs = after ? [pt, pa, pn] : [pt, pb, pn];
 
                     recorder.emit('malloc reserves the new node; p_next and p_previous are uninitialized.', all, {
                         first,
@@ -1870,8 +1937,7 @@
                     });
 
                     const nnWithPrev = { ...nn, prev: previous };
-                    const prevSrc = after ? { kind: 'ptr', key: 'p_target' } : { kind: 'prev', key: target };
-                    const prevSrcName = after ? 'p_target' : 'p_target->p_previous';
+                    const prevSrc = after ? { kind: 'ptr', key: 'p_target' } : { kind: 'ptr', key: 'p_before' };
 
                     recorder.emitAssignment({
                         beforeNodes: all,
@@ -1880,16 +1946,19 @@
                         afterExtra: { first, playing, ptrs },
                         source: prevSrc,
                         targets: [{ kind: 'prev', key: id }],
-                        phase1Text: `${prevSrcName} is going to be used to initialize p_node->p_previous.`,
+                        phase1Text: after
+                            ? 'p_target is going to be used to initialize p_node->p_previous.'
+                            : (previous != null
+                                ? 'p_before is going to be used to initialize p_node->p_previous.'
+                                : 'p_before (NULL) is going to be used to initialize p_node->p_previous.'),
                         phase2Text: 'p_node->p_previous is selected to be updated.',
                         phase3Text: previous != null
-                            ? 'p_node->p_previous now points to the preceding node.'
+                            ? (after ? 'p_node->p_previous now points to the preceding node.' : 'p_node->p_previous now points to p_before.')
                             : 'p_node->p_previous now stores NULL.'
                     });
 
                     const nnBoth = { ...nnWithPrev, next };
-                    const nextSrc = after ? { kind: 'next', key: target } : { kind: 'ptr', key: 'p_target' };
-                    const nextSrcName = after ? 'p_target->p_next' : 'p_target';
+                    const nextSrc = after ? { kind: 'ptr', key: 'p_after' } : { kind: 'ptr', key: 'p_target' };
 
                     recorder.emitAssignment({
                         beforeNodes: [...shifted, nnWithPrev],
@@ -1898,10 +1967,14 @@
                         afterExtra: { first, playing, ptrs },
                         source: nextSrc,
                         targets: [{ kind: 'next', key: id }],
-                        phase1Text: `${nextSrcName} is going to be used to initialize p_node->p_next.`,
+                        phase1Text: after
+                            ? (next != null
+                                ? 'p_after is going to be used to initialize p_node->p_next.'
+                                : 'p_after (NULL) is going to be used to initialize p_node->p_next.')
+                            : 'p_target is going to be used to initialize p_node->p_next.',
                         phase2Text: 'p_node->p_next is selected to be updated.',
                         phase3Text: next != null
-                            ? 'p_node->p_next now points to the following node.'
+                            ? (after ? 'p_node->p_next now points to p_after.' : 'p_node->p_next now points to the following node.')
                             : 'p_node->p_next now stores NULL.'
                     });
 
@@ -1921,12 +1994,12 @@
                                 beforeExtra: { first: newFirst, playing, ptrs },
                                 afterNodes: [...linked, nnBoth],
                                 afterExtra: { first: newFirst, playing, ptrs },
-                                accessPtr: [{ kind: 'ptr', key: 'p_target' }, { kind: 'next', key: target }],
+                                accessPtr: { kind: 'ptr', key: 'p_after' },
                                 source: { kind: 'ptr', key: 'p_node' },
                                 targets: [{ kind: 'prev', key: next }],
-                                phase1Text: 'p_node is going to be used to update p_target->p_next->p_previous.',
-                                phase2Text: 'p_target->p_next->p_previous is selected to be updated.',
-                                phase3Text: 'p_target->p_next->p_previous now points to p_node.'
+                                phase1Text: 'p_node is going to be used to update p_after->p_previous.',
+                                phase2Text: 'p_after->p_previous is selected to be updated.',
+                                phase3Text: 'p_after->p_previous now points to p_node.'
                             });
                         }
 
@@ -1953,7 +2026,7 @@
                                 afterExtra: { first: newFirst, playing, ptrs, statsState: nextState },
                                 source: { kind: 'ptr', key: 'p_node' },
                                 targets: [{ kind: 'struct', key: 'first' }],
-                                phase1Text: 'p_node is going to be used to update p_first.',
+                                phase1Text: 'p_before is NULL; p_node is going to be used to update p_first.',
                                 phase2Text: 'p_first is selected to be updated.',
                                 phase3Text: 'p_first now points to p_node.'
                             });
@@ -1965,12 +2038,12 @@
                                 beforeExtra: { first: newFirst, playing, ptrs },
                                 afterNodes: [...linked, nnBoth],
                                 afterExtra: { first: newFirst, playing, ptrs, statsState: nextState },
-                                accessPtr: [{ kind: 'ptr', key: 'p_target' }, { kind: 'prev', key: target }],
+                                accessPtr: { kind: 'ptr', key: 'p_before' },
                                 source: { kind: 'ptr', key: 'p_node' },
                                 targets: [{ kind: 'next', key: previous }],
-                                phase1Text: 'p_node is going to be used to update p_target->p_previous->p_next.',
-                                phase2Text: 'p_target->p_previous->p_next is selected to be updated.',
-                                phase3Text: 'p_target->p_previous->p_next now points to p_node.'
+                                phase1Text: 'p_node is going to be used to update p_before->p_next.',
+                                phase2Text: 'p_before->p_next is selected to be updated.',
+                                phase3Text: 'p_before->p_next now points to p_node.'
                             });
                         }
 
@@ -1998,13 +2071,19 @@
                         pause: true
                     });
 
-                    recorder.emit(`${opName} returns true; p_target and p_node go out of scope.`, all, {
-                        first: newFirst,
-                        playing,
-                        ptrs,
-                        crossPtrs: ['p_target', 'p_node'],
-                        pause: true
-                    });
+                    recorder.emit(
+                        after
+                            ? `${opName} returns true; p_target, p_after and p_node go out of scope.`
+                            : `${opName} returns true; p_target, p_before and p_node go out of scope.`,
+                        all,
+                        {
+                            first: newFirst,
+                            playing,
+                            ptrs,
+                            crossPtrs: after ? ['p_target', 'p_after', 'p_node'] : ['p_target', 'p_before', 'p_node'],
+                            pause: true
+                        }
+                    );
 
                     recorder.emit('Visualization only: completed playlist.', all, {
                         first: newFirst,
@@ -2132,13 +2211,14 @@
                         pause: true
                     });
 
+                    const ghost = { [id]: { x: nodes[0].x, y: nodes[0].y } };
                     const remain = linked.filter(n => n.id !== id);
                     recorder.emit('Visualization only: the freed node disappears; p_toDelete is dangling.', remain, {
                         first,
                         playing,
                         ptrs: [pd],
                         firstBypass: false,
-                        ghost: { [id]: { x: nodes[0].x, y: nodes[0].y } },
+                        ghost,
                         pause: true
                     });
 
@@ -2150,6 +2230,7 @@
                         first,
                         playing,
                         ptrs: [pd],
+                        ghost,
                         crossPtrs: ['p_toDelete'],
                         statsState: nextState,
                         pause: true
@@ -2300,7 +2381,7 @@
                             ? 'p_before now points to the preceding node.'
                             : 'p_before stores NULL.'
                     });
-                    const pb = pbAssigned;
+                    let pb = pbAssigned;
 
                     const paAssigned = this.makePtr('p_after', after, nodes, 2, paInit);
                     recorder.emitAssignment({
@@ -2318,7 +2399,20 @@
                             ? 'p_after now points to the following node.'
                             : 'p_after stores NULL.'
                     });
-                    const pa = paAssigned;
+                    let pa = paAssigned;
+
+                    const beforeNode = before != null ? nodes.find(n => n.id === before) : null;
+                    const afterNode = after != null ? nodes.find(n => n.id === after) : null;
+                    if (beforeNode || afterNode) {
+                        pb = this.makePtr('p_before', before, nodes, 1, { x: beforeNode ? beforeNode.x - 48 : pb.x, y: V.auxY });
+                        pa = this.makePtr('p_after', after, nodes, 2, { x: afterNode ? afterNode.x - 48 : pa.x, y: V.auxY });
+                        recorder.emit('Visualization only: p_before and p_after align with their targets.', nodes, {
+                            first: first0,
+                            playing,
+                            ptrs: [pd, pb, pa],
+                            pause: true
+                        });
+                    }
                     const ptrs = [pd, pb, pa];
 
                     const linked = nodes.map(n => ({ ...n }));
@@ -2427,6 +2521,7 @@
                         pause: true
                     });
 
+                    const ghost = { [id]: { x: nodes[pos].x, y: nodes[pos].y } };
                     const remain = linked
                         .filter(n => n.id !== id)
                         .map(n => ({ ...n, bypassNext: false, bypassPrev: false, bypassNextAbove: false, bypassPrevBelow: false }));
@@ -2435,18 +2530,25 @@
                         playing,
                         ptrs,
                         firstBypass: false,
-                        ghost: { [id]: { x: nodes[pos].x, y: nodes[pos].y } },
+                        ghost,
                         pause: true
                     });
 
                     const nextItems = Object.freeze(oldItems.filter((_, i) => i !== pos));
                     const nextState = new PlayListState(nextItems, playing);
                     const compact = this.buildNodes(nextItems);
+                    const afterCompact = after != null ? compact.find(n => n.id === after) : null;
+                    const paCompact = this.makePtr('p_after', after, compact, 2, {
+                        x: afterCompact ? afterCompact.x + 90 : pa.x,
+                        y: V.auxY
+                    });
+                    const finalPtrs = [pd, pb, paCompact];
 
                     recorder.emit('PlayList_deleteSong returns true; local pointers go out of scope.', compact, {
                         first,
                         playing,
-                        ptrs,
+                        ptrs: finalPtrs,
+                        ghost,
                         crossPtrs: ['p_toDelete', 'p_before', 'p_after'],
                         statsState: nextState,
                         pause: true
@@ -3006,7 +3108,7 @@
                         targets: [{ kind: 'struct', key: 'first' }],
                         phase1Text: 'All nodes have been freed; p_first is going to be cleared to NULL.',
                         phase2Text: 'p_first is selected to be updated.',
-                        phase3Text: 'p_first now stores NULL; p_playing is selected to be cleared.'
+                        phase3Text: 'p_first now stores NULL.'
                     });
 
                     recorder.emitAssignment({
@@ -3100,6 +3202,7 @@
                     this.canvas.addEventListener('mousemove', e => this.onMouseMove(e));
                     this.canvas.addEventListener('mouseup', () => this.onMouseUp());
                     this.canvas.addEventListener('mouseleave', () => this.onMouseLeave());
+                    this.canvas.addEventListener('contextmenu', e => this.onContextMenu(e));
                     this.canvas.addEventListener('wheel', e => this.onWheel(e), { passive: false });
                     this.canvas.addEventListener('touchstart', e => this.onTouchStart(e), { passive: false });
                     this.canvas.addEventListener('touchmove', e => this.onTouchMove(e), { passive: false });
@@ -3222,6 +3325,17 @@
                     this.isDragging = false;
                     this.pointerDownNode = null;
                     this.updateHover(null);
+                }
+
+                onContextMenu(e) {
+                    const rect = this.canvas.getBoundingClientRect();
+                    const mx = e.clientX - rect.left;
+                    const my = e.clientY - rect.top;
+                    const node = this.getNodeAtScreenPos(mx, my);
+                    if (node) {
+                        e.preventDefault();
+                        if (this.callbacks.onNodeRightClick) this.callbacks.onNodeRightClick(node);
+                    }
                 }
 
                 onWheel(e) {
@@ -4297,6 +4411,10 @@
                             onNodeClick: node => {
                                 document.getElementById('target').value = node.name;
                                 this.viz.setStatus(`Selected target "${node.name}"`);
+                            },
+                            onNodeRightClick: node => {
+                                document.getElementById('song').value = node.name;
+                                this.viz.setStatus(`Selected song "${node.name}"`);
                             },
                             onStateChange: info => this.syncPlaybackUI(info),
                             onSnapshotChange: st => this.updateListStats(st)
