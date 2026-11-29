@@ -7,11 +7,35 @@ export interface ThemePalette {
   NODE_PTR_BG: string;
   NODE_VAL_BG: string;
   VAL_TEXT: string;
+  ARRAY_UNUSED_BG: string;
+  ARRAY_UNUSED_TEXT: string;
+  ARRAY_LABEL_OLD: string;
+  ARRAY_LABEL_NEW: string;
+  SCHEDULER_SCALAR_BG: string;
+  HEAP_NEW: string;
+  HEAP_NEW_TEXT: string;
+  HEAP_COMPARING: string;
+  HEAP_COMPARING_TEXT: string;
+  HEAP_SATISFIED: string;
+  HEAP_SATISFIED_TEXT: string;
+  HEAP_HEAPIFIED: string;
+  HEAP_HEAPIFIED_TEXT: string;
+  HEAP_DELETE_TEXT: string;
+  HEAP_INDEX: string;
+  HEAP_INACTIVE_FILL: string;
+  HEAP_INACTIVE_EDGE: string;
+  HEAP_INACTIVE_TEXT: string;
+  HEAP_LEVELS: readonly string[];
+  HEAP_LEVEL_TEXT: string;
   SONG_BG: string;
   SONG_TEXT: string;
   RED: string;
   LIST_BG: string;
   LIST_ARROW: string;
+  QUEUE_WRAP: string;
+  TRAV_VISITED: string;
+  TRAV_CURRENT: string;
+  TRAV_CONSIDERED: string;
   DANGLING: string;
   TEXT_DARK: string;
   DEFAULT: string;
@@ -22,6 +46,8 @@ export interface ThemePalette {
   UNBALANCED_EDGE: string;
   NEW: string;
   VISIT: string;
+  PROCESSED: string;
+  BADGE_DEPTH: string;
   PIVOT: string;
   CHILD: string;
   CHILD_TEXT: string;
@@ -50,6 +76,13 @@ export interface ThemePalette {
   STRUCT_ROOT_TEXT: string;
   STRUCT_VAL_BG: string;
   STRUCT_VAL_TEXT: string;
+  DICT_KEY_BG: string;
+  DICT_KEY_TEXT: string;
+  DICT_VAL_BG: string;
+  DICT_VAL_TEXT: string;
+  DICT_FIELD_TAG: string;
+  DICT_SUBTEXT: string;
+  DICT_DIVIDER: string;
   STRUCT_ARROW: string;
 }
 
@@ -80,13 +113,17 @@ export interface RecordCell {
   h?: number;
   fill: string;
   radius?: number;
+  stroke?: string;
+  lineWidth?: number;
   text?: string;
+  textOffsetY?: number;
   textColor?: string;
   font?: string;
   dotColor?: string;
   dotR?: number;
   topLabel?: string;
   bottomLabel?: string;
+  fieldLabel?: { text: string; color: string };
 }
 
 export type RecordHitBox =
@@ -120,6 +157,8 @@ export interface SceneRecord {
   text?: string;
   textColor?: string;
   font?: string;
+  textLines?: Array<{ text: string; y: number; color: string; font: string }>;
+  separator?: { x1: number; x2: number; y: number; color: string };
   badges?: RecordBadge[];
   cells?: RecordCell[];
   leftLabel?: {
@@ -161,6 +200,7 @@ export interface ScenePointer {
   dotColor?: string;
   dotR?: number;
   showDot?: boolean;
+  dotAlpha?: number;
 }
 
 export type SceneConnector =
@@ -188,6 +228,20 @@ export type SceneConnector =
       below?: boolean;
       color: string;
       lineWidth?: number;
+      alpha?: number;
+    }
+  | {
+      id: string;
+      route: 'viaArrow';
+      x1: number;
+      y1: number;
+      x2: number;
+      y2: number;
+      midX: number;
+      midY: number;
+      color: string;
+      lineWidth?: number;
+      head?: number;
       alpha?: number;
     }
   | {
@@ -271,9 +325,37 @@ export type SceneConnector =
       lineWidth?: number;
       head?: number;
       alpha?: number;
+    }
+  | {
+      id: string;
+      route: 'wrapArrow';
+      x1: number;
+      y1: number;
+      x2: number;
+      y2: number;
+      bottom: number;
+      color: string;
+      dashed?: boolean;
+      alpha?: number;
+    }
+  | {
+      id: string;
+      route: 'tailArrow';
+      x1: number;
+      y1: number;
+      x2: number;
+      y2: number;
+      offset: number;
+      radius: number;
+      color: string;
+      dashed?: boolean;
+      lineWidth?: number;
+      head?: number;
+      alpha?: number;
     };
 
 export interface SceneDot {
+  id?: string;
   x: number;
   y: number;
   r: number;
@@ -284,6 +366,7 @@ export interface SceneDot {
 export type SceneOverlay =
   | { id: string; kind: 'circleFlash'; x: number; y: number; r?: number }
   | { id: string; kind: 'boxFlash'; x: number; y: number; w: number; h: number }
+  | { id: string; kind: 'linkedNodeFlash'; x: number; y: number; cell: number; nodeWidth: number; elementOffsetY: number }
   | { id: string; kind: 'cross'; x: number; y: number; w: number; h: number }
   | {
       id: string;
@@ -332,6 +415,8 @@ export interface SceneGuide {
 }
 
 export interface CompiledScene {
+  foreground?: { records: SceneRecord[]; pointers: ScenePointer[]; connectors: SceneConnector[]; dots: SceneDot[] };
+  sequenceRibbon?: { label: string; values: readonly number[]; theme: ThemePalette };
   guides?: SceneGuide[];
   backConnectors?: SceneConnector[];
   records: SceneRecord[];
@@ -347,6 +432,9 @@ export interface TraceSnapshot<TState = unknown, TMeta = unknown> {
   meta: TMeta;
   text: string;
   pause: boolean;
+  pauseSeconds?: number;
+  speedScale?: number;
+  morphDurationSeconds?: number;
   visualOnly: boolean;
   keepStatus: boolean;
 }

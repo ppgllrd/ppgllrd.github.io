@@ -1,6 +1,6 @@
 import { TraceRecorder } from '../../core/trace';
 
-export type AVLHighlightKey = 'DEFAULT' | 'NEW' | 'VISIT' | 'PIVOT' | 'CHILD' | 'FOUND' | 'DELETE' | 'CHECK';
+export type AVLHighlightKey = 'DEFAULT' | 'NEW' | 'VISIT' | 'PIVOT' | 'CHILD' | 'FOUND' | 'DELETE' | 'CHECK' | 'PROCESSED';
 
 export interface AVLTraceMeta extends Record<string, unknown> {
   highlights: Map<number, AVLHighlightKey>;
@@ -8,6 +8,7 @@ export interface AVLTraceMeta extends Record<string, unknown> {
   unbalancedPathIds: number[];
   floating: {
     val: number;
+    entryValue?: string;
     targetId: number;
     targetVal?: number;
     side?: 'L' | 'R';
@@ -25,7 +26,8 @@ export interface AVLTraceMeta extends Record<string, unknown> {
     dir: 'CW' | 'CCW';
   } | null;
   arrows: Array<{ from: number; to: number }>;
-  transfer: { from: number; to: number; val: number } | null;
+  transfer: { from: number; to: number; val: number; label?: string } | null;
+  sequence?: number[] | null;
 }
 
 export function emptyAVLMeta(): AVLTraceMeta {
@@ -44,6 +46,7 @@ export function emptyAVLMeta(): AVLTraceMeta {
 export class AVLNode {
   static nextId = 0;
   public readonly value: number;
+  public readonly entryValue?: string;
   public readonly left: AVLNode | null;
   public readonly right: AVLNode | null;
   public readonly height: number;

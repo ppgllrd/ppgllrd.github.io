@@ -4,10 +4,10 @@ import { HelpModal } from './components/HelpModal';
 import { VisualizerWorkspace } from './components/VisualizerWorkspace';
 import { DOMAIN_DESCRIPTORS, type VisualizerDomainId } from './domains/registry';
 
-const DOMAIN_ORDER: VisualizerDomainId[] = ['avl', 'singly', 'playlist', 'heap'];
+const DOMAIN_ORDER: VisualizerDomainId[] = ['avl', 'avlset', 'avldictionary', 'bst', 'linkedstack', 'linkedqueue', 'javalinkedlist', 'javaarraystack', 'javaarrayqueue', 'javaarraylist', 'bft', 'dft', 'leftist', 'maxiphobic', 'hashfunctions', 'dijkstra', 'dijkstraopt', 'linearprobing', 'separatechaining', 'sortedarrayset', 'sortedlinkedset', 'singly', 'linked', 'playlist', 'heap', 'arraylist', 'scheduler', 'binaryheap'];
 
-export default function App() {
-  const [activeDomain, setActiveDomain] = useState<VisualizerDomainId>('avl');
+export default function App({ domain }: { domain?: VisualizerDomainId }) {
+  const [activeDomain, setActiveDomain] = useState<VisualizerDomainId>(domain ?? 'avl');
   const [isDark, setIsDark] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -36,7 +36,7 @@ export default function App() {
           </span>
         </div>
 
-        <nav
+        {!domain && <nav
           aria-label="Data Structure Modules"
           className="order-3 flex w-full items-center gap-1 overflow-x-auto rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 p-0.5 md:order-none md:w-auto md:min-w-0"
         >
@@ -59,7 +59,7 @@ export default function App() {
               </button>
             );
           })}
-        </nav>
+        </nav>}
 
         <div className="flex items-center gap-2 shrink-0">
           <button
@@ -103,6 +103,7 @@ export default function App() {
       <VisualizerWorkspace
         key={activeDomain}
         domainId={activeDomain}
+        standalone={Boolean(domain)}
         isDark={isDark}
         drawerOpen={drawerOpen}
         helpOpen={helpOpen}
