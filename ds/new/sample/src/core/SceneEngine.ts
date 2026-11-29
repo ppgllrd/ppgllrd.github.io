@@ -24,6 +24,8 @@ export interface SceneEngineCallbacks<TState = unknown> {
   onSnapshotChange?: (state: TState) => void;
   onRecordClick?: (payload: unknown) => void;
   onRecordRightClick?: (payload: unknown) => void;
+  onCanvasClick?: (point: { x: number; y: number }) => void;
+  onRecordDrag?: (payload: unknown, point: { x: number; y: number }, phase: 'start' | 'move' | 'end') => boolean;
 }
 
 export interface SceneEngineConfig<TState, TMeta, TViewOpts, TResolved> {
@@ -82,6 +84,7 @@ export class SceneEngine<
   private initialCamera = { x: 0, y: 0 };
   private initialPinchDist = 0;
   private initialScale = 1;
+  private draggingRecord = false;
 
   private resizeObserver: ResizeObserver | null = null;
   private destroyed = false;
@@ -352,6 +355,12 @@ export class SceneEngine<
     this.pointerDownRecord = this.getRecordAtScreenPos(mx, my);
     this.dragStart = { x: mx, y: my };
     this.initialCamera = { x: this.camera.targetX, y: this.camera.targetY };
+    this.draggingRecord = this.pointerDownRecord
+      ? Boolean(this.callbacks.onRecordDrag?.(this.pointerDownRecord.payload, this.screenToWorld(mx, my), 'start')) : false;
+  }
+
+  private screenToWorld(x: number, y: number): { x: number; y: number } {
+    return { x: (x - this.camera.x) / this.camera.scale, y: (y - this.camera.y) / this.camera.scale };
   }
 
   private onMouseMove(e: MouseEvent): void {
@@ -365,6 +374,10 @@ export class SceneEngine<
       if (Math.hypot(dx, dy) > 4) this.dragMoved = true;
 
       if (this.dragMoved) {
+        if (this.draggingRecord && this.pointerDownRecord) {
+          this.callbacks.onRecordDrag?.(this.pointerDownRecord.payload, this.screenToWorld(mx, my), 'move');
+          return;
+        }
         this.camera.targetX = this.initialCamera.x + dx;
         this.camera.targetY = this.initialCamera.y + dy;
         this.canvas.style.cursor = 'grabbing';
@@ -379,16 +392,27 @@ export class SceneEngine<
   }
 
   private onMouseUp(): void {
-    if (this.isDragging && !this.dragMoved && this.pointerDownRecord) {
-      this.callbacks.onRecordClick?.(this.pointerDownRecord.payload);
+    if (this.isDragging) {
+      if (this.draggingRecord && this.pointerDownRecord) {
+        this.callbacks.onRecordDrag?.(this.pointerDownRecord.payload, this.screenToWorld(this.dragStart.x, this.dragStart.y), 'end');
+      }
+      if (!this.dragMoved) {
+        if (this.pointerDownRecord) this.callbacks.onRecordClick?.(this.pointerDownRecord.payload);
+        else this.callbacks.onCanvasClick?.(this.screenToWorld(this.dragStart.x, this.dragStart.y));
+      }
     }
     this.isDragging = false;
+    this.draggingRecord = false;
     this.pointerDownRecord = null;
     this.canvas.style.cursor = this.hoveredRecordId ? 'pointer' : 'default';
   }
 
   private onMouseLeave(): void {
+    if (this.draggingRecord && this.pointerDownRecord) {
+      this.callbacks.onRecordDrag?.(this.pointerDownRecord.payload, this.screenToWorld(this.dragStart.x, this.dragStart.y), 'end');
+    }
     this.isDragging = false;
+    this.draggingRecord = false;
     this.pointerDownRecord = null;
     this.updateHover(null);
   }
@@ -446,7 +470,13 @@ export class SceneEngine<
       this.pointerDownRecord = this.getRecordAtScreenPos(mx, my);
       this.dragStart = { x: mx, y: my };
       this.initialCamera = { x: this.camera.targetX, y: this.camera.targetY };
+      this.draggingRecord = this.pointerDownRecord
+        ? Boolean(this.callbacks.onRecordDrag?.(this.pointerDownRecord.payload, this.screenToWorld(mx, my), 'start')) : false;
     } else if (e.touches.length === 2) {
+      if (this.draggingRecord && this.pointerDownRecord) {
+        this.callbacks.onRecordDrag?.(this.pointerDownRecord.payload, this.screenToWorld(this.dragStart.x, this.dragStart.y), 'end');
+      }
+      this.draggingRecord = false;
       this.isDragging = false;
       this.pointerDownRecord = null;
       this.initialPinchDist = this.getTouchDistance(e.touches);
@@ -464,6 +494,11 @@ export class SceneEngine<
       if (Math.hypot(dx, dy) > 6) this.dragMoved = true;
 
       if (this.dragMoved) {
+        if (this.draggingRecord && this.pointerDownRecord) {
+          this.callbacks.onRecordDrag?.(this.pointerDownRecord.payload,
+            this.screenToWorld(t.clientX - rect.left, t.clientY - rect.top), 'move');
+          return;
+        }
         this.camera.targetX = this.initialCamera.x + dx;
         this.camera.targetY = this.initialCamera.y + dy;
         this.requestRender();
@@ -478,11 +513,18 @@ export class SceneEngine<
   }
 
   private onTouchEnd(e: TouchEvent): void {
-    if (this.isDragging && !this.dragMoved && this.pointerDownRecord) {
-      this.callbacks.onRecordClick?.(this.pointerDownRecord.payload);
+    if (this.isDragging) {
+      if (this.draggingRecord && this.pointerDownRecord) {
+        this.callbacks.onRecordDrag?.(this.pointerDownRecord.payload, this.screenToWorld(this.dragStart.x, this.dragStart.y), 'end');
+      }
+      if (!this.dragMoved) {
+        if (this.pointerDownRecord) this.callbacks.onRecordClick?.(this.pointerDownRecord.payload);
+        else this.callbacks.onCanvasClick?.(this.screenToWorld(this.dragStart.x, this.dragStart.y));
+      }
     }
     if (e.touches.length === 0) {
       this.isDragging = false;
+      this.draggingRecord = false;
       this.pointerDownRecord = null;
       this.initialPinchDist = 0;
     }
@@ -636,7 +678,7 @@ export class SceneEngine<
       this.currentSnapshotIndex = prepared.length - 1;
       this.state = 'IDLE';
       const last = this.snapshots[this.currentSnapshotIndex];
-      if (this.autoFit || startedFromEmpty) {
+      if (this.autoFit && !this.draggingRecord || startedFromEmpty) {
         this.fitBoundsToScreen(this.getSnapBounds(last));
       }
       this.setStatus(last.visualOnly && !last.keepStatus ? 'Ready.' : last.text || 'Ready.');
@@ -828,6 +870,22 @@ export class SceneEngine<
     this.requestRender();
   }
 
+  seek(index: number): void {
+    if (!this.snapshots.length || !Number.isInteger(index)) return;
+    this.currentSnapshotIndex = Math.max(0, Math.min(index, this.snapshots.length - 1));
+    this.isPaused = true;
+    this.singleStepTarget = null;
+    this.morphProgress = 0;
+    this.pauseTimer = 0;
+    this.state = 'IDLE';
+    const snapshot = this.snapshots[this.currentSnapshotIndex];
+    if (this.autoFit) this.fitBoundsToScreen(this.getSnapBounds(snapshot));
+    this.setStatus(snapshot.visualOnly && !snapshot.keepStatus ? '\u00A0' : snapshot.text || 'Ready.');
+    this.notifySnapshot(snapshot);
+    this.notifyState();
+    this.requestRender();
+  }
+
   private isCameraSettled(): boolean {
     return (
       Math.hypot(this.camera.x - this.camera.targetX, this.camera.y - this.camera.targetY) < 0.25 &&
@@ -837,7 +895,7 @@ export class SceneEngine<
 
   private hasAnimatedOverlays(scene: CompiledScene | null): boolean {
     return Boolean(
-      scene?.overlays?.some(o => o.kind === 'circleFlash' || o.kind === 'boxFlash' || o.kind === 'cross')
+      scene?.overlays?.some(o => o.kind === 'circleFlash' || o.kind === 'boxFlash' || o.kind === 'linkedNodeFlash' || o.kind === 'cross')
     );
   }
 
@@ -888,7 +946,9 @@ export class SceneEngine<
     } else if (this.state === 'MORPH') {
       const nextSnap = this.snapshots[this.currentSnapshotIndex + 1];
       const slowSwap = (nextSnap?.meta as { swapMove?: unknown } | undefined)?.swapMove ? 0.38 : 1;
-      this.morphProgress += this.baseMorphSpeed * slowSwap * this.speedMultiplier * dt;
+      const stepSpeed = nextSnap?.speedScale ?? 1;
+      const morphSpeed = nextSnap?.morphDurationSeconds ? 1 / nextSnap.morphDurationSeconds : this.baseMorphSpeed;
+      this.morphProgress += morphSpeed * slowSwap * this.speedMultiplier * stepSpeed * dt;
       if (this.morphProgress >= 1) {
         this.morphProgress = 1;
         const isVisualOnly = Boolean(nextSnap?.visualOnly);
@@ -915,7 +975,7 @@ export class SceneEngine<
           this.notifyState();
         } else if (nextSnap && nextSnap.pause && !isVisualOnly) {
           this.state = 'WAITING';
-          this.pauseTimer = 0.72 / this.speedMultiplier;
+          this.pauseTimer = (nextSnap.pauseSeconds ?? 0.72) / (this.speedMultiplier * stepSpeed);
           this.notifySnapshot(nextSnap);
         } else {
           this.finalizeStep();
@@ -1017,7 +1077,7 @@ export class SceneEngine<
     }
     c.restore();
 
-    this.lastDrawnRecords = scene.records || [];
+    this.lastDrawnRecords = [...scene.records, ...(scene.foreground?.records || [])];
 
     c.save();
     c.setTransform(
@@ -1034,6 +1094,12 @@ export class SceneEngine<
     for (const ptr of scene.pointers || []) this.drawPointerBox(ptr);
     for (const con of scene.connectors || []) this.drawConnector(con);
     for (const dot of scene.dots || []) this.drawDot(dot);
+    if (scene.foreground) {
+      for (const ptr of scene.foreground.pointers) this.drawPointerBox(ptr);
+      for (const rec of scene.foreground.records) this.drawRecord(rec);
+      for (const con of scene.foreground.connectors) this.drawConnector(con);
+      for (const dot of scene.foreground.dots) this.drawDot(dot);
+    }
     for (const ov of scene.overlays || []) this.drawOverlay(ov);
 
     if (this.hoveredRecordId) {
@@ -1042,7 +1108,63 @@ export class SceneEngine<
     }
 
     c.restore();
+    if (scene.sequenceRibbon) {
+      c.save();
+      c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      this.drawSequenceRibbon(scene.sequenceRibbon);
+      c.restore();
+    }
     return scene;
+  }
+
+  private drawSequenceRibbon(ribbon: NonNullable<CompiledScene['sequenceRibbon']>): void {
+    const ctx = this.ctx;
+    const { theme, values, label } = ribbon;
+    const startX = 14, maxRight = this.viewWidth - 135, y = this.viewHeight - 46, h = 32;
+    if (!values.length || maxRight - startX < 140) return;
+    ctx.font = '700 12px "Plus Jakarta Sans", sans-serif';
+    const labelW = ctx.measureText(label).width;
+    const chips = values.map(value => {
+      const text = String(value);
+      return { text, w: Math.max(24, ctx.measureText(text).width + 12) };
+    });
+    const visible: typeof chips = [];
+    let usedW = 0;
+    for (let i = chips.length - 1; i >= 0; i--) {
+      const needed = chips[i].w + (visible.length ? 5 : 0);
+      if (usedW + needed > maxRight - startX - 24 - labelW && visible.length) break;
+      visible.unshift(chips[i]);
+      usedW += needed;
+    }
+    const truncated = visible.length < chips.length;
+    ctx.fillStyle = theme.PILL_BG;
+    ctx.strokeStyle = theme.PILL_BORDER;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(startX, y, 12 + labelW + 8 + (truncated ? 18 : 0) + usedW + 10, h, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = theme.PILL_TEXT;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, startX + 10, y + h / 2);
+    let x = startX + 10 + labelW + 8;
+    if (truncated) {
+      ctx.fillStyle = theme.LEVEL_TEXT;
+      ctx.fillText('…', x, y + h / 2);
+      x += 18;
+    }
+    visible.forEach((chip, index) => {
+      const last = index === visible.length - 1;
+      ctx.fillStyle = last ? theme.PROCESSED : theme.DEFAULT;
+      ctx.beginPath();
+      ctx.roundRect(x, y + 5, chip.w, h - 10, 4);
+      ctx.fill();
+      ctx.fillStyle = last ? '#FFFFFF' : theme.TEXT;
+      ctx.textAlign = 'center';
+      ctx.fillText(chip.text, x + chip.w / 2, y + h / 2 + 0.5);
+      x += chip.w + 5;
+    });
   }
 
   private drawDotGrid(ctx: CanvasRenderingContext2D): void {
@@ -1396,6 +1518,63 @@ export class SceneEngine<
       const angle = Math.atan2(con.y2 - con.cp2Y, con.x2 - con.cp2X);
       this.drawCurvedArrowHead(con.x2, con.y2, angle, con.color, con.head || 15);
       c.restore();
+    } else if (con.route === 'wrapArrow') {
+      const radius = 12;
+      const right = con.x1 + 48;
+      const left = con.x2 - 48;
+      c.save();
+      c.globalAlpha *= alpha;
+      c.strokeStyle = con.color;
+      c.lineWidth = 3;
+      c.lineJoin = 'round';
+      c.lineCap = 'round';
+      if (con.dashed) c.setLineDash([8, 6]);
+      c.beginPath();
+      c.moveTo(con.x1, con.y1);
+      c.lineTo(right - radius, con.y1);
+      c.quadraticCurveTo(right, con.y1, right, con.y1 + radius);
+      c.lineTo(right, con.bottom - radius);
+      c.quadraticCurveTo(right, con.bottom, right - radius, con.bottom);
+      c.lineTo(left + radius, con.bottom);
+      c.quadraticCurveTo(left, con.bottom, left, con.bottom - radius);
+      c.lineTo(left, con.y2 + radius);
+      c.quadraticCurveTo(left, con.y2, left + radius, con.y2);
+      c.lineTo(con.x2 - 14, con.y2);
+      c.stroke();
+      c.setLineDash([]);
+      this.drawCurvedArrowHead(con.x2, con.y2, 0, con.color, 20);
+      c.restore();
+    } else if (con.route === 'viaArrow') {
+      const angle = Math.atan2(con.y2 - con.midY, con.x2 - con.midX);
+      const head = con.head ?? 17;
+      c.save();
+      c.globalAlpha *= alpha;
+      c.strokeStyle = con.color;
+      c.lineWidth = con.lineWidth ?? 3;
+      c.beginPath();
+      c.moveTo(con.x1, con.y1);
+      c.arcTo(con.midX, con.midY, con.x2, con.y2, 16);
+      c.lineTo(con.x2 - head * 0.8 * Math.cos(angle), con.y2 - head * 0.8 * Math.sin(angle));
+      c.stroke();
+      this.drawCurvedArrowHead(con.x2, con.y2, angle, con.color, head);
+      c.restore();
+    } else if (con.route === 'tailArrow') {
+      const cornerX = con.x2 - con.offset;
+      const angle = Math.atan2(con.y2 - con.y1, con.x2 - cornerX);
+      const head = con.head ?? 16;
+      const shorten = head * 0.8;
+      c.save();
+      c.globalAlpha *= alpha;
+      c.strokeStyle = con.color;
+      c.lineWidth = con.lineWidth ?? 3;
+      if (con.dashed) c.setLineDash([8, 6]);
+      c.beginPath();
+      c.moveTo(con.x1, con.y1);
+      if (cornerX > con.x1) c.arcTo(cornerX, con.y1, con.x2, con.y2, con.radius);
+      c.lineTo(con.x2 - shorten * Math.cos(angle), con.y2 - shorten * Math.sin(angle));
+      c.stroke();
+      this.drawCurvedArrowHead(con.x2, con.y2, angle, con.color, head);
+      c.restore();
     } else if (con.route === 'detour') {
       this.drawDetourArrow(
         con.x1,
@@ -1483,7 +1662,7 @@ export class SceneEngine<
         y: ptr.y + ptr.h / 2,
         r: ptr.dotR || 7,
         color: ptr.dotColor,
-        alpha: 1
+        alpha: ptr.dotAlpha ?? 1
       });
     }
 
@@ -1526,6 +1705,21 @@ export class SceneEngine<
         c.textBaseline = 'middle';
         c.fillText(rec.text, 0, 1);
       }
+      if (rec.separator) {
+        c.strokeStyle = rec.separator.color;
+        c.lineWidth = 1;
+        c.beginPath();
+        c.moveTo(rec.separator.x1, rec.separator.y);
+        c.lineTo(rec.separator.x2, rec.separator.y);
+        c.stroke();
+      }
+      for (const line of rec.textLines || []) {
+        c.fillStyle = line.color;
+        c.font = line.font;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText(line.text, 0, line.y);
+      }
     } else {
       const w = rec.w ?? 0;
       const h = rec.h ?? 0;
@@ -1553,13 +1747,20 @@ export class SceneEngine<
         const cx = cell.offsetX;
         const cy = cell.offsetY ?? 0;
         const ch = cell.h ?? h;
-        this.rect(cx, cy, cell.w, ch, cell.fill, 1, null, 0, cell.radius ?? 6);
+        this.rect(cx, cy, cell.w, ch, cell.fill, 1, cell.stroke ?? null, cell.lineWidth ?? 0, cell.radius ?? 6);
 
+        if (cell.fieldLabel) {
+          c.fillStyle = cell.fieldLabel.color;
+          c.font = '700 8px "IBM Plex Mono", monospace';
+          c.textAlign = 'left';
+          c.textBaseline = 'top';
+          c.fillText(cell.fieldLabel.text, cx + 3.5, cy + 2);
+        }
         if (cell.text) {
           this.text(
             cell.text,
             cx + cell.w / 2,
-            cy + ch / 2 + 1,
+            cy + ch / 2 + (cell.textOffsetY ?? 1),
             cell.font || '700 18px sans-serif',
             'center',
             cell.textColor || this.theme.TEXT_DARK,
@@ -1646,6 +1847,23 @@ export class SceneEngine<
       c.lineWidth = 5;
       c.beginPath();
       c.roundRect(ov.x, ov.y, ov.w, ov.h, 10);
+      c.stroke();
+      c.restore();
+    } else if (ov.kind === 'linkedNodeFlash') {
+      const { x, y, cell: w, nodeWidth: nw, elementOffsetY } = ov;
+      const p = 8, r = 8, ey = y + elementOffsetY;
+      c.save();
+      c.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(performance.now() / 110));
+      c.strokeStyle = this.theme.RED;
+      c.lineWidth = 5;
+      c.beginPath();
+      c.moveTo(x - p + r, ey - p); c.lineTo(x + w + p - r, ey - p);
+      c.arcTo(x + w + p, ey - p, x + w + p, ey - p + r, r); c.lineTo(x + w + p, y - p - r);
+      c.arcTo(x + w + p, y - p, x + w + p + r, y - p, r); c.lineTo(x + nw + p - r, y - p);
+      c.arcTo(x + nw + p, y - p, x + nw + p, y - p + r, r); c.lineTo(x + nw + p, y + w + p - r);
+      c.arcTo(x + nw + p, y + w + p, x + nw + p - r, y + w + p, r); c.lineTo(x - p + r, y + w + p);
+      c.arcTo(x - p, y + w + p, x - p, y + w + p - r, r); c.lineTo(x - p, ey - p + r);
+      c.arcTo(x - p, ey - p, x - p + r, ey - p, r); c.closePath();
       c.stroke();
       c.restore();
     } else if (ov.kind === 'cross') {
