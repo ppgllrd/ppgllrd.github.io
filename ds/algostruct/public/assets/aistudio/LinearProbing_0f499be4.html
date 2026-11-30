@@ -1,0 +1,2638 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linear Probing Hash Table Visualizer</title>
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --panel-bg: #f5f6f8;
+            --panel-alt: #eceff1;
+            --border-color: #d8dee4;
+            --text-primary: #1f2328;
+            --text-secondary: #57606a;
+            --card-bg: rgba(255, 255, 255, 0.95);
+            --input-bg: #ffffff;
+            --input-border: #9aa4b2;
+
+            --btn-insert: #2E7D32;
+            --btn-delete: #c62828;
+            --btn-search: #1565C0;
+            --btn-undo: #6A1B9A;
+            --btn-gray: #546E7A;
+            --btn-random: #EF6C00;
+            --btn-step: #37474F;
+        }
+
+        body.dark {
+            --bg-color: #0f1419;
+            --panel-bg: #161b22;
+            --panel-alt: #1f2630;
+            --border-color: #30363d;
+            --text-primary: #e6edf3;
+            --text-secondary: #9da7b3;
+            --card-bg: rgba(22, 27, 34, 0.94);
+            --input-bg: #0d1117;
+            --input-border: #444c56;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, Tahoma, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            user-select: none;
+            transition: background-color 0.2s, color 0.2s;
+        }
+
+        header {
+            padding: 8px 16px;
+            background-color: var(--panel-bg);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            border-bottom: 1px solid var(--border-color);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+            flex-shrink: 0;
+            z-index: 10;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .gui {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px 14px;
+            width: 100%;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.1rem;
+            color: var(--text-primary);
+            letter-spacing: -0.01em;
+        }
+
+        .controls,
+        .sub-controls {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .sub-controls {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            gap: 8px;
+        }
+
+        .divider {
+            width: 1px;
+            height: 20px;
+            background: var(--border-color);
+            margin: 0 2px;
+        }
+
+        .field-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        input[type="text"],
+        select {
+            padding: 5px 8px;
+            border-radius: 5px;
+            border: 1px solid var(--input-border);
+            background: var(--input-bg);
+            color: var(--text-primary);
+            font-weight: 600;
+            font-size: 0.84rem;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        input[type="text"] {
+            width: 118px;
+        }
+
+        input[type="text"]:focus,
+        select:focus {
+            outline: none;
+            border-color: var(--btn-search);
+            box-shadow: 0 0 0 2px rgba(21, 101, 192, 0.2);
+        }
+
+        input[type="text"].input-error {
+            border-color: var(--btn-delete);
+            box-shadow: 0 0 0 2px rgba(198, 40, 40, 0.25);
+        }
+
+        input[type="range"] {
+            width: 85px;
+            cursor: pointer;
+            accent-color: var(--btn-search);
+        }
+
+        .toggle-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            font-size: 0.82rem;
+            color: var(--text-primary);
+            padding: 3px 6px;
+            border-radius: 4px;
+            background: var(--panel-alt);
+            border: 1px solid var(--border-color);
+        }
+
+        .toggle-label input {
+            cursor: pointer;
+            margin: 0;
+        }
+
+        button {
+            padding: 6px 11px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            color: white;
+            transition: filter 0.15s, transform 0.1s, opacity 0.15s;
+            font-size: 0.82rem;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+            white-space: nowrap;
+        }
+
+        button:hover:not(:disabled) {
+            filter: brightness(1.08);
+        }
+
+        button:active:not(:disabled) {
+            transform: scale(0.96);
+        }
+
+        button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .btn-insert { background-color: var(--btn-insert); }
+        .btn-delete { background-color: var(--btn-delete); }
+        .btn-search { background-color: var(--btn-search); }
+        .btn-undo { background-color: var(--btn-undo); }
+        .btn-clear { background-color: var(--btn-gray); }
+        .btn-random { background-color: var(--btn-random); }
+        .btn-step { background-color: var(--btn-step); padding: 6px 9px; }
+
+        .btn-pause {
+            background-color: #455A64;
+            min-width: 72px;
+        }
+
+        .btn-icon {
+            background-color: var(--panel-alt);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            font-size: 0.86rem;
+            padding: 4px 10px;
+            box-shadow: none;
+        }
+
+        .btn-help {
+            background-color: #607D8B;
+            font-size: 0.95rem;
+            width: 30px;
+            height: 30px;
+            padding: 0;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .speed-badge {
+            font-family: monospace;
+            font-weight: 700;
+            min-width: 38px;
+            text-align: center;
+            color: var(--text-primary);
+        }
+
+        #status-bar {
+            padding-top: 6px;
+            font-size: 0.84rem;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            color: var(--text-secondary);
+        }
+
+        #status-text {
+            font-weight: 600;
+            color: var(--text-primary);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .status-meta {
+            display: flex;
+            gap: 12px;
+            flex-shrink: 0;
+            font-family: monospace;
+            font-size: 0.8rem;
+        }
+
+        #canvas-container {
+            flex-grow: 1;
+            position: relative;
+            overflow: hidden;
+            background-color: var(--bg-color);
+            cursor: default;
+            min-height: 0;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        #legend {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: var(--card-bg);
+            padding: 8px 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 0.78rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+            backdrop-filter: blur(4px);
+            max-width: 220px;
+            z-index: 5;
+        }
+
+        .legend-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+            gap: 12px;
+        }
+
+        #legend.collapsed .legend-header {
+            margin-bottom: 0;
+        }
+
+        #legend.collapsed .legend-body {
+            display: none;
+        }
+
+        .legend-toggle {
+            background: var(--panel-alt);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 1px 6px;
+            font-size: 0.75rem;
+            box-shadow: none;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 5px;
+            color: var(--text-primary);
+        }
+
+        .legend-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .square {
+            width: 14px;
+            height: 14px;
+            border-radius: 25%;
+            flex-shrink: 0;
+            border: 1px solid rgba(0, 0, 0, 0.15);
+        }
+
+        .arrow-icon {
+            font-size: 15px;
+            font-weight: bold;
+            width: 14px;
+            text-align: center;
+            line-height: 1;
+        }
+
+        .badge-icon {
+            font-family: monospace;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 1px 3px;
+            border-radius: 3px;
+            background: #EDE7F6;
+            color: #5E35B1;
+            border: 1px solid #B39DDB;
+            line-height: 1;
+            flex-shrink: 0;
+        }
+
+        #camera-controls {
+            position: absolute;
+            bottom: 14px;
+            right: 14px;
+            display: flex;
+            gap: 5px;
+            z-index: 5;
+        }
+
+        #camera-controls button {
+            background: var(--card-bg);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+            padding: 6px 10px;
+            font-size: 0.85rem;
+        }
+
+        #tooltip {
+            position: fixed;
+            display: none;
+            background: rgba(15, 20, 25, 0.92);
+            color: #ffffff;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.82rem;
+            pointer-events: none;
+            z-index: 1000;
+            white-space: nowrap;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+            line-height: 1.4;
+        }
+
+        .tooltip-item { font-weight: bold; color: #ff8a80; }
+        .tooltip-hash { font-weight: bold; color: #80d8ff; }
+
+        /* Array & Log Drawer */
+        #info-drawer {
+            background: var(--panel-bg);
+            border-top: 1px solid var(--border-color);
+            padding: 8px 16px;
+            display: none;
+            gap: 16px;
+            flex-wrap: wrap;
+            max-height: 170px;
+            overflow-y: auto;
+            flex-shrink: 0;
+            font-size: 0.82rem;
+        }
+
+        #info-drawer.open {
+            display: flex;
+        }
+
+        .drawer-col {
+            flex: 1 1 280px;
+            min-width: 240px;
+        }
+
+        .drawer-title {
+            font-weight: 700;
+            margin-bottom: 4px;
+            color: var(--text-primary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        #cell-list {
+            font-family: monospace;
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            max-height: 105px;
+            overflow-y: auto;
+            line-height: 1.45;
+        }
+
+        #op-log {
+            margin: 0;
+            padding-left: 18px;
+            max-height: 105px;
+            overflow-y: auto;
+            color: var(--text-secondary);
+            font-family: monospace;
+            font-size: 0.78rem;
+        }
+
+        #op-log li {
+            line-height: 1.4;
+        }
+
+        #author {
+            width: 100%;
+            background: var(--panel-alt);
+            font-size: 0.74em;
+            color: var(--text-secondary);
+            text-align: center;
+            padding: 5px 10px;
+            border-top: 1px solid var(--border-color);
+            flex-shrink: 0;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.55);
+            backdrop-filter: blur(2px);
+        }
+
+        .modal-content {
+            background-color: var(--panel-bg);
+            color: var(--text-primary);
+            margin: 4% auto;
+            padding: 20px 24px;
+            border: 1px solid var(--border-color);
+            width: 90%;
+            max-width: 660px;
+            border-radius: 10px;
+            max-height: 84vh;
+            overflow-y: auto;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+        }
+
+        .close {
+            color: var(--text-secondary);
+            float: right;
+            font-size: 26px;
+            font-weight: bold;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        .close:hover {
+            color: var(--text-primary);
+        }
+
+        h2 { color: #2E7D32; margin-top: 0; }
+        body.dark h2 { color: #66BB6A; }
+        h3 {
+            color: #1565C0;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 4px;
+            margin-top: 16px;
+        }
+        body.dark h3 { color: #64B5F6; }
+        .modal p, .modal li { font-size: 0.92rem; line-height: 1.5; }
+
+        .complexity {
+            font-family: monospace;
+            background: var(--panel-alt);
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: #c62828;
+            border: 1px solid var(--border-color);
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+        body.dark .complexity { color: #ff8a80; }
+
+        kbd {
+            background: var(--panel-alt);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 1px 5px;
+            font-family: monospace;
+            font-size: 0.85em;
+        }
+
+        @media (max-width: 768px) {
+            header { padding: 8px 10px; }
+            h1 { font-size: 0.98rem; }
+            input[type="text"] { width: 96px; }
+            .divider { display: none; }
+            #legend { max-width: 175px; font-size: 0.72rem; top: 8px; left: 8px; right: auto; }
+            .status-meta { display: none; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="header-top">
+            <h1>Linear Probing Hash Table Visualizer</h1>
+            <div class="header-actions">
+                <button class="btn-icon" id="btnDrawer" title="Toggle Array &amp; Log">Array &amp; Log</button>
+                <button class="btn-icon" id="btnTheme" title="Toggle Dark / Light Theme">Dark</button>
+                <button class="btn-help" id="btnHelp" title="Help / Algorithms &amp; Shortcuts" aria-label="Help">?</button>
+            </div>
+        </div>
+
+        <div class="gui">
+            <div class="controls">
+                <input type="text" id="inputValue" placeholder="e.g. A, 42, cat"
+                    title="Enter a key (char, integer, or comma-separated list). Enter = Insert">
+                <button class="btn-insert" id="btnInsert" title="Insert or update key(s)">Insert</button>
+                <button class="btn-delete" id="btnDelete" title="Delete key(s)">Delete</button>
+                <button class="btn-search" id="btnSearch" title="Search key">Search</button>
+
+                <div class="divider"></div>
+
+                <label class="field-label" title="Initial number of cells">Cap
+                    <select id="selInitCap" autocomplete="off">
+                        <option value="7">7</option>
+                        <option value="11" selected>11</option>
+                        <option value="17">17</option>
+                    </select>
+                </label>
+
+                <label class="field-label" title="Maximum load factor before rehashing">Max &alpha;
+                    <select id="selMaxLF" autocomplete="off">
+                        <option value="0.5" selected>0.5</option>
+                        <option value="0.75">0.75</option>
+                        <option value="0.9">0.9</option>
+                    </select>
+                </label>
+
+                <label class="field-label" title="Deletion strategy">Del
+                    <select id="selDelMode" autocomplete="off">
+                        <option value="rehashCluster" selected>Rehash Cluster</option>
+                        <option value="backward">Backward Shift</option>
+                    </select>
+                </label>
+
+                <div class="divider"></div>
+
+                <button class="btn-random" id="btnRandom" title="Fill with random keys">Random Fill</button>
+                <label class="toggle-label" title="Run operations instantly without animation">
+                    <input type="checkbox" id="chkInstant" autocomplete="off"> Instant
+                </label>
+
+                <div class="divider"></div>
+
+                <button class="btn-undo" id="btnUndo" title="Undo last modification (Ctrl+Z)" disabled>Undo</button>
+                <button class="btn-clear" id="btnClear" title="Clear the table">Clear</button>
+            </div>
+
+            <div class="sub-controls">
+                <label for="speedSlider">Speed:</label>
+                <input type="range" id="speedSlider" min="0.25" max="3" step="0.25" value="1"
+                    title="Animation speed multiplier" autocomplete="off">
+                <span class="speed-badge" id="speedLabel">1.0x</span>
+
+                <button class="btn-step" id="btnStepBack" title="Step Backward (Left Arrow)" disabled>|&lt;</button>
+                <button class="btn-pause" id="btnPause" title="Pause or Resume (Space)" disabled>Pause</button>
+                <button class="btn-step" id="btnStepFwd" title="Step Forward (Right Arrow)" disabled>&gt;|</button>
+                <button class="btn-step" id="btnSkip" title="Skip animation to end" disabled>&gt;&gt;|</button>
+
+                <label class="toggle-label" title="Automatically fit camera on operations">
+                    <input type="checkbox" id="chkAutoFit" checked autocomplete="off"> Auto-Fit
+                </label>
+            </div>
+        </div>
+
+        <div id="status-bar">
+            <span id="status-text">Ready. Wheel/Pinch to Zoom, Drag to Pan, Hover/Click any key.</span>
+            <div class="status-meta">
+                <span id="step-counter">Step: -</span>
+                <span id="ht-stats">Size: 0 | Cap: 11 | &alpha;: 0.00 | Max Cluster: 0</span>
+            </div>
+        </div>
+    </header>
+
+    <div id="canvas-container">
+        <canvas id="htCanvas"></canvas>
+
+        <div id="legend">
+            <div class="legend-header">
+                <span>Legend</span>
+                <button class="legend-toggle" id="btnToggleLegend" title="Collapse/Expand Legend">−</button>
+            </div>
+            <div class="legend-body">
+                <div class="legend-item"><div class="square" style="background:#99FFFF;"></div><span>Empty / Occupied Cell</span></div>
+                <div class="legend-item"><div class="square" style="background:#B0F9B0;"></div><span>Stored Key</span></div>
+                <div class="legend-item"><div class="badge-icon">h:3 +2</div><span>Home Hash &amp; Displacement</span></div>
+                <div class="legend-item"><div class="square" style="background:#E1BEE7;"></div><span>Probe Check</span></div>
+                <div class="legend-item"><div class="square" style="background:#00E676;"></div><span>Match / Insert Hit</span></div>
+                <div class="legend-item"><div class="square" style="background:#FFCA28; border:1px solid #EF6C00;"></div><span>Updated Key (Duplicate)</span></div>
+                <div class="legend-item"><div class="square" style="background:#D32F2F;"></div><span>Search Miss / Hole</span></div>
+                <div class="legend-item"><div class="arrow-icon" style="color:#7F00FF;">&#8631;</div><span>Probe Path</span></div>
+                <div class="legend-item"><div class="arrow-icon" style="color:#D50000;">&#8630;</div><span>Backward Shift</span></div>
+                <div class="legend-item"><div class="square" style="background:#FFD700;"></div><span>Rehashing / Moving Key</span></div>
+            </div>
+        </div>
+
+        <div id="camera-controls">
+            <button id="btnZoomOut" title="Zoom Out">−</button>
+            <button id="btnFitView" title="Fit Table to Screen">Fit</button>
+            <button id="btnZoomIn" title="Zoom In">+</button>
+        </div>
+
+        <div id="tooltip"></div>
+    </div>
+
+    <div id="info-drawer">
+        <div class="drawer-col">
+            <div class="drawer-title">Cells, Hash &amp; Probe Distance</div>
+            <div id="cell-list">-</div>
+        </div>
+        <div class="drawer-col">
+            <div class="drawer-title">
+                <span>Operation Log</span>
+                <button class="legend-toggle" id="btnClearLog">Clear Log</button>
+            </div>
+            <ol id="op-log"></ol>
+        </div>
+    </div>
+
+    <div id="author">Pepe Gallardo. Dpto. Lenguajes y Ciencias de la Computación. Universidad de Málaga</div>
+
+    <!-- Help Modal -->
+    <div id="helpModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-content">
+            <span class="close" id="btnCloseModal">&times;</span>
+            <h2 id="modalTitle">Linear Probing Hash Table</h2>
+
+            <h3>Concept</h3>
+            <p>An open addressing strategy where collisions are resolved by probing linearly: <code>(index + 1) % keys.length</code>. All keys belonging to a probe sequence form a contiguous <strong>cluster</strong> terminated by a <code>null</code> cell. Displaced keys display a badge <code>h:home (+dist)</code> indicating their home hash index and probe distance.</p>
+
+            <h3>Operations &amp; Complexity (aligned with Java)</h3>
+            <ul>
+                <li><strong>Insert</strong> <span class="complexity">O(1) avg</span> — First checks <code>loadFactor() &gt; maxLoadFactor</code> (rehashing to next prime &gt; <code>2 * capacity</code> if exceeded, <span class="complexity">O(n)</span>). Then calls <code>searchIndex(key)</code>: if an empty slot is found, inserts and increments <code>size</code>; if the key already exists, updates <code>keys[index] = key</code> (amber highlight).</li>
+                <li><strong>Search</strong> <span class="complexity">O(1) avg</span> — Probes from <code>hash(key)</code> until the key is found (<strong>Hit</strong>) or a <code>null</code> slot is encountered (<strong>Miss</strong>).</li>
+                <li><strong>Delete (Rehash Cluster — default)</strong> <span class="complexity">O(1) avg</span> — Mode that clears and re-inserts every subsequent key in the cluster.</li>
+                <li><strong>Delete (Backward Shift)</strong> — Alternative that empties the found slot (hole) and scans forward in the cluster. The first key whose <code>probeDistance(hash, hole) &lt; probeDistance(hash, current)</code> is shifted back into the hole, repeating until a <code>null</code> cell is reached.</li>
+            </ul>
+
+            <h3>Tips &amp; Keyboard Shortcuts</h3>
+            <ul>
+                <li><strong>Batch Insert / Delete:</strong> Enter comma-separated keys (e.g., <code>A, B, 42, cat</code>).</li>
+                <li><strong>Shortcuts:</strong> <kbd>Enter</kbd> Insert, <kbd>Space</kbd> Pause/Resume, <kbd>←</kbd>/<kbd>→</kbd> Step Back/Forward, <kbd>Ctrl+Z</kbd> Undo, <kbd>Esc</kbd> Close Help.</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        (() => {
+            'use strict';
+
+            const LIGHT_THEME = {
+                STRUCT_KEYS_BG: '#99FFFF',
+                STRUCT_STATS_BG: '#B0F9B0',
+                CELL_BG: '#99FFFF',
+                CELL_STROKE: '#FFFFFF',
+                DOT: '#1668BD',
+                ARROW_REF: '#1668BD',
+                DATA_BG: '#B0F9B0',
+                TEXT_RED: '#E60000',
+                TEXT_MAIN: '#1F2328',
+                TEXT_MUTED: '#6B7280',
+                ARROW_PROBE: '#7F00FF',
+                ARROW_SHIFT: '#D50000',
+                MISS_RING: '#D32F2F',
+                MISS_CELL_BG: '#D32F2F',
+                HOLE_BG: '#FFCDD2',
+                HOLE_STROKE: '#D32F2F',
+                HIT_CELL: '#00E676',
+                UPDATE_BG: '#FFCA28',
+                UPDATE_STROKE: '#EF6C00',
+                PROBE_CHECK_BG: '#E1BEE7',
+                HASH_BOX_BG: '#CC99FF',
+                FLY_BG: '#FFD700',
+                HOVER_RING: '#FF6D00',
+                DIST_BADGE_BG: '#EDE7F6',
+                DIST_BADGE_BORDER: '#B39DDB',
+                DIST_BADGE_TEXT: '#4527A0'
+            };
+
+            const DARK_THEME = {
+                ...LIGHT_THEME,
+                STRUCT_KEYS_BG: '#184e5e',
+                STRUCT_STATS_BG: '#245832',
+                CELL_BG: '#184e5e',
+                CELL_STROKE: '#30363d',
+                DOT: '#58A6FF',
+                ARROW_REF: '#58A6FF',
+                DATA_BG: '#245832',
+                TEXT_RED: '#FF8A80',
+                TEXT_MAIN: '#E6EDF3',
+                TEXT_MUTED: '#9DA7B3',
+                ARROW_PROBE: '#CE93D8',
+                HOLE_BG: '#5c1f24',
+                HOLE_STROKE: '#ff6b6b',
+                PROBE_CHECK_BG: '#6A1B9A',
+                UPDATE_BG: '#FFB300',
+                UPDATE_STROKE: '#FFE082',
+                HASH_BOX_BG: '#6A1B9A',
+                HOVER_RING: '#FFB300',
+                DIST_BADGE_BG: '#2d2244',
+                DIST_BADGE_BORDER: '#7e57c2',
+                DIST_BADGE_TEXT: '#d1c4e9'
+            };
+
+            let COLORS = LIGHT_THEME;
+
+            function isPrime(num) {
+                if (num <= 1) return false;
+                if (num <= 3) return true;
+                if (num % 2 === 0 || num % 3 === 0) return false;
+                for (let i = 5; i * i <= num; i += 6) {
+                    if (num % i === 0 || num % (i + 2) === 0) return false;
+                }
+                return true;
+            }
+
+            function nextPrime(num) {
+                if (num <= 1) return 2;
+                let p = num;
+                while (!isPrime(++p));
+                return p;
+            }
+
+            class LinearProbingHashTable {
+                // Default initial capacity synchronized to 11
+                constructor(capacity = 11, maxLoadFactor = 0.5) {
+                    this.capacity = capacity;
+                    this.table = new Array(capacity).fill(null);
+                    this.size = 0;
+                    this.maxLoadFactor = maxLoadFactor;
+                    this.history = [];
+                    this.probePath = [];
+                }
+
+                saveToHistory() {
+                    this.history.push({
+                        table: [...this.table],
+                        size: this.size,
+                        capacity: this.capacity,
+                        maxLoadFactor: this.maxLoadFactor
+                    });
+                    if (this.history.length > 25) this.history.shift();
+                }
+
+                discardLastHistory() {
+                    if (this.history.length > 0) this.history.pop();
+                }
+
+                restoreFromHistory() {
+                    if (this.history.length === 0) return null;
+                    const state = this.history.pop();
+                    this.table = state.table;
+                    this.size = state.size;
+                    this.capacity = state.capacity;
+                    this.maxLoadFactor = state.maxLoadFactor;
+                    return this;
+                }
+
+                loadFactor() {
+                    return this.size / this.capacity;
+                }
+
+                advance(index) {
+                    return (index + 1) % this.capacity;
+                }
+
+                hashDetails(key, cap = this.capacity) {
+                    if (/^-?\d+$/.test(key)) {
+                        const n = parseInt(key, 10) | 0;
+                        const idx = (n & 0x7fffffff) % cap;
+                        return { idx, desc: `${n} mod ${cap} = ${idx}` };
+                    }
+                    if (key.length === 1) {
+                        const code = key.charCodeAt(0);
+                        const idx = (code & 0x7fffffff) % cap;
+                        return { idx, desc: `ASCII('${key}')=${code} mod ${cap} = ${idx}` };
+                    }
+                    let h = 0;
+                    for (let i = 0; i < key.length; i++) {
+                        h = (Math.imul(31, h) + key.charCodeAt(i)) | 0;
+                    }
+                    const idx = (h & 0x7fffffff) % cap;
+                    return { idx, desc: `hashCode("${key}")=${h} mod ${cap} = ${idx}` };
+                }
+
+                hash(key) {
+                    return this.hashDetails(key).idx;
+                }
+
+                probeDistance(hashValue, index, capacity = this.capacity) {
+                    const dist = (index - hashValue) % capacity;
+                    return dist < 0 ? dist + capacity : dist;
+                }
+
+                getMaxCluster(table = this.table, size = this.size, capacity = this.capacity) {
+                    if (size === 0) return 0;
+                    if (size === capacity) return capacity;
+                    const firstNull = table.indexOf(null);
+                    if (firstNull === -1) return capacity;
+                    let maxRun = 0, run = 0;
+                    for (let offset = 1; offset <= capacity; offset++) {
+                        const idx = (firstNull + offset) % capacity;
+                        if (table[idx] !== null) {
+                            run++;
+                            if (run > maxRun) maxRun = run;
+                        } else {
+                            run = 0;
+                        }
+                    }
+                    return maxRun;
+                }
+
+                getSnapshotData() {
+                    return {
+                        table: [...this.table],
+                        size: this.size,
+                        capacity: this.capacity,
+                        maxLoadFactor: this.maxLoadFactor
+                    };
+                }
+
+                resetProbePath() { this.probePath = []; }
+
+                clear() {
+                    this.table = new Array(this.capacity).fill(null);
+                    this.size = 0;
+                    this.probePath = [];
+                }
+
+                insert(key, recordSnapshot, recordHistory = true) {
+                    if (recordHistory) this.saveToHistory();
+
+                    let rehashed = false;
+                    if (this.loadFactor() > this.maxLoadFactor) {
+                        this.rehash(recordSnapshot);
+                        rehashed = true;
+                    }
+
+                    this.resetProbePath();
+                    const { idx: initialIdx, desc } = this.hashDetails(key);
+                    let idx = initialIdx;
+                    let steps = 0;
+
+                    recordSnapshot(this.getSnapshotData(), {
+                        text: `Hash: ${desc}`,
+                        hashCalc: { key, hash: initialIdx },
+                        probeArrows: [],
+                        startProbeIdx: initialIdx
+                    });
+
+                    while (this.table[idx] !== null) {
+                        if (this.table[idx] === key) {
+                            this.table[idx] = key;
+                            recordSnapshot(this.getSnapshotData(), {
+                                text: `Key '${key}' found at ${idx}: updating keys[${idx}] = '${key}' (size stays ${this.size}).`,
+                                highlightIdx: idx,
+                                update: true,
+                                hashCalc: { key, hash: initialIdx },
+                                probeArrows: [...this.probePath],
+                                startProbeIdx: initialIdx,
+                                pause: true
+                            });
+                            if (recordHistory && !rehashed) this.discardLastHistory();
+                            this.cleanUp(recordSnapshot, `Updated '${key}'. Ready.`);
+                            return true;
+                        }
+
+                        recordSnapshot(this.getSnapshotData(), {
+                            text: `Collision at ${idx} ('${this.table[idx]}'). Probing next...`,
+                            highlightIdx: idx,
+                            probeCheck: true,
+                            hashCalc: { key, hash: initialIdx },
+                            probeArrows: [...this.probePath],
+                            startProbeIdx: initialIdx
+                        });
+
+                        const nextIdx = this.advance(idx);
+                        this.probePath.push({ from: idx, to: nextIdx });
+                        idx = nextIdx;
+                        steps++;
+                        if (steps >= this.capacity) {
+                            this.rehash(recordSnapshot);
+                            return this.insert(key, recordSnapshot, false);
+                        }
+                    }
+
+                    this.table[idx] = key;
+                    this.size++;
+
+                    recordSnapshot(this.getSnapshotData(), {
+                        text: `Inserted '${key}' at index ${idx}.`,
+                        highlightIdx: idx,
+                        hit: true,
+                        hashCalc: { key, hash: initialIdx },
+                        probeArrows: [...this.probePath],
+                        startProbeIdx: initialIdx,
+                        pause: true
+                    });
+
+                    this.cleanUp(recordSnapshot, `Inserted '${key}'. Ready.`);
+                    return true;
+                }
+
+                rehash(recordSnapshot) {
+                    const oldTable = [...this.table];
+                    const oldCapacity = this.capacity;
+                    this.capacity = nextPrime(this.capacity * 2);
+                    this.table = new Array(this.capacity).fill(null);
+
+                    recordSnapshot(this.getSnapshotData(), {
+                        text: `loadFactor (${(this.size / oldCapacity).toFixed(2)}) > ${this.maxLoadFactor}. Rehashing ${oldCapacity} -> ${this.capacity}...`,
+                        rehashMode: true,
+                        phase: 'SETUP',
+                        oldTable,
+                        oldCapacity,
+                        processedIndices: [],
+                        pause: true
+                    });
+
+                    const processedIndices = [];
+                    for (let i = 0; i < oldCapacity; i++) {
+                        if (oldTable[i] !== null) {
+                            const key = oldTable[i];
+                            let newIdx = this.hash(key);
+                            while (this.table[newIdx] !== null) {
+                                newIdx = this.advance(newIdx);
+                            }
+                            this.table[newIdx] = key;
+
+                            recordSnapshot(this.getSnapshotData(), {
+                                text: `Rehashing '${key}': ${i} -> ${newIdx}`,
+                                rehashMode: true,
+                                phase: 'FLYING',
+                                oldTable,
+                                oldCapacity,
+                                processedIndices: [...processedIndices],
+                                flyingNode: { key, fromIdx: i, toIdx: newIdx }
+                            });
+                            processedIndices.push(i);
+                        }
+                    }
+
+                    this.resetProbePath();
+                    recordSnapshot(this.getSnapshotData(), {
+                        text: `Rehashing complete. New capacity: ${this.capacity}.`,
+                        isCleanup: true,
+                        pause: true
+                    });
+                }
+
+                search(key, recordSnapshot) {
+                    this.resetProbePath();
+                    const { idx: initialIdx, desc } = this.hashDetails(key);
+                    let idx = initialIdx;
+                    let steps = 0;
+
+                    recordSnapshot(this.getSnapshotData(), {
+                        text: `Searching '${key}'. Hash: ${desc}`,
+                        hashCalc: { key, hash: initialIdx },
+                        probeArrows: [],
+                        startProbeIdx: initialIdx
+                    });
+
+                    while (this.table[idx] !== null) {
+                        if (this.table[idx] === key) {
+                            recordSnapshot(this.getSnapshotData(), {
+                                text: `Found '${key}' at index ${idx} (probe dist = ${this.probeDistance(initialIdx, idx)}).`,
+                                highlightIdx: idx,
+                                hit: true,
+                                hashCalc: { key, hash: initialIdx },
+                                probeArrows: [...this.probePath],
+                                startProbeIdx: initialIdx,
+                                pause: true
+                            });
+                            this.cleanUp(recordSnapshot, `Found '${key}' at index ${idx}. Ready.`);
+                            return true;
+                        }
+                        recordSnapshot(this.getSnapshotData(), {
+                            text: `Probing index ${idx} ('${this.table[idx]}')...`,
+                            highlightIdx: idx,
+                            probeCheck: true,
+                            hashCalc: { key, hash: initialIdx },
+                            probeArrows: [...this.probePath],
+                            startProbeIdx: initialIdx
+                        });
+
+                        const nextIdx = this.advance(idx);
+                        this.probePath.push({ from: idx, to: nextIdx });
+                        idx = nextIdx;
+                        steps++;
+                        if (steps >= this.capacity) break;
+                    }
+
+                    recordSnapshot(this.getSnapshotData(), {
+                        text: `Index ${idx} is null. Key '${key}' NOT found (Miss).`,
+                        highlightIdx: idx,
+                        miss: true,
+                        hashCalc: { key, hash: initialIdx },
+                        probeArrows: [...this.probePath],
+                        startProbeIdx: initialIdx,
+                        pause: true
+                    });
+                    this.cleanUp(recordSnapshot, `'${key}' not found.`);
+                    return false;
+                }
+
+                delete(key, recordSnapshot, mode = 'rehashCluster', recordHistory = true) {
+                    if (recordHistory) this.saveToHistory();
+                    this.resetProbePath();
+
+                    const { idx: initialIdx, desc } = this.hashDetails(key);
+                    let idx = initialIdx;
+                    let steps = 0;
+                    let foundIndex = -1;
+
+                    recordSnapshot(this.getSnapshotData(), {
+                        text: `Searching '${key}' to delete. Hash: ${desc}`,
+                        hashCalc: { key, hash: initialIdx },
+                        probeArrows: [],
+                        startProbeIdx: initialIdx
+                    });
+
+                    while (this.table[idx] !== null) {
+                        if (this.table[idx] === key) {
+                            foundIndex = idx;
+                            break;
+                        }
+                        recordSnapshot(this.getSnapshotData(), {
+                            text: `Checking index ${idx} ('${this.table[idx]}')...`,
+                            highlightIdx: idx,
+                            probeCheck: true,
+                            hashCalc: { key, hash: initialIdx },
+                            probeArrows: [...this.probePath],
+                            startProbeIdx: initialIdx
+                        });
+                        const nextIdx = this.advance(idx);
+                        this.probePath.push({ from: idx, to: nextIdx });
+                        idx = nextIdx;
+                        steps++;
+                        if (steps >= this.capacity) break;
+                    }
+
+                    if (foundIndex === -1) {
+                        recordSnapshot(this.getSnapshotData(), {
+                            text: `Index ${idx} is null. Key '${key}' not found.`,
+                            highlightIdx: idx,
+                            miss: true,
+                            hashCalc: { key, hash: initialIdx },
+                            probeArrows: [...this.probePath],
+                            startProbeIdx: initialIdx,
+                            pause: true
+                        });
+                        if (recordHistory) this.discardLastHistory();
+                        this.cleanUp(recordSnapshot, `'${key}' not found.`);
+                        return false;
+                    }
+
+                    recordSnapshot(this.getSnapshotData(), {
+                        text: `Found '${key}' at index ${foundIndex}. Removing...`,
+                        highlightIdx: foundIndex,
+                        hit: true,
+                        hashCalc: { key, hash: initialIdx },
+                        probeArrows: [...this.probePath],
+                        startProbeIdx: initialIdx,
+                        pause: true
+                    });
+
+                    this.resetProbePath();
+
+                    if (mode === 'backward') {
+                        // Backward Shifting with animated flying arc for moved keys
+                        this.size--;
+                        let emptyIndex = foundIndex;
+
+                        while (true) {
+                            this.table[emptyIndex] = null;
+                            recordSnapshot(this.getSnapshotData(), {
+                                text: `Hole at index ${emptyIndex}. Scanning cluster for keys to shift back...`,
+                                holeIdx: emptyIndex,
+                                pause: true
+                            });
+
+                            let currentIndex = emptyIndex;
+                            let keyToShift = null;
+                            let keyToShiftHash = 0;
+                            let clusterEnded = false;
+
+                            while (true) {
+                                currentIndex = this.advance(currentIndex);
+                                keyToShift = this.table[currentIndex];
+
+                                if (keyToShift === null) {
+                                    recordSnapshot(this.getSnapshotData(), {
+                                        text: `Reached empty cell at ${currentIndex}. Cluster repair complete.`,
+                                        holeIdx: emptyIndex,
+                                        highlightIdx: currentIndex,
+                                        miss: true,
+                                        pause: true
+                                    });
+                                    clusterEnded = true;
+                                    break;
+                                }
+
+                                keyToShiftHash = this.hash(keyToShift);
+                                const dEmpty = this.probeDistance(keyToShiftHash, emptyIndex);
+                                const dCurr = this.probeDistance(keyToShiftHash, currentIndex);
+
+                                if (dEmpty >= dCurr) {
+                                    recordSnapshot(this.getSnapshotData(), {
+                                        text: `'${keyToShift}' (hash=${keyToShiftHash}): dist(hole ${emptyIndex})=${dEmpty} >= dist(cur ${currentIndex})=${dCurr} -> safe, skip.`,
+                                        holeIdx: emptyIndex,
+                                        highlightIdx: currentIndex,
+                                        probeCheck: true,
+                                        hashCalc: { key: keyToShift, hash: keyToShiftHash }
+                                    });
+                                } else {
+                                    recordSnapshot(this.getSnapshotData(), {
+                                        text: `'${keyToShift}' (hash=${keyToShiftHash}): dist(hole ${emptyIndex})=${dEmpty} < dist(cur ${currentIndex})=${dCurr} -> must shift back!`,
+                                        holeIdx: emptyIndex,
+                                        highlightIdx: currentIndex,
+                                        probeCheck: true,
+                                        hashCalc: { key: keyToShift, hash: keyToShiftHash },
+                                        shiftArrow: { from: currentIndex, to: emptyIndex },
+                                        pause: true
+                                    });
+                                    break;
+                                }
+                            }
+
+                            if (clusterEnded) break;
+
+                            this.table[emptyIndex] = keyToShift;
+                            this.table[currentIndex] = null;
+
+                            // Step 1: Animate flying arc from currentIndex -> emptyIndex
+                            recordSnapshot(this.getSnapshotData(), {
+                                text: `Shifting '${keyToShift}' from ${currentIndex} back to ${emptyIndex}...`,
+                                holeIdx: emptyIndex,
+                                hashCalc: { key: keyToShift, hash: keyToShiftHash },
+                                shiftArrow: { from: currentIndex, to: emptyIndex },
+                                flyingMove: { key: keyToShift, fromIdx: currentIndex, toIdx: emptyIndex }
+                            });
+
+                            // Step 2: Landed in emptyIndex; currentIndex becomes the new hole
+                            recordSnapshot(this.getSnapshotData(), {
+                                text: `Shifted '${keyToShift}' from ${currentIndex} back to ${emptyIndex}.`,
+                                highlightIdx: emptyIndex,
+                                hit: true,
+                                holeIdx: currentIndex,
+                                hashCalc: { key: keyToShift, hash: keyToShiftHash },
+                                pause: true
+                            });
+
+                            emptyIndex = currentIndex;
+                        }
+                    } else {
+                        // Rehash Cluster with animated flying arc when relocating keys
+                        this.table[foundIndex] = null;
+                        this.size--;
+                        let cur = this.advance(foundIndex);
+
+                        while (this.table[cur] !== null) {
+                            const keyToRelocate = this.table[cur];
+                            this.table[cur] = null;
+                            const h = this.hash(keyToRelocate);
+
+                            recordSnapshot(this.getSnapshotData(), {
+                                text: `Re-inserting '${keyToRelocate}' (was at ${cur}). Hash = ${h}.`,
+                                holeIdx: cur,
+                                hashCalc: { key: keyToRelocate, hash: h },
+                                startProbeIdx: h
+                            });
+
+                            let dest = h;
+                            const path = [];
+                            while (this.table[dest] !== null) {
+                                const next = this.advance(dest);
+                                path.push({ from: dest, to: next });
+                                dest = next;
+                            }
+                            this.table[dest] = keyToRelocate;
+
+                            // Step 1: Animate flying arc from cur -> dest
+                            recordSnapshot(this.getSnapshotData(), {
+                                text: `Moving '${keyToRelocate}' from ${cur} to ${dest}...`,
+                                holeIdx: cur,
+                                hashCalc: { key: keyToRelocate, hash: h },
+                                probeArrows: path,
+                                startProbeIdx: h,
+                                flyingMove: { key: keyToRelocate, fromIdx: cur, toIdx: dest }
+                            });
+
+                            // Step 2: Landed at dest
+                            recordSnapshot(this.getSnapshotData(), {
+                                text: `Relocated '${keyToRelocate}' to ${dest}.`,
+                                highlightIdx: dest,
+                                hit: true,
+                                hashCalc: { key: keyToRelocate, hash: h },
+                                probeArrows: path,
+                                startProbeIdx: h,
+                                pause: true
+                            });
+
+                            cur = this.advance(cur);
+                        }
+                    }
+
+                    this.cleanUp(recordSnapshot, `Deleted '${key}'. Ready.`);
+                    return true;
+                }
+
+                cleanUp(recordSnapshot, text = 'Ready.') {
+                    recordSnapshot(this.getSnapshotData(), { text, probeArrows: [], isCleanup: true });
+                }
+            }
+
+            class Visualizer {
+                constructor(canvasId, callbacks = {}) {
+                    this.canvas = document.getElementById(canvasId);
+                    this.ctx = this.canvas.getContext('2d');
+                    this.callbacks = callbacks;
+
+                    this.dpr = window.devicePixelRatio || 1;
+                    this.viewWidth = 800;
+                    this.viewHeight = 600;
+                    this.boxSize = 46;
+
+                    this.snapshots = [];
+                    this.currentSnapshotIndex = 0;
+                    this.state = 'IDLE'; // 'IDLE' | 'CAMERA' | 'MORPH' | 'WAITING'
+                    this.isPaused = false;
+                    this.singleStepTarget = null;
+                    this.morphProgress = 0;
+                    this.baseMorphSpeed = 2.6;
+                    this.speedMultiplier = 1;
+                    this.pauseTimer = 0;
+                    this.autoFit = true;
+
+                    this.camera = { x: 0, y: 0, scale: 1, targetX: 0, targetY: 0, targetScale: 1 };
+                    this.isDragging = false;
+                    this.dragMoved = false;
+                    this.pointerDownItem = null;
+                    this.hoveredItem = null;
+                    this.dragStart = { x: 0, y: 0 };
+                    this.initialCamera = { x: 0, y: 0 };
+                    this.initialPinchDist = 0;
+                    this.initialScale = 1;
+
+                    this.bindEvents();
+                    this.resize();
+                    this.lastTime = 0;
+                    requestAnimationFrame(t => this.loop(t));
+                }
+
+                bindEvents() {
+                    window.addEventListener('resize', () => this.resize());
+                    this.canvas.addEventListener('mousedown', e => this.onMouseDown(e));
+                    this.canvas.addEventListener('mousemove', e => this.onMouseMove(e));
+                    this.canvas.addEventListener('mouseup', () => this.onMouseUp());
+                    this.canvas.addEventListener('mouseleave', () => this.onMouseLeave());
+                    this.canvas.addEventListener('wheel', e => this.onWheel(e), { passive: false });
+                    this.canvas.addEventListener('touchstart', e => this.onTouchStart(e), { passive: false });
+                    this.canvas.addEventListener('touchmove', e => this.onTouchMove(e), { passive: false });
+                    this.canvas.addEventListener('touchend', e => this.onTouchEnd(e));
+                }
+
+                notifyState() {
+                    if (this.callbacks.onStateChange) {
+                        this.callbacks.onStateChange({
+                            state: this.state,
+                            isPaused: this.isPaused,
+                            index: this.currentSnapshotIndex,
+                            total: this.snapshots.length
+                        });
+                    }
+                }
+
+                setStatus(text) {
+                    if (this.callbacks.onStatus) this.callbacks.onStatus(text);
+                }
+
+                resize() {
+                    const container = document.getElementById('canvas-container');
+                    const rect = container.getBoundingClientRect();
+                    this.dpr = window.devicePixelRatio || 1;
+                    this.viewWidth = Math.max(1, rect.width);
+                    this.viewHeight = Math.max(1, rect.height);
+                    this.canvas.width = Math.max(1, Math.floor(this.viewWidth * this.dpr));
+                    this.canvas.height = Math.max(1, Math.floor(this.viewHeight * this.dpr));
+
+                    if (this.autoFit && this.snapshots.length > 0) {
+                        const snap = this.snapshots[Math.min(this.currentSnapshotIndex, this.snapshots.length - 1)];
+                        if (snap) {
+                            this.fitCameraToSnapshot(snap);
+                            this.camera.x = this.camera.targetX;
+                            this.camera.y = this.camera.targetY;
+                            this.camera.scale = this.camera.targetScale;
+                        }
+                    }
+                }
+
+                setSpeed(val) { this.speedMultiplier = val; }
+
+                fitCurrent() {
+                    if (this.snapshots.length === 0) return;
+                    const snap = this.snapshots[Math.min(this.currentSnapshotIndex, this.snapshots.length - 1)];
+                    this.fitCameraToSnapshot(snap);
+                }
+
+                fitCameraToSnapshot(snap) {
+                    const meta = snap.meta || {};
+                    const data = snap.tableData;
+                    let contentW, contentH, centerXOffset = 0;
+
+                    if (meta.rehashMode) {
+                        // Stacked vertically: New Table width dictates horizontal span, vertical span holds both tables + data boxes
+                        const newW = data.capacity * this.boxSize;
+                        contentW = newW + 130; // room for "Old Table" / "New Table" side labels
+                        contentH = 470;
+                        centerXOffset = -35;
+                    } else {
+                        const arrayW = data.capacity * this.boxSize;
+                        const sidePanelW = 250;
+                        contentW = arrayW + sidePanelW;
+                        contentH = 380;
+                        centerXOffset = -sidePanelW / 2;
+                    }
+
+                    const scale = Math.min(this.viewWidth / (contentW + 70), this.viewHeight / (contentH + 60), 2.2);
+                    this.camera.targetScale = Math.max(0.15, scale);
+                    this.camera.targetX = centerXOffset;
+                    this.camera.targetY = 0;
+                }
+
+                resetWithSnapshot(snap, statusText = 'Ready.') {
+                    this.snapshots = [snap];
+                    this.currentSnapshotIndex = 0;
+                    this.state = 'IDLE';
+                    this.isPaused = false;
+                    this.singleStepTarget = null;
+                    this.morphProgress = 1;
+                    this.pauseTimer = 0;
+                    this.hoveredItem = null;
+                    document.getElementById('tooltip').style.display = 'none';
+                    this.fitCameraToSnapshot(snap);
+                    this.camera.x = this.camera.targetX;
+                    this.camera.y = this.camera.targetY;
+                    this.camera.scale = this.camera.targetScale;
+                    this.setStatus(statusText);
+                    this.notifyState();
+                }
+
+                enqueueOperation(snapshots, instant = false) {
+                    if (!snapshots || snapshots.length === 0) return;
+
+                    this.snapshots = snapshots;
+                    this.currentSnapshotIndex = 0;
+                    this.morphProgress = 0;
+                    this.pauseTimer = 0;
+                    this.singleStepTarget = null;
+                    this.isPaused = false;
+                    this.hoveredItem = null;
+                    document.getElementById('tooltip').style.display = 'none';
+
+                    if (instant || snapshots.length <= 1) {
+                        this.currentSnapshotIndex = snapshots.length - 1;
+                        this.morphProgress = 1;
+                        this.state = 'IDLE';
+                        const last = this.snapshots[this.currentSnapshotIndex];
+                        if (this.autoFit) this.fitCameraToSnapshot(last);
+                        this.setStatus(last.meta?.text || 'Ready.');
+                        this.notifyState();
+                        return;
+                    }
+
+                    if (this.autoFit) {
+                        this.fitCameraToSnapshot(snapshots[0]);
+                        this.state = 'CAMERA';
+                    } else {
+                        this.startStep(1);
+                    }
+                    this.notifyState();
+                }
+
+                startStep(index) {
+                    if (index >= this.snapshots.length) {
+                        this.state = 'IDLE';
+                        this.singleStepTarget = null;
+                        const last = this.snapshots[this.snapshots.length - 1];
+                        this.setStatus(last?.meta?.text || 'Ready.');
+                        this.notifyState();
+                        return;
+                    }
+                    this.currentSnapshotIndex = index;
+                    const snap = this.snapshots[index];
+                    if (this.autoFit) this.fitCameraToSnapshot(snap);
+                    if (snap.meta && snap.meta.text) this.setStatus(snap.meta.text);
+                    this.morphProgress = 0;
+                    this.state = 'MORPH';
+                    this.notifyState();
+                }
+
+                togglePause() {
+                    if (this.state === 'IDLE' && this.currentSnapshotIndex >= this.snapshots.length - 1) {
+                        return this.isPaused;
+                    }
+                    this.isPaused = !this.isPaused;
+                    if (!this.isPaused) {
+                        this.singleStepTarget = null;
+                        if (this.state === 'IDLE' && this.currentSnapshotIndex < this.snapshots.length - 1) {
+                            this.startStep(this.currentSnapshotIndex + 1);
+                        }
+                    }
+                    this.notifyState();
+                    return this.isPaused;
+                }
+
+                stepForward() {
+                    if (this.snapshots.length <= 1) return;
+                    this.isPaused = true;
+
+                    if (this.state === 'CAMERA') {
+                        this.camera.x = this.camera.targetX;
+                        this.camera.y = this.camera.targetY;
+                        this.camera.scale = this.camera.targetScale;
+                    }
+
+                    if (this.currentSnapshotIndex >= this.snapshots.length - 1) {
+                        this.morphProgress = 1;
+                        this.state = 'IDLE';
+                        this.singleStepTarget = null;
+                        this.setStatus(this.snapshots[this.currentSnapshotIndex].meta?.text || 'Ready.');
+                        this.notifyState();
+                        return;
+                    }
+
+                    const nextIdx = this.currentSnapshotIndex + 1;
+                    this.singleStepTarget = nextIdx;
+                    this.startStep(nextIdx);
+                }
+
+                stepBackward() {
+                    if (this.snapshots.length <= 1) return;
+                    this.isPaused = true;
+                    this.singleStepTarget = null;
+
+                    if (this.currentSnapshotIndex > 0) {
+                        this.currentSnapshotIndex--;
+                    }
+                    this.morphProgress = 1;
+                    this.state = 'IDLE';
+                    const cur = this.snapshots[this.currentSnapshotIndex];
+                    if (this.autoFit) this.fitCameraToSnapshot(cur);
+                    this.setStatus(cur.meta?.text || `Step ${this.currentSnapshotIndex + 1}`);
+                    this.notifyState();
+                }
+
+                skipToEnd() {
+                    if (this.snapshots.length === 0) return;
+                    this.isPaused = false;
+                    this.singleStepTarget = null;
+                    this.currentSnapshotIndex = this.snapshots.length - 1;
+                    this.morphProgress = 1;
+                    this.pauseTimer = 0;
+                    this.state = 'IDLE';
+                    const last = this.snapshots[this.currentSnapshotIndex];
+                    if (this.autoFit) this.fitCameraToSnapshot(last);
+                    this.setStatus(last.meta?.text || 'Ready.');
+                    this.notifyState();
+                }
+
+                // --- Interaction ---
+
+                screenToWorld(mx, my) {
+                    return {
+                        x: this.camera.x + (mx - this.viewWidth / 2) / this.camera.scale,
+                        y: this.camera.y + (my - this.viewHeight / 2) / this.camera.scale
+                    };
+                }
+
+                checkHit(mx, my) {
+                    if (this.snapshots.length === 0 || this.currentSnapshotIndex < 0) return null;
+                    const snap = this.snapshots[this.currentSnapshotIndex];
+                    const data = snap.tableData;
+                    const meta = snap.meta || {};
+                    if (meta.rehashMode) return null;
+
+                    const world = this.screenToWorld(mx, my);
+                    const cellSize = this.boxSize;
+                    const boxW = 36, boxH = 32;
+                    const startX = -(data.capacity * cellSize) / 2;
+                    const dataYStart = cellSize / 2 + 56;
+
+                    for (let i = 0; i < data.capacity; i++) {
+                        if (data.table[i] !== null) {
+                            const cx = startX + i * cellSize + cellSize / 2;
+                            const bx = cx - boxW / 2;
+                            if (world.x >= bx && world.x <= bx + boxW && world.y >= dataYStart && world.y <= dataYStart + boxH) {
+                                const info = this.callbacks.getKeyInfo
+                                    ? this.callbacks.getKeyInfo(data.table[i], i, data.capacity)
+                                    : { hash: i, dist: 0, desc: '' };
+                                return { index: i, value: data.table[i], ...info };
+                            }
+                        }
+                    }
+                    return null;
+                }
+
+                showTooltip(item, clientX, clientY) {
+                    const tooltip = document.getElementById('tooltip');
+                    tooltip.innerHTML = `Key <span class="tooltip-item">'${item.value}'</span> &rarr; <span class="tooltip-hash">${item.desc}</span> (stored at ${item.index}, probe dist = ${item.dist})`;
+                    tooltip.style.display = 'block';
+                    const tw = tooltip.offsetWidth, th = tooltip.offsetHeight;
+                    const left = Math.min(clientX + 14, window.innerWidth - tw - 10);
+                    const top = Math.min(clientY + 14, window.innerHeight - th - 10);
+                    tooltip.style.left = `${Math.max(8, left)}px`;
+                    tooltip.style.top = `${Math.max(8, top)}px`;
+                }
+
+                onMouseDown(e) {
+                    if (e.button !== 0) return;
+                    const rect = this.canvas.getBoundingClientRect();
+                    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+
+                    this.isDragging = true;
+                    this.dragMoved = false;
+                    this.pointerDownItem = this.checkHit(mx, my);
+                    this.dragStart = { x: mx, y: my };
+                    this.initialCamera = { x: this.camera.targetX, y: this.camera.targetY };
+                }
+
+                onMouseMove(e) {
+                    const rect = this.canvas.getBoundingClientRect();
+                    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+
+                    if (this.isDragging) {
+                        const dx = mx - this.dragStart.x, dy = my - this.dragStart.y;
+                        if (Math.hypot(dx, dy) > 4) this.dragMoved = true;
+
+                        if (this.dragMoved) {
+                            this.camera.targetX = this.initialCamera.x - dx / this.camera.scale;
+                            this.camera.targetY = this.initialCamera.y - dy / this.camera.scale;
+                            this.canvas.style.cursor = 'grabbing';
+                            this.hoveredItem = null;
+                            document.getElementById('tooltip').style.display = 'none';
+                            return;
+                        }
+                    }
+
+                    const item = this.checkHit(mx, my);
+                    this.hoveredItem = item;
+                    if (item) {
+                        this.canvas.style.cursor = 'pointer';
+                        this.showTooltip(item, e.clientX, e.clientY);
+                    } else {
+                        this.canvas.style.cursor = 'default';
+                        document.getElementById('tooltip').style.display = 'none';
+                    }
+                }
+
+                onMouseUp() {
+                    if (this.isDragging && !this.dragMoved && this.pointerDownItem) {
+                        if (this.callbacks.onItemClick) this.callbacks.onItemClick(this.pointerDownItem);
+                    }
+                    this.isDragging = false;
+                    this.pointerDownItem = null;
+                    this.canvas.style.cursor = this.hoveredItem ? 'pointer' : 'default';
+                }
+
+                onMouseLeave() {
+                    this.isDragging = false;
+                    this.pointerDownItem = null;
+                    this.hoveredItem = null;
+                    this.canvas.style.cursor = 'default';
+                    document.getElementById('tooltip').style.display = 'none';
+                }
+
+                zoomAt(newScale, anchorX, anchorY) {
+                    newScale = Math.min(Math.max(0.15, newScale), 4.5);
+                    const worldX = this.camera.targetX + (anchorX - this.viewWidth / 2) / this.camera.targetScale;
+                    const worldY = this.camera.targetY + (anchorY - this.viewHeight / 2) / this.camera.targetScale;
+                    this.camera.targetScale = newScale;
+                    this.camera.targetX = worldX - (anchorX - this.viewWidth / 2) / newScale;
+                    this.camera.targetY = worldY - (anchorY - this.viewHeight / 2) / newScale;
+                }
+
+                zoomBy(multiplier) {
+                    this.zoomAt(this.camera.targetScale * multiplier, this.viewWidth / 2, this.viewHeight / 2);
+                }
+
+                onWheel(e) {
+                    e.preventDefault();
+                    const rect = this.canvas.getBoundingClientRect();
+                    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+                    const factor = Math.exp(-e.deltaY * 0.0012);
+                    this.zoomAt(this.camera.targetScale * factor, mx, my);
+                }
+
+                getTouchDist(touches) {
+                    return Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
+                }
+
+                onTouchStart(e) {
+                    if (e.touches.length === 1) {
+                        const t = e.touches[0];
+                        const rect = this.canvas.getBoundingClientRect();
+                        const mx = t.clientX - rect.left, my = t.clientY - rect.top;
+
+                        this.isDragging = true;
+                        this.dragMoved = false;
+                        this.pointerDownItem = this.checkHit(mx, my);
+                        this.dragStart = { x: mx, y: my };
+                        this.initialCamera = { x: this.camera.targetX, y: this.camera.targetY };
+                    } else if (e.touches.length === 2) {
+                        this.isDragging = false;
+                        this.pointerDownItem = null;
+                        this.initialPinchDist = this.getTouchDist(e.touches);
+                        this.initialScale = this.camera.targetScale;
+                    }
+                }
+
+                onTouchMove(e) {
+                    e.preventDefault();
+                    document.getElementById('tooltip').style.display = 'none';
+
+                    if (e.touches.length === 1 && this.isDragging) {
+                        const t = e.touches[0];
+                        const rect = this.canvas.getBoundingClientRect();
+                        const mx = t.clientX - rect.left, my = t.clientY - rect.top;
+                        const dx = mx - this.dragStart.x, dy = my - this.dragStart.y;
+                        if (Math.hypot(dx, dy) > 6) this.dragMoved = true;
+                        if (this.dragMoved) {
+                            this.camera.targetX = this.initialCamera.x - dx / this.camera.scale;
+                            this.camera.targetY = this.initialCamera.y - dy / this.camera.scale;
+                        }
+                    } else if (e.touches.length === 2 && this.initialPinchDist > 0) {
+                        const rect = this.canvas.getBoundingClientRect();
+                        const midX = ((e.touches[0].clientX + e.touches[1].clientX) / 2) - rect.left;
+                        const midY = ((e.touches[0].clientY + e.touches[1].clientY) / 2) - rect.top;
+                        const scaleFactor = this.getTouchDist(e.touches) / this.initialPinchDist;
+                        this.zoomAt(this.initialScale * scaleFactor, midX, midY);
+                    }
+                }
+
+                onTouchEnd() {
+                    if (this.isDragging && !this.dragMoved && this.pointerDownItem) {
+                        if (this.callbacks.onItemClick) this.callbacks.onItemClick(this.pointerDownItem);
+                    }
+                    this.isDragging = false;
+                    this.pointerDownItem = null;
+                    this.initialPinchDist = 0;
+                }
+
+                // --- LOOP & RENDERING ---
+
+                loop(timestamp) {
+                    if (!this.lastTime) this.lastTime = timestamp;
+                    const dt = Math.min((timestamp - this.lastTime) / 1000, 0.1);
+                    this.lastTime = timestamp;
+
+                    const camFactor = 1 - Math.exp(-10 * dt);
+                    this.camera.x += (this.camera.targetX - this.camera.x) * camFactor;
+                    this.camera.y += (this.camera.targetY - this.camera.y) * camFactor;
+                    this.camera.scale += (this.camera.targetScale - this.camera.scale) * camFactor;
+
+                    const playingSingle = this.isPaused && this.singleStepTarget !== null && this.state === 'MORPH';
+
+                    if (!this.isPaused || playingSingle) {
+                        if (this.state === 'CAMERA') {
+                            const dist = Math.hypot(this.camera.x - this.camera.targetX, this.camera.y - this.camera.targetY);
+                            if (dist < 4 && Math.abs(this.camera.scale - this.camera.targetScale) < 0.04) {
+                                this.startStep(1);
+                            }
+                        } else if (this.state === 'MORPH') {
+                            const snap = this.snapshots[this.currentSnapshotIndex];
+                            const isFlying = snap.meta && (
+                                (snap.meta.rehashMode && snap.meta.phase === 'FLYING') ||
+                                snap.meta.flyingMove
+                            );
+                            const mod = isFlying ? 0.65 : 1.0;
+                            this.morphProgress += this.baseMorphSpeed * this.speedMultiplier * mod * dt;
+
+                            if (this.morphProgress >= 1) {
+                                this.morphProgress = 1;
+                                if (playingSingle) {
+                                    this.singleStepTarget = null;
+                                    this.state = 'IDLE';
+                                    this.notifyState();
+                                } else {
+                                    this.state = 'WAITING';
+                                    let waitSec = 0.25 / this.speedMultiplier;
+                                    if (snap.meta && snap.meta.pause) waitSec = 0.72 / this.speedMultiplier;
+                                    if (isFlying) waitSec = 0.08 / this.speedMultiplier;
+                                    this.pauseTimer = waitSec;
+                                }
+                            }
+                        } else if (this.state === 'WAITING') {
+                            this.pauseTimer -= dt;
+                            if (this.pauseTimer <= 0) {
+                                if (this.currentSnapshotIndex < this.snapshots.length - 1) {
+                                    this.startStep(this.currentSnapshotIndex + 1);
+                                } else {
+                                    this.state = 'IDLE';
+                                    this.setStatus('Ready.');
+                                    this.notifyState();
+                                }
+                            }
+                        }
+                    }
+
+                    this.draw();
+                    requestAnimationFrame(t => this.loop(t));
+                }
+
+                draw() {
+                    const ctx = this.ctx;
+                    ctx.setTransform(1, 0, 0, 1, 0, 0);
+                    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                    if (this.snapshots.length === 0) return;
+
+                    const idx = Math.min(Math.max(0, this.currentSnapshotIndex), this.snapshots.length - 1);
+                    const snap = this.snapshots[idx];
+                    const meta = snap.meta || {};
+
+                    ctx.save();
+                    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+                    ctx.translate(this.viewWidth / 2, this.viewHeight / 2);
+                    ctx.scale(this.camera.scale, this.camera.scale);
+                    ctx.translate(-this.camera.x, -this.camera.y);
+
+                    this.drawScene(snap.tableData, meta);
+                    ctx.restore();
+                }
+
+                drawScene(data, meta) {
+                    const baseY = 0;
+                    const leftPanelW = 105;
+
+                    if (meta.rehashMode) {
+                        this.drawRehashScene(data, meta, baseY);
+                        return;
+                    }
+
+                    const startX = -(data.capacity * this.boxSize) / 2;
+                    this.drawStruct(startX - leftPanelW - 20, baseY, 72, data, startX);
+                    this.drawArray(startX, baseY, this.boxSize, data, meta);
+
+                    // Animated flying key during deletion (Backward Shift or Rehash Cluster)
+                    if (meta.flyingMove) {
+                        const fm = meta.flyingMove;
+                        const cellSize = this.boxSize;
+                        const srcX = startX + fm.fromIdx * cellSize + cellSize / 2;
+                        const srcY = baseY + cellSize / 2 + 56;
+                        const destX = startX + fm.toIdx * cellSize + cellSize / 2;
+                        const destY = baseY + cellSize / 2 + 56;
+
+                        const t = this.morphProgress;
+                        const ease = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+                        const currX = srcX + (destX - srcX) * ease;
+                        // Arc downward below the array boxes (or slightly upward if wrapping)
+                        const arcHeight = Math.min(62, 26 + Math.abs(fm.toIdx - fm.fromIdx) * 8);
+                        const currY = srcY + (destY - srcY) * ease + (Math.sin(t * Math.PI) * arcHeight);
+
+                        this.drawFlyingKeyBox(currX, currY, fm.key);
+                    }
+
+                    if (meta.hashCalc) {
+                        const fade = meta.isCleanup ? (1 - this.morphProgress) : 1;
+                        if (fade > 0.02) {
+                            this.ctx.save();
+                            this.ctx.globalAlpha = fade;
+                            this.drawHashBox(0, baseY - 132, meta.hashCalc);
+                            this.ctx.restore();
+                        }
+                    }
+                }
+
+                drawFlyingKeyBox(cx, topY, key) {
+                    const ctx = this.ctx;
+                    const boxW = 36, boxH = 32;
+                    this.paintRect(cx - boxW / 2, topY, boxW, boxH, COLORS.FLY_BG, { stroke: '#222', lineWidth: 1.5, inset: true });
+                    const str = String(key);
+                    const fs = str.length <= 2 ? 19 : str.length === 3 ? 15 : 11;
+                    ctx.fillStyle = '#111111';
+                    ctx.font = `700 ${fs}px "Segoe UI", Arial, sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(str, cx, topY + boxH / 2 + 1, boxW - 6);
+                }
+
+                paintRect(x, y, w, h, fill, { stroke = null, lineWidth = 1, alpha = 1, radius = 7, inset = false } = {}) {
+                    const c = this.ctx;
+                    c.save();
+                    c.globalAlpha *= alpha;
+                    c.beginPath();
+                    c.roundRect(x, y, w, h, radius);
+                    c.fillStyle = fill;
+                    c.fill();
+                    if (stroke) {
+                        if (inset) {
+                            const half = lineWidth / 2;
+                            c.beginPath();
+                            c.roundRect(
+                                x + half,
+                                y + half,
+                                Math.max(0, w - lineWidth),
+                                Math.max(0, h - lineWidth),
+                                Math.max(0, radius - half)
+                            );
+                        }
+                        c.strokeStyle = stroke;
+                        c.lineWidth = lineWidth;
+                        c.stroke();
+                    }
+                    c.restore();
+                }
+
+                drawRehashScene(data, meta, baseY) {
+                    const ctx = this.ctx;
+                    const cellSize = this.boxSize;
+                    const oldW = meta.oldCapacity * cellSize;
+                    const newW = data.capacity * cellSize;
+
+                    // Vertical stacking with enough clearance for data boxes & displacement badges
+                    const oldTableX = -oldW / 2;
+                    const oldTableY = baseY - 210;
+                    const newTableX = -newW / 2;
+                    const newTableY = baseY + 45;
+
+                    // Old Table label on the left
+                    ctx.fillStyle = COLORS.TEXT_MUTED;
+                    ctx.font = 'bold 15px "Segoe UI", Arial, sans-serif';
+                    ctx.textAlign = 'right';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('Old Table', oldTableX - 18, oldTableY + cellSize / 2);
+
+                    const oldTableDisplay = [...meta.oldTable];
+                    meta.processedIndices.forEach(idx => oldTableDisplay[idx] = null);
+                    if (meta.phase === 'FLYING' && meta.flyingNode) {
+                        oldTableDisplay[meta.flyingNode.fromIdx] = null;
+                    }
+                    this.drawArray(oldTableX, oldTableY, cellSize, { capacity: meta.oldCapacity, table: oldTableDisplay }, { isCleanup: true });
+
+                    // Downward rehash transition arrow placed cleanly below Old Table's data boxes
+                    const arrowY1 = oldTableY + cellSize / 2 + 114;
+                    const arrowY2 = newTableY - 26;
+                    this.drawArrow(0, arrowY1, 0, arrowY2, COLORS.TEXT_MUTED, 11);
+                    ctx.fillStyle = COLORS.TEXT_MUTED;
+                    ctx.font = '600 12px "Segoe UI", Arial, sans-serif';
+                    ctx.textAlign = 'left';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(`Rehashing (${meta.oldCapacity} → ${data.capacity})`, 12, (arrowY1 + arrowY2) / 2);
+
+                    // New Table label on the left
+                    ctx.fillStyle = COLORS === DARK_THEME ? '#66BB6A' : '#2E7D32';
+                    ctx.font = 'bold 15px "Segoe UI", Arial, sans-serif';
+                    ctx.textAlign = 'right';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('New Table', newTableX - 18, newTableY + cellSize / 2);
+
+                    const newTableDisplay = [...data.table];
+                    if (meta.phase === 'FLYING' && meta.flyingNode && newTableDisplay[meta.flyingNode.toIdx] === meta.flyingNode.key) {
+                        newTableDisplay[meta.flyingNode.toIdx] = null;
+                    }
+                    this.drawArray(newTableX, newTableY, cellSize, { capacity: data.capacity, table: newTableDisplay }, { isCleanup: true });
+
+                    // Smooth arc from Old Table slot to New Table slot
+                    if (meta.phase === 'FLYING' && meta.flyingNode) {
+                        const fNode = meta.flyingNode;
+                        const srcX = oldTableX + fNode.fromIdx * cellSize + cellSize / 2;
+                        const srcY = oldTableY + cellSize / 2 + 56;
+                        const destX = newTableX + fNode.toIdx * cellSize + cellSize / 2;
+                        const destY = newTableY + cellSize / 2 + 56;
+
+                        const t = this.morphProgress;
+                        const ease = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+                        const currX = srcX + (destX - srcX) * ease + (Math.sin(t * Math.PI) * 28);
+                        const currY = srcY + (destY - srcY) * ease;
+
+                        this.drawFlyingKeyBox(currX, currY, fNode.key);
+                    }
+                }
+
+                drawStruct(x, y, w, data, arrowDestX) {
+                    const ctx = this.ctx;
+                    const h = 36;
+                    const gap = 2;
+
+                    ctx.textAlign = 'right';
+                    ctx.textBaseline = 'middle';
+                    ctx.font = '15px monospace';
+                    ctx.fillStyle = COLORS.TEXT_MAIN;
+                    ctx.fillText('keys', x - 8, y + h / 2);
+                    this.paintRect(x + gap / 2, y + gap / 2, w - gap, h - gap, COLORS.STRUCT_KEYS_BG);
+
+                    const dotX = x + w / 2, dotY = y + h / 2;
+                    ctx.beginPath();
+                    ctx.arc(dotX, dotY, 5, 0, Math.PI * 2);
+                    ctx.fillStyle = COLORS.DOT;
+                    ctx.fill();
+                    this.drawArrow(dotX, dotY, arrowDestX, dotY, COLORS.ARROW_REF, 10);
+
+                    ctx.textAlign = 'right';
+                    ctx.font = '15px monospace';
+                    ctx.fillStyle = COLORS.TEXT_MAIN;
+                    ctx.fillText('size', x - 8, y + h + h / 2);
+                    this.paintRect(x + gap / 2, y + h + gap / 2, w - gap, h - gap, COLORS.STRUCT_STATS_BG);
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = COLORS.TEXT_RED;
+                    ctx.font = '700 20px "Segoe UI", Arial, sans-serif';
+                    ctx.fillText(data.size, x + w / 2, y + h + h / 2 + 1);
+
+                    ctx.textAlign = 'right';
+                    ctx.font = '14px monospace';
+                    ctx.fillStyle = COLORS.TEXT_MAIN;
+                    ctx.fillText('maxLoadFactor', x - 8, y + h * 2 + h / 2);
+                    this.paintRect(x + gap / 2, y + h * 2 + gap / 2, w - gap, h - gap, COLORS.STRUCT_STATS_BG);
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = COLORS.TEXT_RED;
+                    ctx.font = '700 18px "Segoe UI", Arial, sans-serif';
+                    ctx.fillText(data.maxLoadFactor, x + w / 2, y + h * 2 + h / 2 + 1);
+                }
+
+                drawArray(x, y, size, data, meta) {
+                    const ctx = this.ctx;
+                    const table = data.table;
+                    const hideFlyingDest = (meta.flyingMove && this.morphProgress < 1) ? meta.flyingMove.toIdx : -1;
+                    const cellGap = 3; // Espacio real entre celdas para que se vea el fondo del canvas
+
+                    for (let i = 0; i < data.capacity; i++) {
+                        const cx = x + i * size;
+                        const cy = y;
+
+                        ctx.fillStyle = COLORS.TEXT_MAIN;
+                        ctx.font = '14px monospace';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'bottom';
+                        ctx.fillText(i, cx + size / 2, cy - 6);
+
+                        let cellColor = COLORS.CELL_BG;
+                        let cellStroke = null;
+                        let cellStrokeW = 0;
+
+                        if (meta.holeIdx === i) {
+                            cellColor = COLORS.HOLE_BG;
+                            cellStroke = COLORS.HOLE_STROKE;
+                            cellStrokeW = 2;
+                        }
+                        if (meta.highlightIdx === i) {
+                            if (meta.hit) cellColor = COLORS.HIT_CELL;
+                            else if (meta.update) {
+                                cellColor = COLORS.UPDATE_BG;
+                                cellStroke = COLORS.UPDATE_STROKE;
+                                cellStrokeW = 2;
+                            }
+                            else if (meta.miss) cellColor = COLORS.MISS_CELL_BG;
+                            else if (meta.probeCheck) cellColor = COLORS.PROBE_CHECK_BG;
+                        }
+
+                        this.paintRect(
+                            cx + cellGap / 2,
+                            cy + cellGap / 2,
+                            size - cellGap,
+                            size - cellGap,
+                            cellColor,
+                            { stroke: cellStroke, lineWidth: cellStrokeW, inset: true }
+                        );
+
+                        const dotX = cx + size / 2;
+                        const dotY = cy + size / 2;
+                        const occupied = table[i] !== null && i !== hideFlyingDest;
+
+                        ctx.beginPath();
+                        ctx.arc(dotX, dotY, 5, 0, Math.PI * 2);
+                        ctx.fillStyle = (meta.highlightIdx === i && meta.miss) ? '#FFFFFF' : COLORS.DOT;
+                        ctx.fill();
+
+                        if (occupied) {
+                            this.drawArrow(dotX, dotY, dotX, dotY + 56, COLORS.ARROW_REF, 9);
+                            const boxY = dotY + 56;
+                            const boxW = 36, boxH = 32;
+
+                            let dataColor = COLORS.DATA_BG;
+                            let dataStroke = COLORS.CELL_STROKE;
+                            let dataStrokeW = 1;
+                            let textCol = COLORS.TEXT_RED;
+
+                            if (meta.highlightIdx === i) {
+                                if (meta.hit) { dataColor = COLORS.HIT_CELL; textCol = '#111111'; }
+                                else if (meta.update) {
+                                    dataColor = COLORS.UPDATE_BG;
+                                    dataStroke = COLORS.UPDATE_STROKE;
+                                    dataStrokeW = 2.5;
+                                    textCol = '#111111';
+                                }
+                                else if (meta.probeCheck) {
+                                    dataColor = COLORS.PROBE_CHECK_BG;
+                                    textCol = COLORS === DARK_THEME ? '#FFFFFF' : '#111111';
+                                }
+                            }
+
+                            const isHovered = this.hoveredItem && this.hoveredItem.index === i;
+                            if (isHovered) {
+                                dataStroke = COLORS.HOVER_RING;
+                                dataStrokeW = 2.5;
+                            }
+
+                            this.paintRect(dotX - boxW / 2, boxY, boxW, boxH, dataColor, { stroke: dataStroke, lineWidth: dataStrokeW, inset: true });
+
+                            const str = String(table[i]);
+                            const fs = str.length <= 2 ? 19 : str.length === 3 ? 15 : str.length === 4 ? 12 : 10;
+                            ctx.fillStyle = textCol;
+                            ctx.font = `700 ${fs}px "Segoe UI", Arial, sans-serif`;
+                            ctx.textAlign = 'center';
+                            ctx.textBaseline = 'middle';
+                            ctx.fillText(str, dotX, boxY + boxH / 2 + 1, boxW - 6);
+
+                            // Discrete badge on displaced keys (dist > 0) showing home hash and offset
+                            if (this.callbacks.getKeyInfo) {
+                                const info = this.callbacks.getKeyInfo(table[i], i, data.capacity);
+                                if (info && info.dist > 0) {
+                                    const badgeText = `h:${info.hash} +${info.dist}`;
+                                    const bw = 42, bh = 14;
+                                    const by = boxY + boxH + 4;
+                                    this.paintRect(dotX - bw / 2, by, bw, bh, COLORS.DIST_BADGE_BG, {
+                                        stroke: COLORS.DIST_BADGE_BORDER,
+                                        lineWidth: 1,
+                                        radius: 4,
+                                        inset: true
+                                    });
+                                    ctx.fillStyle = COLORS.DIST_BADGE_TEXT;
+                                    ctx.font = '700 9px monospace';
+                                    ctx.textAlign = 'center';
+                                    ctx.textBaseline = 'middle';
+                                    ctx.fillText(badgeText, dotX, by + bh / 2 + 0.5, bw - 4);
+                                }
+                            }
+                        }
+
+                        if (meta.highlightIdx === i && meta.miss) {
+                            ctx.beginPath();
+                            ctx.arc(dotX, dotY, 12, 0, Math.PI * 2);
+                            ctx.strokeStyle = COLORS.MISS_RING;
+                            ctx.lineWidth = 3;
+                            ctx.stroke();
+                        }
+                    }
+
+                    if (!meta.rehashMode) {
+                        const arrowY = y - 24;
+                        if (meta.startProbeIdx !== undefined) {
+                            const ax = x + meta.startProbeIdx * size + size / 2;
+                            this.drawArrow(ax, arrowY - 30, ax, arrowY, COLORS.ARROW_PROBE, 9);
+                        }
+                        if (meta.probeArrows) {
+                            meta.probeArrows.forEach(arrow => {
+                                const idx1 = arrow.from, idx2 = arrow.to;
+                                const x1 = x + idx1 * size + (2 * size) / 3;
+                                const x2 = x + idx2 * size + size / 2;
+                                ctx.strokeStyle = COLORS.ARROW_PROBE;
+                                ctx.lineWidth = 3;
+                                ctx.beginPath();
+                                ctx.moveTo(x1, arrowY);
+
+                                if (Math.abs(idx2 - idx1) > 1 && idx2 < idx1) {
+                                    ctx.quadraticCurveTo(x1 + 30, arrowY - 56, x1 + 58, arrowY - 10);
+                                    ctx.stroke();
+                                    ctx.beginPath();
+                                    ctx.moveTo(x2 - 28, arrowY - 10);
+                                    const cpInX = x2 - 14, cpInY = arrowY - 38;
+                                    ctx.quadraticCurveTo(cpInX, cpInY, x2 - 1, arrowY - 3);
+                                    ctx.stroke();
+                                    this.drawArrowHead(x2, arrowY, Math.atan2(arrowY - cpInY, x2 - cpInX), COLORS.ARROW_PROBE, 9);
+                                } else {
+                                    const midX = (x1 + x2) / 2, cpY = arrowY - 46;
+                                    ctx.quadraticCurveTo(midX, cpY, x2 - 1, arrowY - 3);
+                                    ctx.stroke();
+                                    this.drawArrowHead(x2, arrowY, Math.atan2(arrowY - cpY, x2 - midX), COLORS.ARROW_PROBE, 9);
+                                }
+                            });
+                        }
+
+                        // Backward-shift arrow drawn cleanly below data boxes and displacement badges
+                        if (meta.shiftArrow) {
+                            const { from, to } = meta.shiftArrow;
+                            const fx = x + from * size + size / 2;
+                            const tx = x + to * size + size / 2;
+                            const sy = y + size / 2 + 56 + 52;
+
+                            ctx.save();
+                            ctx.strokeStyle = COLORS.ARROW_SHIFT;
+                            ctx.lineWidth = 3;
+                            if (from > to) {
+                                const midX = (fx + tx) / 2;
+                                const cpY = sy + Math.min(68, 28 + (from - to) * 14);
+                                ctx.beginPath();
+                                ctx.moveTo(fx, sy);
+                                ctx.quadraticCurveTo(midX, cpY, tx, sy + 2);
+                                ctx.stroke();
+                                this.drawArrowHead(tx, sy + 2, Math.atan2(sy + 2 - cpY, tx - midX), COLORS.ARROW_SHIFT, 9);
+                            } else {
+                                ctx.beginPath();
+                                ctx.moveTo(fx, sy);
+                                ctx.quadraticCurveTo(fx - 26, sy + 42, fx - 54, sy + 12);
+                                ctx.stroke();
+                                ctx.beginPath();
+                                ctx.moveTo(tx + 34, sy + 16);
+                                const cpX = tx + 16, cpY = sy + 36;
+                                ctx.quadraticCurveTo(cpX, cpY, tx, sy + 2);
+                                ctx.stroke();
+                                this.drawArrowHead(tx, sy + 2, Math.atan2(sy + 2 - cpY, tx - cpX), COLORS.ARROW_SHIFT, 9);
+                            }
+                            ctx.restore();
+                        }
+                    }
+                }
+
+                drawArrow(x1, y1, x2, y2, color, headSize = 6) {
+                    const ctx = this.ctx;
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = 3;
+                    const angle = Math.atan2(y2 - y1, x2 - x1);
+                    const shorten = headSize * 0.85;
+                    ctx.beginPath();
+                    ctx.moveTo(x1, y1);
+                    ctx.lineTo(x2 - shorten * Math.cos(angle), y2 - shorten * Math.sin(angle));
+                    ctx.stroke();
+                    this.drawArrowHead(x2, y2, angle, color, headSize);
+                }
+
+                drawArrowHead(x, y, angle, color, size) {
+                    const ctx = this.ctx;
+                    ctx.fillStyle = color;
+                    ctx.save();
+                    ctx.translate(x, y);
+                    ctx.rotate(angle);
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.lineTo(-size * 1.4, -size / 2);
+                    ctx.quadraticCurveTo(-size * 0.9, 0, -size * 1.4, size / 2);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                drawHashBox(x, y, info) {
+                    const ctx = this.ctx;
+                    const w = 94, h = 38;
+                    const boxX = x - w / 2, boxY = y;
+
+                    const keyStr = String(info.key);
+                    const keyFont = keyStr.length <= 2 ? 22 : keyStr.length <= 4 ? 17 : 13;
+                    ctx.fillStyle = COLORS.TEXT_RED;
+                    ctx.font = `700 ${keyFont}px "Segoe UI", Arial, sans-serif`;
+                    ctx.textAlign = 'right';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(keyStr, boxX - 42, boxY + h / 2);
+                    this.drawArrow(boxX - 36, boxY + h / 2, boxX - 2, boxY + h / 2, COLORS.ARROW_PROBE, 8);
+
+                    this.paintRect(boxX, boxY, w, h, COLORS.HASH_BOX_BG, { radius: 5 });
+                    ctx.fillStyle = COLORS === DARK_THEME ? '#FFFFFF' : '#111111';
+                    ctx.font = 'bold 18px monospace';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('hash', boxX + w / 2, boxY + h / 2);
+
+                    this.drawArrow(boxX + w + 2, boxY + h / 2, boxX + w + 38, boxY + h / 2, COLORS.ARROW_PROBE, 8);
+                    ctx.fillStyle = COLORS.TEXT_MAIN;
+                    ctx.font = '700 22px "Segoe UI", Arial, sans-serif';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(info.hash, boxX + w + 44, boxY + h / 2);
+                }
+            }
+
+            const app = {
+                // Synchronized initial capacity to 11 (matching selInitCap default)
+                ht: new LinearProbingHashTable(11, 0.5),
+                viz: null,
+                isDark: false,
+                logs: [],
+
+                init() {
+                    this.viz = new Visualizer('htCanvas', {
+                        onStatus: text => {
+                            document.getElementById('status-text').innerText = text;
+                        },
+                        onItemClick: item => {
+                            document.getElementById('inputValue').value = item.value;
+                            this.viz.setStatus(`Selected '${item.value}' (${item.desc}, probe dist = ${item.dist})`);
+                        },
+                        getKeyInfo: (val, idx, cap) => {
+                            const d = this.ht.hashDetails(val, cap);
+                            const dist = ((idx - d.idx) % cap + cap) % cap;
+                            return { hash: d.idx, desc: d.desc, dist };
+                        },
+                        onStateChange: info => this.syncPlaybackUI(info)
+                    });
+
+                    this.bindUIEvents();
+                    this.viz.resetWithSnapshot({ tableData: this.ht.getSnapshotData(), meta: { text: 'Ready.' } });
+                    this.updateStats();
+                    this.updateUI();
+                },
+
+                bindUIEvents() {
+                    const inp = document.getElementById('inputValue');
+                    inp.addEventListener('keydown', e => {
+                        if (e.key === 'Enter') this.handleInsert();
+                    });
+
+                    document.getElementById('btnInsert').addEventListener('click', () => this.handleInsert());
+                    document.getElementById('btnDelete').addEventListener('click', () => this.handleDelete());
+                    document.getElementById('btnSearch').addEventListener('click', () => this.handleSearch());
+                    document.getElementById('btnRandom').addEventListener('click', () => this.handleRandomFill());
+                    document.getElementById('btnUndo').addEventListener('click', () => this.handleUndo());
+                    document.getElementById('btnClear').addEventListener('click', () => this.handleClear(true));
+
+                    document.getElementById('selInitCap').addEventListener('change', () => this.handleReconfigure());
+
+                    document.getElementById('selMaxLF').addEventListener('change', () => {
+                        const lf = parseFloat(document.getElementById('selMaxLF').value);
+                        if (this.ht.loadFactor() > lf && !this.isBusy()) {
+                            this.runOp(rec => {
+                                this.ht.saveToHistory();
+                                this.ht.maxLoadFactor = lf;
+                                this.ht.rehash(rec);
+                                this.ht.cleanUp(rec, `Rehashed for Max α = ${lf}. Ready.`);
+                            }, { instant: document.getElementById('chkInstant').checked, logText: `Max α -> ${lf} (rehash)` });
+                        } else {
+                            this.ht.maxLoadFactor = lf;
+                            this.viz.resetWithSnapshot(
+                                { tableData: this.ht.getSnapshotData(), meta: { text: `Max Load Factor set to ${lf}.` } },
+                                `Max Load Factor set to ${lf}.`
+                            );
+                            this.updateStats();
+                        }
+                    });
+
+                    document.getElementById('speedSlider').addEventListener('input', e => {
+                        const val = parseFloat(e.target.value);
+                        document.getElementById('speedLabel').innerText = val.toFixed(2).replace(/\.00$/, '.0') + 'x';
+                        this.viz.setSpeed(val);
+                    });
+
+                    document.getElementById('btnPause').addEventListener('click', () => this.viz.togglePause());
+                    document.getElementById('btnStepBack').addEventListener('click', () => this.viz.stepBackward());
+                    document.getElementById('btnStepFwd').addEventListener('click', () => this.viz.stepForward());
+                    document.getElementById('btnSkip').addEventListener('click', () => this.viz.skipToEnd());
+
+                    document.getElementById('chkAutoFit').addEventListener('change', e => {
+                        this.viz.autoFit = e.target.checked;
+                    });
+
+                    document.getElementById('btnZoomIn').addEventListener('click', () => this.viz.zoomBy(1.25));
+                    document.getElementById('btnZoomOut').addEventListener('click', () => this.viz.zoomBy(0.8));
+                    document.getElementById('btnFitView').addEventListener('click', () => this.viz.fitCurrent());
+
+                    document.getElementById('btnToggleLegend').addEventListener('click', () => {
+                        const legend = document.getElementById('legend');
+                        const collapsed = legend.classList.toggle('collapsed');
+                        document.getElementById('btnToggleLegend').innerText = collapsed ? '+' : '−';
+                    });
+
+                    document.getElementById('btnDrawer').addEventListener('click', () => {
+                        document.getElementById('info-drawer').classList.toggle('open');
+                        setTimeout(() => this.viz.resize(), 10);
+                    });
+
+                    document.getElementById('btnClearLog').addEventListener('click', () => {
+                        this.logs = [];
+                        this.renderLog();
+                    });
+
+                    document.getElementById('btnTheme').addEventListener('click', () => this.toggleTheme());
+                    document.getElementById('btnHelp').addEventListener('click', () => this.toggleModal(true));
+                    document.getElementById('btnCloseModal').addEventListener('click', () => this.toggleModal(false));
+
+                    window.addEventListener('click', e => {
+                        if (e.target === document.getElementById('helpModal')) this.toggleModal(false);
+                    });
+
+                    window.addEventListener('keydown', e => {
+                        const modalOpen = document.getElementById('helpModal').style.display === 'block';
+                        if (e.key === 'Escape' && modalOpen) {
+                            this.toggleModal(false);
+                            return;
+                        }
+                        if (document.activeElement === inp || modalOpen) return;
+
+                        if (e.code === 'Space') {
+                            e.preventDefault();
+                            if (!document.getElementById('btnPause').disabled) this.viz.togglePause();
+                        } else if (e.key === 'ArrowRight') {
+                            if (!document.getElementById('btnStepFwd').disabled) this.viz.stepForward();
+                        } else if (e.key === 'ArrowLeft') {
+                            if (!document.getElementById('btnStepBack').disabled) this.viz.stepBackward();
+                        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+                            e.preventDefault();
+                            if (!document.getElementById('btnUndo').disabled) this.handleUndo();
+                        }
+                    });
+                },
+
+                toggleTheme() {
+                    this.isDark = !this.isDark;
+                    document.body.classList.toggle('dark', this.isDark);
+                    COLORS = this.isDark ? DARK_THEME : LIGHT_THEME;
+                    document.getElementById('btnTheme').innerText = this.isDark ? 'Light' : 'Dark';
+                },
+
+                toggleModal(show) {
+                    const m = document.getElementById('helpModal');
+                    const open = show !== undefined ? show : m.style.display !== 'block';
+                    m.style.display = open ? 'block' : 'none';
+                },
+
+                addLog(entry) {
+                    const time = new Date().toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                    this.logs.unshift(`[${time}] ${entry}`);
+                    if (this.logs.length > 40) this.logs.pop();
+                    this.renderLog();
+                },
+
+                renderLog() {
+                    const list = document.getElementById('op-log');
+                    list.innerHTML = '';
+                    this.logs.forEach(item => {
+                        const li = document.createElement('li');
+                        li.textContent = item;
+                        list.appendChild(li);
+                    });
+                },
+
+                isBusy() {
+                    return this.viz.state !== 'IDLE' || (this.viz.isPaused && this.viz.currentSnapshotIndex < this.viz.snapshots.length - 1);
+                },
+
+                syncPlaybackUI({ state, isPaused, index, total }) {
+                    const currentSnap = this.viz?.snapshots?.[index];
+                    if (currentSnap?.tableData) {
+                        this.updateStats(currentSnap.tableData);
+                    }
+
+                    const busy = state !== 'IDLE' || (isPaused && index < total - 1);
+                    ['btnInsert', 'btnDelete', 'btnSearch', 'btnRandom', 'selInitCap', 'selMaxLF', 'selDelMode'].forEach(id => {
+                        document.getElementById(id).disabled = busy;
+                    });
+                    document.getElementById('btnUndo').disabled = busy || this.ht.history.length === 0;
+
+                    const hasSteps = total > 1;
+                    const atEnd = index >= total - 1 && state === 'IDLE';
+                    document.getElementById('btnPause').disabled = !hasSteps || atEnd;
+                    document.getElementById('btnPause').innerText = isPaused ? 'Resume' : 'Pause';
+                    document.getElementById('btnStepBack').disabled = !hasSteps || (index === 0 && state === 'IDLE');
+                    document.getElementById('btnStepFwd').disabled = !hasSteps || atEnd;
+                    document.getElementById('btnSkip').disabled = !hasSteps || atEnd;
+
+                    document.getElementById('step-counter').innerText =
+                        total > 1 ? `Step: ${Math.min(index + 1, total)}/${total}` : 'Step: -';
+                },
+
+                updateStats(data = this.ht.getSnapshotData()) {
+                    const lf = data.capacity > 0 ? (data.size / data.capacity).toFixed(2) : '0.00';
+                    const maxCluster = this.ht.getMaxCluster(data.table, data.size, data.capacity);
+                    document.getElementById('ht-stats').innerText =
+                        `Size: ${data.size} | Cap: ${data.capacity} | α: ${lf} | Max Cluster: ${maxCluster}`;
+
+                    const cellList = document.getElementById('cell-list');
+                    cellList.innerHTML = data.table.map((k, i) => {
+                        if (k === null) return `<div>[${i}]: null</div>`;
+                        const h = this.ht.hashDetails(k, data.capacity).idx;
+                        const d = this.ht.probeDistance(h, i, data.capacity);
+                        return `<div>[${i}]: '${k}' (hash=${h}, dist=${d})</div>`;
+                    }).join('');
+                },
+
+                updateUI() {
+                    this.syncPlaybackUI({
+                        state: this.viz.state,
+                        isPaused: this.viz.isPaused,
+                        index: this.viz.currentSnapshotIndex,
+                        total: this.viz.snapshots.length
+                    });
+                },
+
+                parseKeys(singleOnly = false) {
+                    const inp = document.getElementById('inputValue');
+                    const raw = inp.value.trim();
+                    if (!raw) {
+                        this.flashError('Please enter a key first.');
+                        return null;
+                    }
+                    const parts = raw.split(/[\s,;]+/).filter(Boolean);
+                    if (singleOnly && parts.length > 1) {
+                        this.flashError('Search accepts a single key.');
+                        return null;
+                    }
+                    for (const p of parts) {
+                        if (p.length > 6) {
+                            this.flashError(`Key "${p}" is too long (max 6 chars).`);
+                            return null;
+                        }
+                    }
+                    return parts;
+                },
+
+                flashError(msg) {
+                    const inp = document.getElementById('inputValue');
+                    inp.classList.add('input-error');
+                    this.viz.setStatus(msg);
+                    setTimeout(() => inp.classList.remove('input-error'), 700);
+                },
+
+                runOp(fn, { instant = false, logText = null } = {}) {
+                    if (this.isBusy()) return;
+                    const snaps = [{ tableData: this.ht.getSnapshotData(), meta: {} }];
+                    fn((tableData, metaData) => snaps.push({ tableData, meta: metaData }));
+                    this.viz.enqueueOperation(snaps, instant);
+                    this.updateUI();
+                    if (logText) this.addLog(logText);
+                },
+
+                handleInsert() {
+                    const keys = this.parseKeys(false);
+                    if (!keys) return;
+                    const instant = document.getElementById('chkInstant').checked;
+                    document.getElementById('inputValue').value = '';
+
+                    this.runOp(rec => {
+                        if (keys.length > 1) this.ht.saveToHistory();
+                        for (const k of keys) {
+                            this.ht.insert(k, rec, keys.length === 1);
+                        }
+                    }, {
+                        instant,
+                        logText: `Insert (${keys.join(', ')})`
+                    });
+                },
+
+                handleDelete() {
+                    const keys = this.parseKeys(false);
+                    if (!keys) return;
+                    const instant = document.getElementById('chkInstant').checked;
+                    const mode = document.getElementById('selDelMode').value;
+                    document.getElementById('inputValue').value = '';
+
+                    this.runOp(rec => {
+                        if (keys.length > 1) this.ht.saveToHistory();
+                        let anyDeleted = false;
+                        for (const k of keys) {
+                            if (this.ht.delete(k, rec, mode, keys.length === 1)) anyDeleted = true;
+                        }
+                        if (keys.length > 1 && !anyDeleted) this.ht.discardLastHistory();
+                    }, {
+                        instant,
+                        logText: `Delete[${mode}] (${keys.join(', ')})`
+                    });
+                },
+
+                handleSearch() {
+                    const keys = this.parseKeys(true);
+                    if (!keys) return;
+                    const instant = document.getElementById('chkInstant').checked;
+                    let found = false;
+                    this.runOp(rec => {
+                        found = this.ht.search(keys[0], rec);
+                    }, {
+                        instant,
+                        logText: `Search '${keys[0]}' -> ${found ? 'Hit' : 'Miss'}`
+                    });
+                },
+
+                handleUndo() {
+                    if (this.isBusy() || this.ht.history.length === 0) return;
+                    const prevData = this.ht.getSnapshotData();
+                    const restored = this.ht.restoreFromHistory();
+                    if (!restored) return;
+
+                    if ([7, 11, 17].includes(this.ht.capacity)) {
+                        document.getElementById('selInitCap').value = String(this.ht.capacity);
+                    }
+                    document.getElementById('selMaxLF').value = String(this.ht.maxLoadFactor);
+
+                    this.viz.enqueueOperation([
+                        { tableData: prevData, meta: {} },
+                        { tableData: this.ht.getSnapshotData(), meta: { text: 'Undo successful.' } }
+                    ], false);
+                    this.updateUI();
+                    this.addLog('Undo');
+                },
+
+                handleReconfigure() {
+                    if (this.isBusy()) return;
+                    if (this.ht.size > 0) {
+                        this.ht.saveToHistory();
+                    }
+                    const cap = parseInt(document.getElementById('selInitCap').value, 10) || 11;
+                    const lf = parseFloat(document.getElementById('selMaxLF').value) || 0.5;
+
+                    const oldHistory = this.ht.history;
+                    this.ht = new LinearProbingHashTable(cap, lf);
+                    this.ht.history = oldHistory;
+
+                    this.viz.resetWithSnapshot(
+                        { tableData: this.ht.getSnapshotData(), meta: { text: `Table reset (Cap=${cap}, Max α=${lf}).` } },
+                        `Table reset (Cap=${cap}, Max α=${lf}).`
+                    );
+                    this.updateStats();
+                    this.updateUI();
+                    this.addLog(`Reset capacity -> ${cap}`);
+                },
+
+                handleClear(saveHistory = true) {
+                    if (saveHistory && this.ht.size > 0) {
+                        this.ht.saveToHistory();
+                    }
+                    this.ht.clear();
+
+                    const msg = `Table cleared (Cap=${this.ht.capacity}, Max α=${this.ht.maxLoadFactor}).`;
+                    this.viz.resetWithSnapshot(
+                        { tableData: this.ht.getSnapshotData(), meta: { text: msg } },
+                        msg
+                    );
+                    this.updateStats();
+                    this.updateUI();
+                    if (saveHistory) this.addLog('Cleared table');
+                },
+
+                handleRandomFill() {
+                    if (this.isBusy()) return;
+                    const instant = document.getElementById('chkInstant').checked;
+                    if (this.ht.size > 0) this.ht.saveToHistory();
+
+                    const cap = parseInt(document.getElementById('selInitCap').value, 10) || 11;
+                    const lf = parseFloat(document.getElementById('selMaxLF').value) || 0.5;
+                    const oldHistory = this.ht.history;
+                    this.ht = new LinearProbingHashTable(cap, lf);
+                    this.ht.history = oldHistory;
+
+                    const count = Math.max(3, Math.min(10, Math.floor(cap * lf)));
+                    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!?+-*&%$'.split('');
+                    for (let i = chars.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [chars[i], chars[j]] = [chars[j], chars[i]];
+                    }
+                    const chosen = chars.slice(0, count);
+
+                    const snaps = [{ tableData: this.ht.getSnapshotData(), meta: { text: 'Starting Random Fill...' } }];
+                    const rec = (data, meta) => snaps.push({ tableData: data, meta });
+                    for (const ch of chosen) {
+                        this.ht.insert(ch, rec, false);
+                    }
+
+                    this.viz.enqueueOperation(snaps, instant);
+                    this.updateUI();
+                    this.addLog(`Random Fill (${chosen.join(', ')})`);
+                }
+            };
+
+            window.addEventListener('DOMContentLoaded', () => app.init());
+        })();
+    </script>
+</body>
+
+</html>

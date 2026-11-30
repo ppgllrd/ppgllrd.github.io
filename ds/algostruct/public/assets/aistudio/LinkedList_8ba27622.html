@@ -1,0 +1,2481 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>LinkedList Visualizer</title>
+  <style>
+    :root {
+      --bg-color: #ffffff; --panel-bg: #f5f6f8; --panel-alt: #eceff1;
+      --border-color: #d8dee4; --text-primary: #1f2328; --text-secondary: #57606a;
+      --card-bg: rgba(255, 255, 255, 0.96); --input-bg: #ffffff; --input-border: #9aa4b2;
+      --btn-insert: #2E7D32; --btn-delete: #C62828; --btn-search: #1565C0;
+      --btn-undo: #6A1B9A; --btn-gray: #546E7A; --btn-orange: #EF6C00; --btn-step: #37474F;
+      --legend-ptr-bg: #91F4F4; --legend-ptr-border: #0097A7;
+      --legend-blue: #1565C0; --legend-green: #00B843; --legend-red: #E60000;
+    }
+    body.dark {
+      --bg-color: #0f1419; --panel-bg: #161b22; --panel-alt: #1f2630;
+      --border-color: #30363d; --text-primary: #e6edf3; --text-secondary: #9da7b3;
+      --card-bg: rgba(22, 27, 34, 0.96); --input-bg: #0d1117; --input-border: #444c56;
+      --legend-ptr-bg: #0D4F5C; --legend-ptr-border: #26C6DA;
+      --legend-blue: #58A6FF; --legend-green: #4ADE80; --legend-red: #FF5252;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100vh; height: 100dvh; overflow: hidden; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, Tahoma, sans-serif;
+      background: var(--bg-color); color: var(--text-primary);
+      display: flex; flex-direction: column; user-select: none;
+      transition: background-color 0.2s, color 0.2s;
+    }
+    header {
+      padding: 8px 16px; background: var(--panel-bg); display: flex; flex-direction: column;
+      gap: 8px; border-bottom: 1px solid var(--border-color); flex-shrink: 0; z-index: 10;
+    }
+    .header-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; }
+    .header-actions { display: flex; align-items: center; gap: 6px; }
+    .gui { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 14px; width: 100%; }
+    h1 { margin: 0; font-size: 1.1rem; color: var(--text-primary); letter-spacing: -0.01em; }
+    .controls, .sub-controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .sub-controls { font-size: 0.85rem; color: var(--text-secondary); gap: 8px; }
+    .divider { width: 1px; height: 20px; background: var(--border-color); margin: 0 2px; }
+    .field-label { display: inline-flex; align-items: center; gap: 4px; font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); }
+    input[type="number"] {
+      padding: 6px 8px; border-radius: 5px; border: 1px solid var(--input-border);
+      background: var(--input-bg); color: var(--text-primary); font-weight: 600;
+      font-size: 0.85rem; text-align: center; transition: border-color 0.15s;
+    }
+    #val { width: 68px; }
+    #idx { width: 56px; }
+    input[type="number"]:focus { outline: none; border-color: var(--btn-search); }
+    @keyframes shake-error { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
+    input.input-error { animation: shake-error 0.4s ease-in-out; border-color: var(--btn-delete); }
+    input[type="range"] { width: 85px; cursor: pointer; accent-color: var(--btn-search); }
+    .toggle-label {
+      display: inline-flex; align-items: center; gap: 4px; cursor: pointer; font-size: 0.82rem;
+      color: var(--text-primary); padding: 3px 6px; border-radius: 4px;
+      background: var(--panel-alt); border: 1px solid var(--border-color);
+    }
+    .toggle-label.step-active { border-color: #FF8F00; background: rgba(255, 143, 0, 0.14); }
+    .toggle-label input { cursor: pointer; margin: 0; }
+    button {
+      padding: 6px 10px; border: none; border-radius: 5px; cursor: pointer; font-weight: 600;
+      color: white; transition: filter 0.15s, transform 0.1s, opacity 0.15s; font-size: 0.8rem; white-space: nowrap;
+    }
+    button:hover:not(:disabled) { filter: brightness(1.08); }
+    button:active:not(:disabled) { transform: scale(0.96); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-insert { background: var(--btn-insert); }
+    .btn-delete { background: var(--btn-delete); }
+    .btn-search { background: var(--btn-search); }
+    .btn-undo { background: var(--btn-undo); }
+    .btn-clear { background: var(--btn-gray); }
+    .btn-orange { background: var(--btn-orange); }
+    .btn-step { background: var(--btn-step); padding: 6px 9px; }
+    .btn-pause { background: #455A64; min-width: 72px; }
+    .btn-pause.step-wait { background: #00695C; }
+    .btn-icon { background: var(--panel-alt); color: var(--text-primary); border: 1px solid var(--border-color); font-size: 0.88rem; padding: 4px 10px; }
+    .btn-help { background: #607D8B; font-size: 0.95rem; width: 30px; height: 30px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
+    .speed-badge { font-family: monospace; font-weight: 700; min-width: 38px; text-align: center; color: var(--text-primary); }
+    #status-bar { padding-top: 6px; font-size: 0.84rem; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 26px; color: var(--text-secondary); }
+    #status-text { font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .status-meta { display: flex; gap: 12px; flex-shrink: 0; font-family: monospace; font-size: 0.8rem; }
+    #canvas-container { flex: 1 1 0; position: relative; overflow: hidden; background: var(--bg-color); cursor: default; min-height: 0; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; -webkit-tap-highlight-color: transparent; }
+    #legend { position: absolute; top: 14px; left: 14px; background: var(--card-bg); padding: 8px 10px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 0.78rem; max-width: 245px; z-index: 5; }
+    .legend-header { display: flex; justify-content: space-between; align-items: center; font-weight: 700; color: var(--text-primary); margin-bottom: 6px; gap: 12px; }
+    #legend.collapsed .legend-header { margin-bottom: 0; }
+    #legend.collapsed .legend-body { display: none; }
+    .legend-toggle { background: var(--panel-alt); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 4px; padding: 1px 6px; font-size: 0.75rem; }
+    .legend-item { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; color: var(--text-primary); }
+    .legend-item:last-child { margin-bottom: 0; }
+    .swatch { width: 15px; height: 15px; border-radius: 4px; flex-shrink: 0; }
+    .swatch-ptr { background: var(--legend-ptr-bg); border: 1px solid var(--legend-ptr-border); display: inline-flex; align-items: center; justify-content: center; }
+    .swatch-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--legend-blue); display: block; }
+    .swatch-arrow { position: relative; }
+    .swatch-arrow::after { content: '→'; font-size: 11px; font-weight: 800; line-height: 1; color: var(--legend-blue); }
+    .dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; margin: 0 2px; }
+    #camera-controls { position: absolute; bottom: 14px; right: 14px; display: flex; gap: 5px; z-index: 5; }
+    #camera-controls button { background: var(--card-bg); color: var(--text-primary); border: 1px solid var(--border-color); padding: 6px 10px; font-size: 0.85rem; }
+    #info-drawer { background: var(--panel-bg); border-top: 1px solid var(--border-color); padding: 8px 16px; display: none; gap: 16px; flex-wrap: wrap; max-height: 170px; overflow-y: auto; flex-shrink: 0; font-size: 0.82rem; }
+    #info-drawer.open { display: flex; }
+    .drawer-col { flex: 1 1 280px; min-width: 240px; }
+    .drawer-title { font-weight: 700; margin-bottom: 4px; color: var(--text-primary); display: flex; justify-content: space-between; align-items: center; }
+    .traversal-row { margin: 3px 0; font-family: monospace; color: var(--text-secondary); word-break: break-word; }
+    .traversal-row strong { color: var(--text-primary); }
+    #op-log { margin: 0; padding-left: 18px; max-height: 105px; overflow-y: auto; color: var(--text-secondary); font-family: monospace; font-size: 0.78rem; }
+    #op-log li { line-height: 1.4; color: var(--text-secondary); }
+    #author { width: 100%; background: var(--panel-alt); font-size: 0.74em; color: var(--text-secondary); text-align: center; padding: 5px 10px calc(5px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border-color); flex-shrink: 0; }
+    .modal { display: none; position: fixed; z-index: 100; inset: 0; background: rgba(0, 0, 0, 0.55); }
+    .modal-content { background: var(--panel-bg); color: var(--text-primary); margin: 4% auto; padding: 20px 24px; border: 1px solid var(--border-color); width: 90%; max-width: 820px; border-radius: 8px; max-height: 84vh; overflow-y: auto; }
+    .close { color: var(--text-secondary); float: right; font-size: 26px; font-weight: bold; cursor: pointer; line-height: 1; }
+    .close:hover { color: var(--text-primary); }
+    h2 { color: #2E7D32; margin-top: 0; }
+    body.dark h2 { color: #66BB6A; }
+    h3 { color: #1565C0; border-bottom: 1px solid var(--border-color); padding-bottom: 4px; margin-top: 16px; }
+    body.dark h3 { color: #64B5F6; }
+    .modal p, .modal li { font-size: 0.92rem; line-height: 1.5; color: var(--text-primary); }
+    .complexity { font-family: monospace; background: var(--panel-alt); padding: 2px 6px; border-radius: 4px; color: #c62828; border: 1px solid var(--border-color); }
+    body.dark .complexity { color: #ff8a80; }
+    kbd { background: var(--panel-alt); border: 1px solid var(--border-color); border-radius: 4px; padding: 1px 5px; font-family: monospace; font-size: 0.85em; }
+    @media (max-width: 768px) {
+      header { padding: 8px 10px; } h1 { font-size: 0.98rem; }
+      #val { width: 58px; } #idx { width: 48px; } .divider { display: none; }
+      #legend { max-width: 190px; font-size: 0.72rem; top: 8px; left: 8px; }
+      .status-meta { display: none; }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="header-top">
+      <h1>LinkedList Visualizer &middot; Singly Linked List</h1>
+      <div class="header-actions">
+        <button class="btn-icon" id="btnDrawer" title="Toggle LinkedList Details &amp; Log">Log &amp; Details</button>
+        <button class="btn-icon" id="btnTheme" title="Toggle Dark / Light Theme">Dark</button>
+        <button class="btn-help" id="btnHelp" title="Help: Structure, Operations &amp; Shortcuts" aria-label="Help">?</button>
+      </div>
+    </div>
+
+    <div class="gui">
+      <div class="controls">
+        <label class="field-label">Element <input type="number" id="val" placeholder="#" title="Element value (Enter = Append)"></label>
+        <label class="field-label">Index <input type="number" id="idx" placeholder="i" title="Zero-based index"></label>
+        <button class="btn-insert" id="btnAppend" title="Append the element at the end of the list in O(1)">Append</button>
+        <button class="btn-insert" id="btnPrepend" title="Prepend the element at the beginning of the list in O(1)">Prepend</button>
+        <button class="btn-search" id="btnInsert" title="Insert the element at the selected index in O(n)">Insert</button>
+        <button class="btn-undo" id="btnGet" title="Get the element at the selected index">Get</button>
+        <button class="btn-search" id="btnSet" title="Replace the element at the selected index">Set</button>
+        <button class="btn-delete" id="btnDelete" title="Delete the node at the selected index in O(n)">Delete</button>
+        <button class="btn-undo" id="btnIterate" title="Iterate over all elements using LinkedListIterator in O(n)">Iterate</button>
+        <div class="divider"></div>
+        <button class="btn-orange" id="btnEmpty" title="Create a new empty list">Empty</button>
+        <button class="btn-clear" id="btnClear" title="Clear the list in O(1)">Clear</button>
+        <button class="btn-orange" id="btnRandom" title="Build a random sample list">Build random</button>
+        <label class="toggle-label" title="Run operations instantly without step animation"><input type="checkbox" id="chkInstant"> Instant</label>
+        <div class="divider"></div>
+        <button class="btn-undo" id="btnUndo" title="Undo the last modification (Ctrl+Z)" disabled>Undo</button>
+      </div>
+
+      <div class="sub-controls">
+        <label for="speedSlider">Speed:</label>
+        <input type="range" id="speedSlider" min="0.25" max="3" step="0.25" value="1" title="Animation speed multiplier">
+        <span class="speed-badge" id="speedLabel">1.0x</span>
+        <button class="btn-step" id="btnStepBack" title="Step Backward (Left Arrow)" disabled>|&lt;</button>
+        <button class="btn-pause" id="btnPause" title="Pause / Resume / Next (Space)" disabled>Pause</button>
+        <button class="btn-step" id="btnStepFwd" title="Step Forward (Right Arrow)" disabled>&gt;|</button>
+        <button class="btn-step" id="btnSkip" title="Skip animation to end" disabled>&gt;&gt;|</button>
+        <label class="toggle-label" id="stepModeLabel" title="Pause at every non-visual Java LinkedList step (auto-runs layout shifts)"><input type="checkbox" id="chkStepMode"> Step-by-step</label>
+        <label class="toggle-label" title="Automatically zoom &amp; center list on operations"><input type="checkbox" id="chkAutoFit" checked> Auto-Fit</label>
+      </div>
+    </div>
+
+    <div id="status-bar">
+      <span id="status-text">Ready. Wheel/Pinch to Zoom, Drag to Pan, Click node to copy Element &amp; Index.</span>
+      <div class="status-meta">
+        <span id="step-counter">Step: -</span>
+        <span id="list-stats">Size: 0 | First: - | Last: -</span>
+      </div>
+    </div>
+  </header>
+
+  <div id="canvas-container">
+    <canvas id="listCanvas"></canvas>
+    <div id="legend">
+      <div class="legend-header">
+        <span>Legend</span>
+        <button class="legend-toggle" id="btnToggleLegend" title="Collapse/Expand Legend">−</button>
+      </div>
+      <div class="legend-body">
+        <div class="legend-item"><span class="swatch" style="background:#B6F8B6; border:1px solid #2E7D32"></span><span>element value object / size</span></div>
+        <div class="legend-item"><span class="swatch" style="background:#91F4F4; border:1px solid #0097A7"></span><span>node / reference field</span></div>
+        <div class="legend-item"><span class="swatch" style="background:#C78CFF; border:1px solid #8D35C9"></span><span>list / iterator reference</span></div>
+        <div class="legend-item"><span class="swatch swatch-ptr"></span><span>uninitialized reference</span></div>
+        <div class="legend-item"><span class="swatch swatch-ptr"><span class="swatch-dot"></span></span><span>null reference (no arrow)</span></div>
+        <div class="legend-item"><span class="swatch swatch-ptr swatch-arrow"></span><span>initialized reference</span></div>
+        <div class="legend-item"><span class="dot" style="background:var(--legend-blue)"></span><span>idle / normal reference</span></div>
+        <div class="legend-item"><span class="dot" style="background:var(--legend-green)"></span><span>read / traversal / source</span></div>
+        <div class="legend-item"><span class="dot" style="background:var(--legend-red)"></span><span>write / modified target</span></div>
+      </div>
+    </div>
+    <div id="camera-controls">
+      <button id="btnZoomOut" title="Zoom Out">−</button>
+      <button id="btnFitView" title="Fit List to Screen">Fit</button>
+      <button id="btnZoomIn" title="Zoom In">+</button>
+    </div>
+  </div>
+
+  <div id="info-drawer">
+    <div class="drawer-col">
+      <div class="drawer-title">LinkedList State</div>
+      <div class="traversal-row"><strong>Elements:</strong> <span id="list-array">empty</span></div>
+      <div class="traversal-row"><strong>size:</strong> <span id="list-size">0</span></div>
+      <div class="traversal-row"><strong>first:</strong> <span id="list-first">null</span></div>
+      <div class="traversal-row"><strong>last:</strong> <span id="list-last">null</span></div>
+    </div>
+    <div class="drawer-col">
+      <div class="drawer-title"><span>Operation Log</span><button class="legend-toggle" id="btnClearLog">Clear Log</button></div>
+      <ol id="op-log"></ol>
+    </div>
+  </div>
+
+  <div id="author">Pepe Gallardo. Dpto. Lenguajes y Ciencias de la Computación. Universidad de Málaga</div>
+
+  <div id="helpModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-content">
+      <span class="close" id="btnCloseModal">&times;</span>
+      <h2 id="modalTitle">LinkedList</h2>
+      <h3>Data Structure</h3>
+      <p>A <strong>LinkedList</strong> stores an ordered sequence of elements as node objects connected by references. Each node has an <code>element</code> field and a <code>next</code> field. The list object stores <code>first</code>, <code>last</code>, and <code>size</code>.</p>
+      <p>This is a Java-style reference/object visualization: a field or local variable holds a <strong>reference</strong> to an object or <code>null</code>. An object is reachable while active references can reach it; once unlinked from all active references, it becomes eligible for Java garbage collection.</p>
+      <h3>Iterator</h3>
+      <p>The <strong>LinkedListIterator</strong> keeps a <code>current</code> reference starting at <code>first</code>. Each step returns the referenced element and advances <code>current</code> to <code>current.next</code> until <code>current == null</code>.</p>
+      <h3>Operations &amp; Complexity</h3>
+      <ul>
+        <li><strong>Append / Prepend:</strong> Inserts at the end or beginning — <span class="complexity">O(1)</span></li>
+        <li><strong>Insert / Delete:</strong> Inserts or removes at index — <span class="complexity">O(n)</span></li>
+        <li><strong>Get / Set:</strong> Accesses or replaces element at index — <span class="complexity">O(n)</span> (<span class="complexity">O(1)</span> for last index via <code>last</code>)</li>
+        <li><strong>Iterate:</strong> Visits every element with <code>LinkedListIterator</code> — <span class="complexity">O(n)</span></li>
+        <li><strong>Clear / Empty:</strong> Sets <code>first = null</code>, <code>last = null</code>, <code>size = 0</code> — <span class="complexity">O(1)</span></li>
+      </ul>
+      <h3>Tips &amp; Keyboard Shortcuts</h3>
+      <ul>
+        <li><strong>Mouse / Touch:</strong> Drag to pan, scroll wheel or pinch to zoom, click/tap any node to copy its Element &amp; Index into inputs, hover to inspect fields.</li>
+        <li><strong>Shortcuts:</strong> <kbd>Enter</kbd> in Element appends, <kbd>Space</kbd> Pause/Resume/Next, <kbd>←</kbd>/<kbd>→</kbd> Step Back/Forward, <kbd>Ctrl+Z</kbd> Undo, <kbd>Esc</kbd> Close Help.</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =================================================================
+       * 1. FLAT THEMES & VISUAL CONSTANTS
+       * ================================================================= */
+      const THEMES = {
+        light: {
+          BG_DOT: 'rgba(31, 35, 40, 0.11)',
+          PTR_BLUE: '#1565C0', GREEN: '#00B843', NODE_PTR_BG: '#91F4F4',
+          ELEM_BG: '#B6F8B6', ELEM_TEXT: '#E60000',
+          RED: '#E60000', LIST_BG: '#C78CFF', LIST_ARROW: '#8D35C9',
+          TEXT_DARK: '#1F2328', PILL_BG: '#FFFFFF', PILL_BORDER: '#CBD5E1', RING_FOCUS: '#1565C0'
+        },
+        dark: {
+          BG_DOT: 'rgba(230, 237, 243, 0.09)',
+          PTR_BLUE: '#58A6FF', GREEN: '#4ADE80', NODE_PTR_BG: '#0D4F5C',
+          ELEM_BG: '#1B4D2E', ELEM_TEXT: '#FF8A80',
+          RED: '#FF5252', LIST_BG: '#4A236E', LIST_ARROW: '#CE93D8',
+          TEXT_DARK: '#E6EDF3', PILL_BG: '#1F2630', PILL_BORDER: '#444C56', RING_FOCUS: '#58A6FF'
+        }
+      };
+
+      const V = Object.freeze({
+        cell: 60, nodeW: 120, gap: 60, step: 180,
+        originX: 360, originY: 250, upY: 90, downY: 410,
+        elemOffsetY: -90, structX: 205, structY: 250,
+        ptrW: 60, ptrH: 60, detourOffset: 46, auxYOffset: 190
+      });
+
+      const UNINITIALIZED = '__UNINITIALIZED__';
+
+      /* =================================================================
+       * 2. PURE DATA MODEL & UNIFIED SNAPSHOT CONTRACT
+       * ================================================================= */
+      class ListItem {
+        constructor(value, id = ListItem.nextId++) {
+          this.value = value; this.id = id;
+          Object.freeze(this);
+        }
+      }
+      ListItem.nextId = 1;
+
+      class LinkedListState {
+        constructor(items = []) {
+          this.items = Object.freeze([...items]);
+          Object.freeze(this);
+        }
+      }
+
+      const EMPTY_STATE = new LinkedListState([]);
+
+      const ListUtils = {
+        getSize(st) { return st ? st.items.length : 0; },
+        getFirst(st) { return st && st.items.length > 0 ? st.items[0].value : null; },
+        getLast(st) { return st && st.items.length > 0 ? st.items[st.items.length - 1].value : null; },
+        toArray(st) { return st ? st.items.map(x => x.value) : []; }
+      };
+
+      class SnapshotRecorder {
+        constructor(initialState = EMPTY_STATE) {
+          this.snapshots = [];
+          this.defaultStats = initialState;
+        }
+
+        buildSnap(text, nodes, extra = {}) {
+          const clonedNodes = (nodes || []).map(n => ({ ...n }));
+          const originalText = String(text ?? '');
+          const visualOnly = extra.visualOnly !== undefined
+            ? Boolean(extra.visualOnly)
+            : /^\s*Visualization only:/i.test(originalText);
+
+          const statsState = extra.statsState !== undefined ? extra.statsState : this.defaultStats;
+          if (extra.statsState !== undefined) this.defaultStats = extra.statsState;
+
+          // Standalone marks are reads (green); real writes use emitAssignment or writeElement (red).
+          const readOnly = { ...extra };
+          const greenPtrs = [...(extra.redPtrs || [])], greenStruct = [...(extra.redStruct || [])];
+          const greenNext = [...(extra.redNext || [])], greenElement = [...(extra.redElement || [])];
+          const greenPNode = Boolean(extra.redPNode), greenIterator = Boolean(extra.redIterator);
+          delete readOnly.redPtrs; delete readOnly.redStruct; delete readOnly.redNext;
+          delete readOnly.redElement; delete readOnly.redPNode; delete readOnly.redIterator;
+          extra = readOnly;
+
+          return {
+            nodes: clonedNodes,
+            firstId: extra.firstId !== undefined ? extra.firstId : (clonedNodes[0]?.id ?? null),
+            lastId: extra.lastId !== undefined ? extra.lastId : (clonedNodes.at(-1)?.id ?? null),
+            size: extra.size !== undefined ? extra.size : clonedNodes.length,
+            ptrs: (extra.ptrs || []).map(p => ({ ...p })),
+            pnode: extra.pnode ? { ...extra.pnode } : null,
+            iterator: extra.iterator ? { ...extra.iterator } : null,
+            statsState,
+            ...extra,
+            redPtrs: [],
+            redStruct: [],
+            redNext: [],
+            redElement: [...(extra.writeElement || [])],
+            greenPtrs, greenStruct, greenNext, greenElement, greenPNode, greenIterator,
+            flashPtrs: [...(extra.flashPtrs || [])],
+            flashStruct: [...(extra.flashStruct || [])],
+            flashElement: [...(extra.flashElement || [])],
+            flashNew: [...(extra.flashNew || [])],
+            crossNodes: [...(extra.crossNodes || [])],
+            crossPtrs: [...(extra.crossPtrs || [])],
+            overArrowNodeIds: [...(extra.overArrowNodeIds || [])],
+            visualOnly,
+            keepStatus: Boolean(extra.keepStatus),
+            text: (visualOnly && !extra.keepStatus) ? '' : originalText,
+            pause: Boolean(extra.pause)
+          };
+        }
+
+        emit(text, nodes, extra = {}) {
+          this.snapshots.push(this.buildSnap(text, nodes, extra));
+        }
+
+        cloneSnap(s) {
+          return {
+            ...s,
+            nodes: (s.nodes || []).map(n => ({ ...n })),
+            ptrs: (s.ptrs || []).map(p => ({ ...p })),
+            pnode: s.pnode ? { ...s.pnode } : null,
+            iterator: s.iterator ? { ...s.iterator } : null,
+            redPtrs: [...(s.redPtrs || [])],
+            redStruct: [...(s.redStruct || [])],
+            redNext: [...(s.redNext || [])],
+            redElement: [...(s.redElement || [])],
+            greenPtrs: [...(s.greenPtrs || [])],
+            greenStruct: [...(s.greenStruct || [])],
+            greenNext: [...(s.greenNext || [])],
+            greenElement: [...(s.greenElement || [])],
+            flashPtrs: [...(s.flashPtrs || [])],
+            flashStruct: [...(s.flashStruct || [])],
+            flashElement: [...(s.flashElement || [])],
+            flashNew: [...(s.flashNew || [])],
+            crossNodes: [...(s.crossNodes || [])],
+            crossPtrs: [...(s.crossPtrs || [])],
+            overArrowNodeIds: [...(s.overArrowNodeIds || [])]
+          };
+        }
+
+        clearHighlights(s) {
+          const q = this.cloneSnap(s);
+          q.redPtrs = []; q.redStruct = []; q.redNext = []; q.redElement = [];
+          q.redPNode = false; q.redIterator = false;
+          q.greenPtrs = []; q.greenStruct = []; q.greenNext = []; q.greenElement = [];
+          q.greenPNode = false; q.greenIterator = false;
+          q.flashPtrs = []; q.flashStruct = []; delete q.flashNext;
+          q.flashPNode = false; q.flashIterator = false;
+          q.flashElement = []; q.flashNew = [];
+          return q;
+        }
+
+        applyColor(s, refOrRefs, color) {
+          if (!refOrRefs) return s;
+          const refs = Array.isArray(refOrRefs) ? refOrRefs : [refOrRefs];
+          const g = color === 'green';
+          const list = name => s[(g ? 'green' : 'red') + name];
+          const add = (arr, key) => { if (!arr.includes(key)) arr.push(key); };
+          for (const ref of refs) {
+            if (!ref) continue;
+            if (ref.kind === 'ptr') add(list('Ptrs'), ref.key);
+            else if (ref.kind === 'struct') add(list('Struct'), ref.key);
+            else if (ref.kind === 'next' && ref.key != null) add(list('Next'), ref.key);
+            else if (ref.kind === 'element' && ref.key != null) add(list('Element'), ref.key);
+            else if (ref.kind === 'pnode') s[g ? 'greenPNode' : 'redPNode'] = true;
+            else if (ref.kind === 'iterator') s[g ? 'greenIterator' : 'redIterator'] = true;
+          }
+          return s;
+        }
+
+        // Finds the reference (aux pointer, newNode, first or last) used to reach the node whose field is assigned.
+        findAccessRef(target, extra, nodes, hint = '') {
+          const id = target.key;
+          const ptr = (extra.ptrs || []).find(p => p.target === id);
+          if (ptr) return { kind: 'ptr', key: ptr.label };
+          if (extra.pnode && extra.pnode.target === id) return { kind: 'pnode' };
+          const isFirst = extra.firstId === id, isLast = extra.lastId === id;
+          if (isFirst && isLast) return { kind: 'struct', key: /\blast\b/.test(hint) ? 'last' : 'first' };
+          if (isLast) return { kind: 'struct', key: 'last' };
+          if (isFirst) return { kind: 'struct', key: 'first' };
+          return null;
+        }
+
+        applyFlash(s, ref) {
+          if (!ref) return s;
+          if (ref.kind === 'ptr') { if (!s.flashPtrs.includes(ref.key)) s.flashPtrs.push(ref.key); }
+          else if (ref.kind === 'struct') { if (!s.flashStruct.includes(ref.key)) s.flashStruct.push(ref.key); }
+          else if (ref.kind === 'next' && ref.key != null) s.flashNext = ref.key;
+          else if (ref.kind === 'pnode') s.flashPNode = true;
+          else if (ref.kind === 'iterator') s.flashIterator = true;
+          return s;
+        }
+
+        /**
+         * Strict 4-phase pointer assignment.
+         * Case A (direct assignment to a variable): 1) source green; 2) source green + red ring on target;
+         * 3) target updated in red, source green; 4) back to blue.
+         * Case B (field reached through another reference): 1) access reference green + red ring on the field;
+         * 2) source green + ring kept; 3) field updated in red, source green; 4) back to blue.
+         */
+        emitAssignment({ beforeNodes, beforeExtra = {}, afterNodes, afterExtra = {}, accessPtr, source, targets, phase1Text, phase2Text, phase3Text }) {
+          const baseBefore = this.clearHighlights(this.buildSnap(phase1Text, beforeNodes, { ...beforeExtra, visualOnly: false, pause: true }));
+          const baseAfter = this.clearHighlights(this.buildSnap(phase3Text, afterNodes, { ...afterExtra, visualOnly: false, pause: true }));
+          const sources = source ? (Array.isArray(source) ? source : [source]) : [];
+          const fieldTargets = targets.filter(t => t.kind === 'next');
+          const isCaseB = fieldTargets.length > 0;
+          const access = accessPtr !== undefined ? accessPtr
+            : (isCaseB ? this.findAccessRef(fieldTargets[0], beforeExtra, beforeNodes || [], phase1Text) : null);
+
+          const p1 = this.cloneSnap(baseBefore);
+          if (isCaseB) {
+            this.applyColor(p1, access, 'green');
+            targets.forEach(t => this.applyFlash(p1, t));
+          } else {
+            this.applyColor(p1, sources, 'green');
+          }
+          p1.text = phase1Text; p1.visualOnly = false; p1.pause = true;
+          this.snapshots.push(p1);
+
+          const p2 = this.cloneSnap(baseBefore);
+          this.applyColor(p2, sources, 'green');
+          targets.forEach(t => this.applyFlash(p2, t));
+          p2.text = phase2Text; p2.visualOnly = false; p2.pause = true;
+          this.snapshots.push(p2);
+
+          const p3 = this.cloneSnap(baseAfter);
+          this.applyColor(p3, sources, 'green');
+          targets.forEach(t => this.applyColor(p3, t, 'red'));
+          p3.text = phase3Text; p3.visualOnly = false; p3.pause = true;
+          this.snapshots.push(p3);
+
+          const p4 = this.cloneSnap(baseAfter);
+          p4.text = phase3Text; p4.visualOnly = true; p4.keepStatus = true; p4.pause = false;
+          this.snapshots.push(p4);
+        }
+      }
+
+      /* =================================================================
+       * 3. SINGLY LINKED LIST ENGINE (STRATEGY)
+       * ================================================================= */
+      class LinkedListModel {
+        constructor() {
+          this.state = EMPTY_STATE;
+          this.history = [];
+          this.maxHistory = 30;
+        }
+
+        pushHistory(prevState) {
+          if (prevState === this.state) return false;
+          this.history.push(prevState);
+          if (this.history.length > this.maxHistory) this.history.shift();
+          return true;
+        }
+
+        restoreFromHistory() {
+          if (this.history.length === 0) return undefined;
+          this.state = this.history.pop();
+          return this.state;
+        }
+
+        buildNodes(items = this.state.items, y = V.originY, shift = 0) {
+          return items.map((item, i) => ({
+            id: item.id, e: item.value, index: i,
+            x: V.originX + shift + i * V.step, y,
+            next: i < items.length - 1 ? items[i + 1].id : null
+          }));
+        }
+
+        makePtr(label, target, nodes, fixed = null) {
+          const t = (nodes || []).find(n => n.id === target);
+          return {
+            label, target,
+            x: fixed?.x ?? (t ? t.x - V.cell : V.originX - 200),
+            y: fixed?.y ?? (V.originY - V.auxYOffset)
+          };
+        }
+
+        allocNode(item, index, x, y, next = UNINITIALIZED) {
+          return { id: item.id, e: item.value, index, x, y, next };
+        }
+
+        traverseSingle(index, items, nodes, firstId, lastId, recorder) {
+          let pCur = this.makePtr('current', UNINITIALIZED, nodes, { x: V.originX - 60, y: V.originY - V.auxYOffset });
+          recorder.emit('Local traversal variable current starts uninitialized.', nodes, {
+            size: items.length, firstId, lastId, ptrs: [pCur], pause: true
+          });
+
+          let curId = firstId;
+          const pCurFirst = this.makePtr('current', curId, nodes, { x: pCur.x, y: pCur.y });
+          recorder.emitAssignment({
+            beforeNodes: nodes, beforeExtra: { size: items.length, firstId, lastId, ptrs: [pCur] },
+            afterNodes: nodes, afterExtra: { size: items.length, firstId, lastId, ptrs: [pCurFirst] },
+            source: { kind: 'struct', key: 'first' }, targets: [{ kind: 'ptr', key: 'current' }],
+            phase1Text: 'list.first is going to initialize current.',
+            phase2Text: 'current is selected to be updated.',
+            phase3Text: 'current now references the first node.'
+          });
+          pCur = pCurFirst;
+
+          for (let k = 0; k < index; k++) {
+            const nextId = items[k + 1].id;
+            const pCurNext = this.makePtr('current', nextId, nodes, { x: pCur.x, y: pCur.y });
+            recorder.emitAssignment({
+              beforeNodes: nodes, beforeExtra: { size: items.length, firstId, lastId, ptrs: [pCur] },
+              afterNodes: nodes, afterExtra: { size: items.length, firstId, lastId, ptrs: [pCurNext] },
+              source: [{ kind: 'ptr', key: 'current' }, { kind: 'next', key: curId }], targets: [{ kind: 'ptr', key: 'current' }],
+              phase1Text: 'current.next is going to advance current.',
+              phase2Text: 'current is selected to be updated.',
+              phase3Text: 'current now references the next node.'
+            });
+            curId = nextId;
+            pCur = this.makePtr('current', curId, nodes);
+            recorder.emit('Visualization only: current aligns beside the next node.', nodes, {
+              size: items.length, firstId, lastId, ptrs: [pCur], pause: true
+            });
+          }
+          return { curId, pCur };
+        }
+
+        traversePair(index, items, nodes, firstId, lastId, recorder) {
+          let prevId = null;
+          let curId = null;
+          let pPrev = this.makePtr('previous', null, nodes, { x: V.originX - 185, y: V.originY - V.auxYOffset });
+          let pCur = this.makePtr('current', UNINITIALIZED, nodes, { x: V.originX - 60, y: V.originY - V.auxYOffset });
+
+          recorder.emit('Local traversal variable previous starts as null and current starts uninitialized.', nodes, {
+            size: items.length, firstId, lastId, ptrs: [pPrev, pCur], pause: true
+          });
+
+          curId = firstId;
+          const pCurFirst = this.makePtr('current', curId, nodes, { x: pCur.x, y: pCur.y });
+          recorder.emitAssignment({
+            beforeNodes: nodes, beforeExtra: { size: items.length, firstId, lastId, ptrs: [pPrev, pCur] },
+            afterNodes: nodes, afterExtra: { size: items.length, firstId, lastId, ptrs: [pPrev, pCurFirst] },
+            source: { kind: 'struct', key: 'first' }, targets: [{ kind: 'ptr', key: 'current' }],
+            phase1Text: 'list.first is going to initialize current.',
+            phase2Text: 'current is selected to be updated.',
+            phase3Text: 'current now references the first node.'
+          });
+          pCur = pCurFirst;
+
+          for (let k = 0; k < index; k++) {
+            const oldCur = curId;
+            const nextCur = items[k + 1]?.id ?? null;
+
+            const pPrevUpd = this.makePtr('previous', oldCur, nodes, { x: pPrev.x, y: pPrev.y });
+            recorder.emitAssignment({
+              beforeNodes: nodes, beforeExtra: { size: items.length, firstId, lastId, ptrs: [pPrev, pCur] },
+              afterNodes: nodes, afterExtra: { size: items.length, firstId, lastId, ptrs: [pPrevUpd, pCur] },
+              source: { kind: 'ptr', key: 'current' }, targets: [{ kind: 'ptr', key: 'previous' }],
+              phase1Text: 'current is going to be copied into previous.',
+              phase2Text: 'previous is selected to be updated.',
+              phase3Text: 'previous now references the current node.'
+            });
+            prevId = oldCur;
+
+            const pCurUpd = this.makePtr('current', nextCur, nodes, { x: pCur.x, y: pCur.y });
+            recorder.emitAssignment({
+              beforeNodes: nodes, beforeExtra: { size: items.length, firstId, lastId, ptrs: [pPrevUpd, pCur] },
+              afterNodes: nodes, afterExtra: { size: items.length, firstId, lastId, ptrs: [pPrevUpd, pCurUpd] },
+              source: [{ kind: 'ptr', key: 'current' }, { kind: 'next', key: oldCur }], targets: [{ kind: 'ptr', key: 'current' }],
+              phase1Text: 'current.next is going to advance current.',
+              phase2Text: 'current is selected to be updated.',
+              phase3Text: 'current now references the next node.'
+            });
+            curId = nextCur;
+
+            pPrev = this.makePtr('previous', prevId, nodes);
+            pCur = this.makePtr('current', curId, nodes);
+            recorder.emit('Visualization only: traversal variable boxes align beside their targets.', nodes, {
+              size: items.length, firstId, lastId, ptrs: [pPrev, pCur], pause: true
+            });
+          }
+          return { prevId, curId, pPrev, pCur };
+        }
+
+        prepend(value, recorder) {
+          const oldState = this.state;
+          const oldItems = oldState.items;
+          const oldSize = oldItems.length;
+          const newItem = new ListItem(value);
+          const newId = newItem.id;
+          const oldFirst = oldItems[0]?.id ?? null;
+          const oldLast = oldItems.at(-1)?.id ?? null;
+
+          recorder.emit('Visualization only: current LinkedList state before prepend begins.', this.buildNodes(oldItems), {
+            size: oldSize, firstId: oldFirst, lastId: oldLast, statsState: oldState
+          });
+
+          const shiftedOld = oldItems.length
+            ? this.buildNodes(oldItems, V.originY, V.step).map(n => ({ ...n, index: n.index + 1 }))
+            : [];
+          if (oldItems.length) {
+            recorder.emit('Visualization only: existing nodes move right to make room for the new first node.', shiftedOld, {
+              size: oldSize, firstId: oldFirst, lastId: oldLast, pause: true
+            });
+          }
+
+          const pnode = { x: V.originX - 100, y: V.upY, target: newId, label: 'newNode' };
+          const nnUninit = this.allocNode(newItem, 0, V.originX, V.upY, UNINITIALIZED);
+
+          recorder.emit(`A new node object is allocated; newNode references it (element = ${value}).`, [nnUninit, ...shiftedOld], {
+            size: oldSize, pnode, firstId: oldFirst, lastId: oldLast, flashNew: [newId], pause: true
+          });
+
+          const nnLinked = { ...nnUninit, next: oldFirst };
+          recorder.emitAssignment({
+            beforeNodes: [nnUninit, ...shiftedOld],
+            beforeExtra: { size: oldSize, pnode, firstId: oldFirst, lastId: oldLast },
+            afterNodes: [nnLinked, ...shiftedOld],
+            afterExtra: { size: oldSize, pnode, firstId: oldFirst, lastId: oldLast },
+            source: { kind: 'struct', key: 'first' }, targets: [{ kind: 'next', key: newId }],
+            phase1Text: oldFirst != null ? 'list.first is going to initialize newNode.next.' : 'list.first (null) is going to initialize newNode.next.',
+            phase2Text: 'newNode.next is selected to be updated.',
+            phase3Text: oldFirst != null ? 'newNode.next now references the former first node.' : 'newNode.next now stores null.'
+          });
+
+          const nextItems = Object.freeze([newItem, ...oldItems]);
+          const nextState = new LinkedListState(nextItems);
+
+          recorder.emitAssignment({
+            beforeNodes: [nnLinked, ...shiftedOld],
+            beforeExtra: { size: oldSize, pnode, firstId: oldFirst, lastId: oldLast },
+            afterNodes: [nnLinked, ...shiftedOld],
+            afterExtra: { size: oldSize, pnode, firstId: newId, lastId: oldLast, statsState: nextState },
+            source: { kind: 'pnode' }, targets: [{ kind: 'struct', key: 'first' }],
+            phase1Text: 'newNode is going to be stored in list.first.',
+            phase2Text: 'list.first is selected to be updated.',
+            phase3Text: 'list.first now references the new node.'
+          });
+
+          let finalLast = oldLast;
+          if (oldSize === 0) {
+            finalLast = newId;
+            recorder.emitAssignment({
+              beforeNodes: [nnLinked], beforeExtra: { size: 0, pnode, firstId: newId, lastId: null },
+              afterNodes: [nnLinked], afterExtra: { size: 0, pnode, firstId: newId, lastId: newId, statsState: nextState },
+              source: { kind: 'pnode' }, targets: [{ kind: 'struct', key: 'last' }],
+              phase1Text: 'The list was empty; newNode is going to be stored in list.last.',
+              phase2Text: 'list.last is selected to be updated.',
+              phase3Text: 'list.last now references the new node.'
+            });
+          }
+
+          const nnDown = { ...nnLinked, y: V.originY };
+          recorder.emit('Visualization only: the new node moves into its final list position.', [nnDown, ...shiftedOld], {
+            size: oldSize, pnode, firstId: newId, lastId: finalLast, pause: true
+          });
+
+          recorder.emit('The size field is incremented.', [nnDown, ...shiftedOld], {
+            size: oldSize + 1, pnode, firstId: newId, lastId: finalLast, flashStruct: ['size'], pause: true
+          });
+
+          recorder.emit('The method returns; local variable newNode leaves the call stack.', [nnDown, ...shiftedOld], {
+            size: oldSize + 1, pnode, firstId: newId, lastId: finalLast, flashPNodeCross: true, pause: true
+          });
+
+          recorder.emit('Visualization only: completed LinkedList.', [nnDown, ...shiftedOld], {
+            size: oldSize + 1, firstId: newId, lastId: finalLast
+          });
+
+          this.state = nextState;
+        }
+
+        append(value, recorder) {
+          const oldState = this.state;
+          const oldItems = oldState.items;
+          const oldSize = oldItems.length;
+          const newItem = new ListItem(value);
+          const newId = newItem.id;
+          const oldNodes = this.buildNodes(oldItems);
+          const oldFirst = oldItems[0]?.id ?? null;
+          const oldLast = oldItems.at(-1)?.id ?? null;
+
+          recorder.emit('Visualization only: current LinkedList state before append begins.', oldNodes, {
+            size: oldSize, firstId: oldFirst, lastId: oldLast, statsState: oldState
+          });
+
+          const x = V.originX + oldSize * V.step;
+          const y = V.upY - 25;
+          const pnode = { x: x - 100, y, target: newId, label: 'newNode' };
+          const nn = this.allocNode(newItem, oldSize, x, y, null);
+
+          recorder.emit(`A new node object is allocated with next = null (element = ${value}).`, [...oldNodes, nn], {
+            size: oldSize, pnode, firstId: oldFirst, lastId: oldLast,
+            straightLastArrow: oldSize === 1, flashNew: [newId], pause: true
+          });
+
+          const nextItems = Object.freeze([...oldItems, newItem]);
+          const nextState = new LinkedListState(nextItems);
+
+          if (oldSize === 0) {
+            recorder.emitAssignment({
+              beforeNodes: [nn], beforeExtra: { size: 0, pnode, firstId: null, lastId: null },
+              afterNodes: [nn], afterExtra: { size: 0, pnode, firstId: newId, lastId: null },
+              source: { kind: 'pnode' }, targets: [{ kind: 'struct', key: 'first' }],
+              phase1Text: 'The list is empty; newNode is going to be stored in list.first.',
+              phase2Text: 'list.first is selected to be updated.',
+              phase3Text: 'list.first now references the new node.'
+            });
+
+            recorder.emitAssignment({
+              beforeNodes: [nn], beforeExtra: { size: 0, pnode, firstId: newId, lastId: null },
+              afterNodes: [nn], afterExtra: { size: 0, pnode, firstId: newId, lastId: newId, statsState: nextState },
+              source: { kind: 'pnode' }, targets: [{ kind: 'struct', key: 'last' }],
+              phase1Text: 'newNode is going to be stored in list.last.',
+              phase2Text: 'list.last is selected to be updated.',
+              phase3Text: 'list.last now references the new node.'
+            });
+
+            const nnDown = { ...nn, y: V.originY };
+            recorder.emit('Visualization only: the new node moves into its final list position.', [nnDown], {
+              size: 0, pnode, firstId: newId, lastId: newId, pause: true
+            });
+            recorder.emit('The size field is incremented.', [nnDown], {
+              size: 1, pnode, firstId: newId, lastId: newId, flashStruct: ['size'], pause: true
+            });
+            recorder.emit('The method returns; local variable newNode leaves the call stack.', [nnDown], {
+              size: 1, pnode, firstId: newId, lastId: newId, flashPNodeCross: true, pause: true
+            });
+            recorder.emit('Visualization only: completed LinkedList.', [nnDown], {
+              size: 1, firstId: newId, lastId: newId
+            });
+
+            this.state = nextState;
+            return;
+          }
+
+          recorder.emit('The algorithm accesses the tail node directly through list.last.', [...oldNodes, nn], {
+            size: oldSize, pnode, firstId: oldFirst, lastId: oldLast,
+            redStruct: ['last'], straightLastArrow: oldSize === 1, pause: true
+          });
+
+          const linkedOld = oldNodes.map(n => n.id === oldLast ? { ...n, next: newId } : n);
+          recorder.emitAssignment({
+            beforeNodes: [...oldNodes, nn],
+            beforeExtra: { size: oldSize, pnode, firstId: oldFirst, lastId: oldLast, straightLastArrow: oldSize === 1 },
+            afterNodes: [...linkedOld, nn],
+            afterExtra: { size: oldSize, pnode, firstId: oldFirst, lastId: oldLast, straightLastArrow: oldSize === 1 },
+            source: { kind: 'pnode' }, targets: [{ kind: 'next', key: oldLast }],
+            phase1Text: 'newNode is going to be stored in last.next.',
+            phase2Text: 'last.next is selected to be updated.',
+            phase3Text: 'last.next now references the new node.'
+          });
+
+          const nnDown = { ...nn, y: V.originY };
+          recorder.emit('Visualization only: the new node moves into its final list position.', [...linkedOld, nnDown], {
+            size: oldSize, pnode, firstId: oldFirst, lastId: oldLast, straightLastArrow: oldSize === 1, pause: true
+          });
+
+          recorder.emitAssignment({
+            beforeNodes: [...linkedOld, nnDown],
+            beforeExtra: { size: oldSize, pnode, firstId: oldFirst, lastId: oldLast, straightLastArrow: oldSize === 1 },
+            afterNodes: [...linkedOld, nnDown],
+            afterExtra: { size: oldSize, pnode, firstId: oldFirst, lastId: newId, statsState: nextState },
+            source: { kind: 'pnode' }, targets: [{ kind: 'struct', key: 'last' }],
+            phase1Text: 'newNode is going to be stored in list.last.',
+            phase2Text: 'list.last is selected to be updated.',
+            phase3Text: 'list.last now references the new node.'
+          });
+
+          recorder.emit('The size field is incremented.', [...linkedOld, nnDown], {
+            size: oldSize + 1, pnode, firstId: oldFirst, lastId: newId, flashStruct: ['size'], pause: true
+          });
+          recorder.emit('The method returns; local variable newNode leaves the call stack.', [...linkedOld, nnDown], {
+            size: oldSize + 1, pnode, firstId: oldFirst, lastId: newId, flashPNodeCross: true, pause: true
+          });
+          recorder.emit('Visualization only: completed LinkedList.', [...linkedOld, nnDown], {
+            size: oldSize + 1, firstId: oldFirst, lastId: newId
+          });
+
+          this.state = nextState;
+        }
+
+        insert(index, value, recorder) {
+          if (index === 0) { this.prepend(value, recorder); return; }
+          if (index === this.state.items.length) { this.append(value, recorder); return; }
+
+          const oldState = this.state;
+          const oldItems = oldState.items;
+          const oldSize = oldItems.length;
+          const newItem = new ListItem(value);
+          const newId = newItem.id;
+          const oldNodes = this.buildNodes(oldItems);
+          const firstId = oldItems[0].id;
+          const lastId = oldItems.at(-1).id;
+
+          recorder.emit('Visualization only: current LinkedList state before insert begins.', oldNodes, {
+            size: oldSize, firstId, lastId, statsState: oldState
+          });
+
+          const { prevId, curId } = this.traversePair(index, oldItems, oldNodes, firstId, lastId, recorder);
+
+          const shiftedNodes = oldItems.map((item, j) => ({
+            id: item.id, e: item.value, index: j < index ? j : j + 1,
+            x: V.originX + (j + (j >= index ? 1 : 0)) * V.step, y: V.originY,
+            next: j < oldItems.length - 1 ? oldItems[j + 1].id : null
+          }));
+          const pPrev = this.makePtr('previous', prevId, shiftedNodes);
+          const pCur = this.makePtr('current', curId, shiftedNodes);
+
+          recorder.emit('Visualization only: nodes from the insertion point move right to open a gap.', shiftedNodes, {
+            size: oldSize, firstId, lastId, ptrs: [pPrev, pCur], pause: true
+          });
+
+          const newX = V.originX + index * V.step;
+          const pnode = { x: newX - 120, y: V.downY, target: newId, label: 'newNode' };
+          const nnUninit = this.allocNode(newItem, index, newX, V.downY, UNINITIALIZED);
+
+          recorder.emit(`A new node object is allocated; newNode references it (element = ${value}).`, [...shiftedNodes, nnUninit], {
+            size: oldSize, pnode, overArrowNodeIds: [newId], pnodeOverArrow: true,
+            firstId, lastId, ptrs: [pPrev, pCur], flashNew: [newId], pause: true
+          });
+
+          const nnLinked = { ...nnUninit, next: curId };
+          recorder.emitAssignment({
+            beforeNodes: [...shiftedNodes, nnUninit],
+            beforeExtra: { size: oldSize, pnode, overArrowNodeIds: [newId], pnodeOverArrow: true, firstId, lastId, ptrs: [pPrev, pCur] },
+            afterNodes: [...shiftedNodes, nnLinked],
+            afterExtra: { size: oldSize, pnode, overArrowNodeIds: [newId], pnodeOverArrow: true, firstId, lastId, ptrs: [pPrev, pCur] },
+            source: { kind: 'ptr', key: 'current' }, targets: [{ kind: 'next', key: newId }],
+            phase1Text: 'current is going to initialize newNode.next.',
+            phase2Text: 'newNode.next is selected to be updated.',
+            phase3Text: 'newNode.next now references current.'
+          });
+
+          const linkedNodes = shiftedNodes.map(n => n.id === prevId ? { ...n, next: newId } : n);
+          const nextArr = [...oldItems];
+          nextArr.splice(index, 0, newItem);
+          const nextState = new LinkedListState(nextArr);
+
+          recorder.emitAssignment({
+            beforeNodes: [...shiftedNodes, nnLinked],
+            beforeExtra: { size: oldSize, pnode, overArrowNodeIds: [newId], pnodeOverArrow: true, firstId, lastId, ptrs: [pPrev, pCur] },
+            afterNodes: [...linkedNodes, nnLinked],
+            afterExtra: { size: oldSize, pnode, overArrowNodeIds: [newId], pnodeOverArrow: true, firstId, lastId, ptrs: [pPrev, pCur], statsState: nextState },
+            source: { kind: 'pnode' }, targets: [{ kind: 'next', key: prevId }],
+            phase1Text: 'newNode is going to be stored in previous.next.',
+            phase2Text: 'previous.next is selected to be updated.',
+            phase3Text: 'previous.next now references newNode.'
+          });
+
+          const nnUp = { ...nnLinked, y: V.originY };
+          const orderedNodes = [...linkedNodes, nnUp].sort((a, b) => a.x - b.x);
+          recorder.emit('Visualization only: the new node moves into the main list sequence.', orderedNodes, {
+            size: oldSize, pnode, overArrowNodeIds: [newId], pnodeOverArrow: true,
+            firstId, lastId, ptrs: [pPrev, pCur], pause: true
+          });
+
+          recorder.emit('The size field is incremented.', orderedNodes, {
+            size: oldSize + 1, pnode, overArrowNodeIds: [newId], pnodeOverArrow: true,
+            firstId, lastId, ptrs: [pPrev, pCur], flashStruct: ['size'], pause: true
+          });
+
+          recorder.emit('The method returns; previous, current, and newNode leave the call stack.', orderedNodes, {
+            size: oldSize + 1, pnode, overArrowNodeIds: [newId], pnodeOverArrow: true,
+            firstId, lastId, ptrs: [pPrev, pCur], flashPNodeCross: true, crossPtrs: ['previous', 'current'], pause: true
+          });
+
+          recorder.emit('Visualization only: completed LinkedList.', orderedNodes, {
+            size: oldSize + 1, firstId, lastId
+          });
+
+          this.state = nextState;
+        }
+
+        get(index, recorder) {
+          const st = this.state;
+          const items = st.items;
+          const nodes = this.buildNodes(items);
+          const firstId = items[0]?.id ?? null;
+          const lastId = items.at(-1)?.id ?? null;
+
+          recorder.emit('Visualization only: current LinkedList state before get begins.', nodes, {
+            size: items.length, firstId, lastId, statsState: st
+          });
+
+          if (index === items.length - 1) {
+            recorder.emit('The algorithm uses list.last to reach the final node in O(1).', nodes, {
+              size: items.length, firstId, lastId, redStruct: ['last'], pause: true
+            });
+            recorder.emit(`Target element at index ${index} is ${items[index].value}.`, nodes, {
+              size: items.length, firstId, lastId, redStruct: ['last'], redElement: [lastId], flashElement: [lastId], pause: true
+            });
+            recorder.emit(`get(${index}) returns ${items[index].value}.`, nodes, {
+              size: items.length, firstId, lastId, visualOnly: true, keepStatus: true
+            });
+            return items[index].value;
+          }
+
+          const { curId, pCur } = this.traverseSingle(index, items, nodes, firstId, lastId, recorder);
+          recorder.emit(`Target node found; its element reference yields ${items[index].value}.`, nodes, {
+            size: items.length, firstId, lastId, ptrs: [pCur], redElement: [curId], flashElement: [curId], pause: true
+          });
+          recorder.emit('The method returns; local variable current leaves the call stack.', nodes, {
+            size: items.length, firstId, lastId, ptrs: [pCur], crossPtrs: ['current'], pause: true
+          });
+          recorder.emit(`get(${index}) returns ${items[index].value}.`, nodes, {
+            size: items.length, firstId, lastId, visualOnly: true, keepStatus: true
+          });
+          return items[index].value;
+        }
+
+        set(index, newValue, recorder) {
+          const oldState = this.state;
+          const oldItems = oldState.items;
+          const oldNodes = this.buildNodes(oldItems);
+          const firstId = oldItems[0].id;
+          const lastId = oldItems.at(-1).id;
+          const newArr = oldItems.map((item, idx) => idx === index ? new ListItem(newValue, item.id) : item);
+          const nextState = new LinkedListState(newArr);
+          const updatedNodes = this.buildNodes(newArr);
+
+          recorder.emit('Visualization only: current LinkedList state before set begins.', oldNodes, {
+            size: oldItems.length, firstId, lastId, statsState: oldState
+          });
+
+          if (index === oldItems.length - 1) {
+            recorder.emit('The algorithm uses list.last to reach the final node in O(1).', oldNodes, {
+              size: oldItems.length, firstId, lastId, redStruct: ['last'], pause: true
+            });
+            recorder.emit('Target node located; its element reference will be replaced.', oldNodes, {
+              size: oldItems.length, firstId, lastId, redStruct: ['last'], flashElement: [lastId], pause: true
+            });
+            recorder.emit(`target.element now references value object ${newValue}.`, updatedNodes, {
+              size: oldItems.length, firstId, lastId, writeElement: [lastId], statsState: nextState, pause: true
+            });
+            recorder.emit('Visualization only: completed LinkedList.', updatedNodes, {
+              size: oldItems.length, firstId, lastId
+            });
+            this.state = nextState;
+            return;
+          }
+
+          const { curId, pCur } = this.traverseSingle(index, oldItems, oldNodes, firstId, lastId, recorder);
+          recorder.emit('Target node located; its element reference will be replaced.', oldNodes, {
+            size: oldItems.length, firstId, lastId, ptrs: [pCur], flashElement: [curId], pause: true
+          });
+          recorder.emit(`current.element now references value object ${newValue}.`, updatedNodes, {
+            size: oldItems.length, firstId, lastId, ptrs: [this.makePtr('current', curId, updatedNodes)],
+            writeElement: [curId], statsState: nextState, pause: true
+          });
+          recorder.emit('The method returns; local variable current leaves the call stack.', updatedNodes, {
+            size: oldItems.length, firstId, lastId, ptrs: [this.makePtr('current', curId, updatedNodes)],
+            crossPtrs: ['current'], pause: true
+          });
+          recorder.emit('Visualization only: completed LinkedList.', updatedNodes, {
+            size: oldItems.length, firstId, lastId
+          });
+          this.state = nextState;
+        }
+
+        del(index, recorder) {
+          const oldState = this.state;
+          const oldItems = oldState.items;
+          const oldSize = oldItems.length;
+          const oldNodes = this.buildNodes(oldItems);
+          const first0 = oldItems[0].id;
+          const last0 = oldItems.at(-1).id;
+          const removedVal = oldItems[index].value;
+
+          recorder.emit('Visualization only: current LinkedList state before delete begins.', oldNodes, {
+            size: oldSize, firstId: first0, lastId: last0, statsState: oldState
+          });
+
+          const { prevId, curId, pPrev, pCur } = this.traversePair(index, oldItems, oldNodes, first0, last0, recorder);
+
+          const currentNext = oldItems[index + 1]?.id ?? null;
+          const needsDetour = prevId !== null && currentNext !== null;
+          const firstNeedsDetour = prevId === null && currentNext !== null;
+          const twoNodeDeleteFirst = oldSize === 2 && prevId === null && currentNext !== null;
+
+          let linkedNodes = oldNodes.map(n => ({ ...n }));
+          let firstAfterLink = first0;
+          let lastAfterLink = last0;
+
+          if (prevId === null) {
+            firstAfterLink = currentNext;
+            recorder.emitAssignment({
+              beforeNodes: oldNodes,
+              beforeExtra: { size: oldSize, firstId: first0, lastId: last0, ptrs: [pPrev, pCur] },
+              afterNodes: linkedNodes,
+              afterExtra: {
+                size: oldSize, firstId: firstAfterLink, lastId: last0, ptrs: [pPrev, pCur],
+                detourFirst: firstNeedsDetour, firstDetourAmount: firstNeedsDetour ? 1 : 0
+              },
+              source: [{ kind: 'ptr', key: 'current' }, { kind: 'next', key: curId }],
+              targets: [{ kind: 'struct', key: 'first' }],
+              phase1Text: currentNext != null ? 'current.next is going to update list.first.' : 'current.next (null) is going to update list.first.',
+              phase2Text: 'list.first is selected to be updated.',
+              phase3Text: currentNext != null ? 'list.first now bypasses current and references current.next.' : 'list.first now stores null.'
+            });
+          } else {
+            linkedNodes = linkedNodes.map(n => n.id === prevId
+              ? { ...n, next: currentNext, detourNext: needsDetour, detourAmount: needsDetour ? 1 : 0 }
+              : n);
+            recorder.emitAssignment({
+              beforeNodes: oldNodes,
+              beforeExtra: { size: oldSize, firstId: first0, lastId: last0, ptrs: [pPrev, pCur] },
+              afterNodes: linkedNodes,
+              afterExtra: { size: oldSize, firstId: first0, lastId: last0, ptrs: [pPrev, pCur] },
+              source: [{ kind: 'ptr', key: 'current' }, { kind: 'next', key: curId }],
+              targets: [{ kind: 'next', key: prevId }],
+              phase1Text: currentNext != null ? 'current.next is going to update previous.next.' : 'current.next (null) is going to update previous.next.',
+              phase2Text: 'previous.next is selected to be updated.',
+              phase3Text: currentNext != null ? 'previous.next now bypasses current and references current.next.' : 'previous.next now stores null.'
+            });
+          }
+
+          if (curId === last0) {
+            lastAfterLink = prevId;
+            recorder.emitAssignment({
+              beforeNodes: linkedNodes,
+              beforeExtra: { size: oldSize, firstId: firstAfterLink, lastId: last0, ptrs: [pPrev, pCur], detourFirst: firstNeedsDetour, firstDetourAmount: firstNeedsDetour ? 1 : 0 },
+              afterNodes: linkedNodes,
+              afterExtra: { size: oldSize, firstId: firstAfterLink, lastId: lastAfterLink, ptrs: [pPrev, pCur], detourFirst: firstNeedsDetour, firstDetourAmount: firstNeedsDetour ? 1 : 0 },
+              source: { kind: 'ptr', key: 'previous' },
+              targets: [{ kind: 'struct', key: 'last' }],
+              phase1Text: prevId != null ? 'The removed node was last; previous is going to update list.last.' : 'The removed node was last; previous (null) is going to update list.last.',
+              phase2Text: 'list.last is selected to be updated.',
+              phase3Text: prevId != null ? 'list.last now references previous.' : 'list.last now stores null.'
+            });
+          }
+
+          const newItems = Object.freeze(oldItems.filter((_, idx) => idx !== index));
+          const nextState = new LinkedListState(newItems);
+
+          recorder.emit('The size field is decremented.', linkedNodes, {
+            size: oldSize - 1, firstId: firstAfterLink, lastId: lastAfterLink, ptrs: [pPrev, pCur],
+            detourFirst: firstNeedsDetour, firstDetourAmount: firstNeedsDetour ? 1 : 0,
+            keepCurvedLastArrow: twoNodeDeleteFirst, flashStruct: ['size'], statsState: nextState, pause: true
+          });
+
+          recorder.emit('The method returns; previous and current leave the call stack.', linkedNodes, {
+            size: oldSize - 1, firstId: firstAfterLink, lastId: lastAfterLink, ptrs: [pPrev, pCur],
+            crossPtrs: ['previous', 'current'], detourFirst: firstNeedsDetour,
+            firstDetourAmount: firstNeedsDetour ? 1 : 0, keepCurvedLastArrow: twoNodeDeleteFirst, pause: true
+          });
+
+          recorder.emit('Visualization only: local variable boxes disappear.', linkedNodes, {
+            size: oldSize - 1, firstId: firstAfterLink, lastId: lastAfterLink, ptrs: [],
+            detourFirst: firstNeedsDetour, firstDetourAmount: firstNeedsDetour ? 1 : 0,
+            keepCurvedLastArrow: twoNodeDeleteFirst, pause: true
+          });
+
+          recorder.emit('The unlinked node is unreachable from the list; Java GC may reclaim it later.', linkedNodes, {
+            size: oldSize - 1, firstId: firstAfterLink, lastId: lastAfterLink, ptrs: [],
+            crossNodes: [curId], detourFirst: firstNeedsDetour,
+            firstDetourAmount: firstNeedsDetour ? 1 : 0, keepCurvedLastArrow: twoNodeDeleteFirst, pause: true
+          });
+
+          const remainNodes = linkedNodes.filter(n => n.id !== curId);
+          recorder.emit('Visualization only: unreachable node disappears.', remainNodes, {
+            size: oldSize - 1, firstId: firstAfterLink, lastId: lastAfterLink, ptrs: [],
+            detourFirst: firstNeedsDetour, firstDetourAmount: firstNeedsDetour ? 1 : 0,
+            keepCurvedLastArrow: twoNodeDeleteFirst, pause: true
+          });
+
+          const straightNodes = remainNodes.map(n => n.id === prevId ? { ...n, detourAmount: 0 } : n);
+          if (needsDetour || firstNeedsDetour) {
+            recorder.emit('Visualization only: bypass reference straightens.', straightNodes, {
+              size: oldSize - 1, firstId: firstAfterLink, lastId: lastAfterLink, ptrs: [],
+              detourFirst: firstNeedsDetour, firstDetourAmount: 0, keepCurvedLastArrow: twoNodeDeleteFirst, pause: true
+            });
+          }
+
+          if (twoNodeDeleteFirst) {
+            recorder.emit('Visualization only: last reference straightens.', straightNodes, {
+              size: oldSize - 1, firstId: firstAfterLink, lastId: lastAfterLink, ptrs: [],
+              detourFirst: false, firstDetourAmount: 0, keepCurvedLastArrow: false, pause: true
+            });
+          }
+
+          const compact = this.buildNodes(newItems);
+          recorder.emit('Visualization only: remaining nodes close the gap.', compact, {
+            size: oldSize - 1, firstId: newItems[0]?.id ?? null, lastId: newItems.at(-1)?.id ?? null, ptrs: [], pause: true
+          });
+          recorder.emit('Visualization only: completed LinkedList.', compact, {
+            size: oldSize - 1, firstId: newItems[0]?.id ?? null, lastId: newItems.at(-1)?.id ?? null
+          });
+
+          this.state = nextState;
+          return removedVal;
+        }
+
+        iterate(recorder) {
+          const st = this.state;
+          const items = st.items;
+          const nodes = this.buildNodes(items);
+          const firstId = items[0]?.id ?? null;
+          const lastId = items.at(-1)?.id ?? null;
+          const itY = V.originY - 150;
+
+          recorder.emit('Visualization only: current LinkedList state before iteration begins.', nodes, {
+            size: items.length, firstId, lastId, statsState: st
+          });
+
+          if (items.length === 0) {
+            const itUninitialized = { x: V.originX + 130, y: itY, target: UNINITIALIZED };
+            const itNull = { ...itUninitialized, target: null };
+            recorder.emit('LinkedListIterator is created with uninitialized current.', nodes, {
+              size: 0, firstId: null, lastId: null, iterator: itUninitialized, pause: true
+            });
+            recorder.emitAssignment({
+              beforeNodes: nodes, beforeExtra: { size: 0, firstId: null, lastId: null, iterator: itUninitialized },
+              afterNodes: nodes, afterExtra: { size: 0, firstId: null, lastId: null, iterator: itNull },
+              source: { kind: 'struct', key: 'first' }, targets: [{ kind: 'iterator' }],
+              phase1Text: 'list.first is going to initialize iterator.current.',
+              phase2Text: 'iterator.current is selected to be updated.',
+              phase3Text: 'iterator.current now stores null.'
+            });
+            recorder.emit('Iteration is complete because current is null.', nodes, {
+              size: 0, firstId: null, lastId: null, iterator: itNull, crossIterator: true, pause: true
+            });
+            recorder.emit('Output: []', nodes, { size: 0, firstId: null, lastId: null, visualOnly: true, keepStatus: true });
+            return [];
+          }
+
+          const initIt = { x: V.originX - 100, y: itY, target: UNINITIALIZED };
+          recorder.emit('LinkedListIterator is created with uninitialized current.', nodes, {
+            size: items.length, firstId, lastId, iterator: initIt, pause: true
+          });
+
+          let it = { x: nodes[0].x - 100, y: itY, target: firstId };
+          recorder.emitAssignment({
+            beforeNodes: nodes, beforeExtra: { size: items.length, firstId, lastId, iterator: initIt },
+            afterNodes: nodes, afterExtra: { size: items.length, firstId, lastId, iterator: it },
+            source: { kind: 'struct', key: 'first' }, targets: [{ kind: 'iterator' }],
+            phase1Text: 'list.first is going to initialize iterator.current.',
+            phase2Text: 'iterator.current is selected to be updated.',
+            phase3Text: 'iterator.current now references the first node.'
+          });
+
+          const out = [];
+          for (let k = 0; k < items.length; k++) {
+            const curId = items[k].id;
+            const nextId = items[k + 1]?.id ?? null;
+            out.push(items[k].value);
+
+            recorder.emit(`next() returns ${items[k].value} — Output: [${out.join(', ')}]`, nodes, {
+              size: items.length, firstId, lastId, iterator: it, redElement: [curId], flashElement: [curId], pause: true
+            });
+
+            const itArrowUpdated = { x: it.x, y: it.y, target: nextId };
+            recorder.emitAssignment({
+              beforeNodes: nodes, beforeExtra: { size: items.length, firstId, lastId, iterator: it },
+              afterNodes: nodes, afterExtra: { size: items.length, firstId, lastId, iterator: itArrowUpdated },
+              source: [{ kind: 'iterator' }, { kind: 'next', key: curId }], targets: [{ kind: 'iterator' }],
+              phase1Text: nextId != null ? 'iterator.current.next is going to advance iterator.current.' : 'iterator.current.next (null) is going to set iterator.current to null.',
+              phase2Text: 'iterator.current is selected to be updated.',
+              phase3Text: nextId != null ? 'iterator.current now references the next node.' : 'iterator.current now stores null.'
+            });
+
+            const nt = nodes.find(n => n.id === nextId);
+            it = { x: nt ? nt.x - 100 : V.originX + items.length * V.step - 50, y: itY, target: nextId };
+            recorder.emit(nextId != null
+              ? 'Visualization only: iterator aligns beside the next node.'
+              : 'Visualization only: iterator aligns after the last node.', nodes, {
+              size: items.length, firstId, lastId, iterator: it, pause: true
+            });
+          }
+
+          recorder.emit('Iteration is complete because current is null.', nodes, {
+            size: items.length, firstId, lastId, iterator: it, crossIterator: true, pause: true
+          });
+          recorder.emit(`Output: [${out.join(', ')}]`, nodes, {
+            size: items.length, firstId, lastId, visualOnly: true, keepStatus: true
+          });
+
+          return out;
+        }
+
+        clear(recorder) {
+          const oldState = this.state;
+          const oldItems = oldState.items;
+          const oldSize = oldItems.length;
+          const oldNodes = this.buildNodes(oldItems);
+          const first0 = oldItems[0]?.id ?? null;
+          const last0 = oldItems.at(-1)?.id ?? null;
+
+          recorder.emit('Visualization only: current LinkedList state before clear begins.', oldNodes, {
+            size: oldSize, firstId: first0, lastId: last0, statsState: oldState
+          });
+
+          if (oldSize === 0) {
+            recorder.emit('Clear returns immediately because first and last are null and size is 0.', [], {
+              size: 0, firstId: null, lastId: null, redStruct: ['first', 'last'], pause: true
+            });
+            return;
+          }
+
+          recorder.emitAssignment({
+            beforeNodes: oldNodes,
+            beforeExtra: { size: oldSize, firstId: first0, lastId: last0 },
+            afterNodes: oldNodes,
+            afterExtra: { size: oldSize, firstId: null, lastId: last0 },
+            source: [], targets: [{ kind: 'struct', key: 'first' }],
+            phase1Text: 'null is going to be stored in list.first.',
+            phase2Text: 'null will be stored in list.first.',
+            phase3Text: 'list.first now stores null.'
+          });
+
+          recorder.emitAssignment({
+            beforeNodes: oldNodes,
+            beforeExtra: { size: oldSize, firstId: null, lastId: last0 },
+            afterNodes: oldNodes,
+            afterExtra: { size: oldSize, firstId: null, lastId: null },
+            source: [], targets: [{ kind: 'struct', key: 'last' }],
+            phase1Text: 'null is going to be stored in list.last.',
+            phase2Text: 'null will be stored in list.last.',
+            phase3Text: 'list.last now stores null.'
+          });
+
+          recorder.emit('The size field is set to 0.', oldNodes, {
+            size: 0, firstId: null, lastId: null, flashStruct: ['size'], statsState: EMPTY_STATE, pause: true
+          });
+
+          let remain = oldNodes.map(n => ({ ...n }));
+          for (let k = 0; k < oldSize; k++) {
+            const curId = oldItems[k].id;
+            recorder.emit(
+              k === 0
+                ? 'This node is unreachable from the list; Java GC may reclaim it later.'
+                : 'This next node is also unreachable from the list; Java GC may reclaim it later.',
+              remain,
+              { size: 0, firstId: null, lastId: null, crossNodes: [curId], pause: true }
+            );
+            remain = remain.filter(n => n.id !== curId);
+            recorder.emit('Visualization only: unreachable node disappears.', remain, {
+              size: 0, firstId: null, lastId: null, pause: true
+            });
+          }
+
+          recorder.emit('Visualization only: completed LinkedList.', [], { size: 0, firstId: null, lastId: null });
+          this.state = EMPTY_STATE;
+        }
+      }
+
+      /* =================================================================
+       * 4. FLAT CANVAS VISUALIZER (VIEW ENGINE)
+       * ================================================================= */
+      class Visualizer {
+        constructor(canvas, options = {}) {
+          this.canvas = canvas;
+          this.container = canvas.parentElement;
+          this.ctx = this.canvas.getContext('2d');
+          this.theme = options.theme || THEMES.light;
+          this.callbacks = options.callbacks || {};
+
+          this.dpr = window.devicePixelRatio || 1;
+          this.viewWidth = 800;
+          this.viewHeight = 600;
+          this.hasInitializedView = false;
+          this.camera = { scale: 1, targetScale: 1, x: 0, targetX: 0, y: 0, targetY: 0 };
+
+          this.snapshots = [];
+          this.currentSnapshotIndex = 0;
+          this.lastDrawnNodes = [];
+          this.hoveredNode = null;
+
+          this.state = 'IDLE';
+          this.isPaused = false;
+          this.stepMode = false;
+          this.singleStepTarget = null;
+          this.morphProgress = 0;
+          this.baseMorphSpeed = 2.5;
+          this.speedMultiplier = 1;
+          this.pauseTimer = 0;
+          this.autoFit = true;
+
+          this.rafId = null;
+          this.lastTime = null;
+          this.needsRender = false;
+          this.isDragging = false;
+          this.dragMoved = false;
+          this.pointerDownNode = null;
+          this.dragStart = { x: 0, y: 0 };
+          this.initialCamera = { x: 0, y: 0 };
+          this.initialPinchDist = 0;
+          this.initialScale = 1;
+
+          this.bindEvents();
+          this.resize();
+        }
+
+        bindEvents() {
+          if (typeof ResizeObserver !== 'undefined' && this.container) {
+            this.resizeObserver = new ResizeObserver(() => this.resize());
+            this.resizeObserver.observe(this.container);
+          } else {
+            window.addEventListener('resize', () => this.resize());
+          }
+          this.canvas.addEventListener('mousedown', e => this.onMouseDown(e));
+          this.canvas.addEventListener('mousemove', e => this.onMouseMove(e));
+          this.canvas.addEventListener('mouseup', () => this.onMouseUp());
+          this.canvas.addEventListener('mouseleave', () => this.onMouseLeave());
+          this.canvas.addEventListener('wheel', e => this.onWheel(e), { passive: false });
+          this.canvas.addEventListener('touchstart', e => this.onTouchStart(e), { passive: false });
+          this.canvas.addEventListener('touchmove', e => this.onTouchMove(e), { passive: false });
+          this.canvas.addEventListener('touchend', e => this.onTouchEnd(e));
+        }
+
+        setTheme(theme) { this.theme = theme; this.requestRender(); }
+        setAutoFit(enabled) { this.autoFit = enabled; }
+        setSpeed(mult) { this.speedMultiplier = mult; }
+        setStepMode(enabled) {
+          this.stepMode = enabled;
+          if (!enabled && this.state === 'STEP_WAIT') { this.isPaused = false; this.finalizeStep(); }
+          this.notifyState(); this.requestRender();
+        }
+        isBusy() { return this.state !== 'IDLE' || (this.isPaused && this.currentSnapshotIndex < this.snapshots.length - 1); }
+        requestRender() { this.needsRender = true; if (!this.rafId) this.rafId = requestAnimationFrame(t => this.loop(t)); }
+        notifyState() {
+          if (this.callbacks.onStateChange) {
+            this.callbacks.onStateChange({
+              state: this.state, isPaused: this.isPaused, stepMode: this.stepMode,
+              isBusy: this.isBusy(), index: this.currentSnapshotIndex, total: this.snapshots.length
+            });
+          }
+        }
+        notifySnapshot(snap) { if (this.callbacks.onSnapshotChange && snap?.statsState) this.callbacks.onSnapshotChange(snap.statsState); }
+        setStatus(text) { if (this.callbacks.onStatus) this.callbacks.onStatus(text); }
+
+        getNodeAtScreenPos(mx, my) {
+          const wx = (mx - this.camera.x) / this.camera.scale;
+          const wy = (my - this.camera.y) / this.camera.scale;
+          for (let i = this.lastDrawnNodes.length - 1; i >= 0; i--) {
+            const n = this.lastDrawnNodes[i];
+            const inBody = wx >= n.x && wx <= n.x + V.nodeW && wy >= n.y && wy <= n.y + V.cell;
+            const inElem = wx >= n.x && wx <= n.x + V.cell && wy >= n.y + V.elemOffsetY && wy <= n.y + V.elemOffsetY + V.cell;
+            if (inBody || inElem) return n;
+          }
+          return null;
+        }
+
+        updateHover(nextHover) {
+          const prevId = this.hoveredNode ? this.hoveredNode.id : null;
+          const nextId = nextHover ? nextHover.id : null;
+          this.hoveredNode = nextHover;
+          this.canvas.style.cursor = nextHover ? 'pointer' : 'default';
+          if (prevId !== nextId) this.requestRender();
+        }
+
+        onMouseDown(e) {
+          if (e.button !== 0) return;
+          const r = this.canvas.getBoundingClientRect();
+          const mx = e.clientX - r.left, my = e.clientY - r.top;
+          this.isDragging = true; this.dragMoved = false;
+          this.pointerDownNode = this.getNodeAtScreenPos(mx, my);
+          this.dragStart = { x: mx, y: my };
+          this.initialCamera = { x: this.camera.targetX, y: this.camera.targetY };
+        }
+        onMouseMove(e) {
+          const r = this.canvas.getBoundingClientRect();
+          const mx = e.clientX - r.left, my = e.clientY - r.top;
+          if (this.isDragging) {
+            const dx = mx - this.dragStart.x, dy = my - this.dragStart.y;
+            if (Math.hypot(dx, dy) > 4) this.dragMoved = true;
+            if (this.dragMoved) {
+              this.camera.targetX = this.initialCamera.x + dx;
+              this.camera.targetY = this.initialCamera.y + dy;
+              this.canvas.style.cursor = 'grabbing'; this.hoveredNode = null;
+              this.requestRender(); return;
+            }
+          }
+          this.updateHover(this.getNodeAtScreenPos(mx, my));
+        }
+        onMouseUp() {
+          if (this.isDragging && !this.dragMoved && this.pointerDownNode && this.callbacks.onNodeClick) {
+            this.callbacks.onNodeClick(this.pointerDownNode);
+          }
+          this.isDragging = false; this.pointerDownNode = null;
+          this.canvas.style.cursor = this.hoveredNode ? 'pointer' : 'default';
+        }
+        onMouseLeave() { this.isDragging = false; this.pointerDownNode = null; this.updateHover(null); }
+        onWheel(e) {
+          e.preventDefault();
+          const r = this.canvas.getBoundingClientRect();
+          this.zoomAt(this.camera.targetScale * Math.exp(-e.deltaY * 0.0012), e.clientX - r.left, e.clientY - r.top);
+        }
+        zoomAt(newScale, ax, ay) {
+          newScale = Math.min(Math.max(0.2, newScale), 4.0);
+          const wx = (ax - this.camera.targetX) / this.camera.targetScale;
+          const wy = (ay - this.camera.targetY) / this.camera.targetScale;
+          this.camera.targetScale = newScale;
+          this.camera.targetX = ax - wx * newScale;
+          this.camera.targetY = ay - wy * newScale;
+          this.requestRender();
+        }
+        zoomBy(m) { this.zoomAt(this.camera.targetScale * m, this.viewWidth / 2, this.viewHeight / 2); }
+        getTouchDistance(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
+        onTouchStart(e) {
+          if (e.touches.length === 1) {
+            const t = e.touches[0], r = this.canvas.getBoundingClientRect();
+            const mx = t.clientX - r.left, my = t.clientY - r.top;
+            this.isDragging = true; this.dragMoved = false;
+            this.pointerDownNode = this.getNodeAtScreenPos(mx, my);
+            this.dragStart = { x: mx, y: my };
+            this.initialCamera = { x: this.camera.targetX, y: this.camera.targetY };
+          } else if (e.touches.length === 2) {
+            this.isDragging = false; this.pointerDownNode = null;
+            this.initialPinchDist = this.getTouchDistance(e.touches);
+            this.initialScale = this.camera.targetScale;
+          }
+        }
+        onTouchMove(e) {
+          e.preventDefault();
+          if (e.touches.length === 1 && this.isDragging) {
+            const t = e.touches[0], r = this.canvas.getBoundingClientRect();
+            const dx = (t.clientX - r.left) - this.dragStart.x, dy = (t.clientY - r.top) - this.dragStart.y;
+            if (Math.hypot(dx, dy) > 6) this.dragMoved = true;
+            if (this.dragMoved) {
+              this.camera.targetX = this.initialCamera.x + dx;
+              this.camera.targetY = this.initialCamera.y + dy;
+              this.requestRender();
+            }
+          } else if (e.touches.length === 2 && this.initialPinchDist > 0) {
+            const r = this.canvas.getBoundingClientRect();
+            const mx = ((e.touches[0].clientX + e.touches[1].clientX) / 2) - r.left;
+            const my = ((e.touches[0].clientY + e.touches[1].clientY) / 2) - r.top;
+            this.zoomAt(this.initialScale * (this.getTouchDistance(e.touches) / this.initialPinchDist), mx, my);
+          }
+        }
+        onTouchEnd(e) {
+          if (this.isDragging && !this.dragMoved && this.pointerDownNode && this.callbacks.onNodeClick) {
+            this.callbacks.onNodeClick(this.pointerDownNode);
+          }
+          if (e.touches.length === 0) { this.isDragging = false; this.pointerDownNode = null; this.initialPinchDist = 0; }
+        }
+
+        resize() {
+          const rect = (this.container || this.canvas).getBoundingClientRect();
+          if (rect.width <= 0 || rect.height <= 0) return;
+          this.dpr = window.devicePixelRatio || 1;
+          this.viewWidth = rect.width; this.viewHeight = rect.height;
+          this.canvas.width = Math.max(1, Math.floor(this.viewWidth * this.dpr));
+          this.canvas.height = Math.max(1, Math.floor(this.viewHeight * this.dpr));
+          if (!this.hasInitializedView) {
+            this.fitBoundsToScreen(this.getSceneBounds(null));
+            this.camera.scale = this.camera.targetScale;
+            this.camera.x = this.camera.targetX; this.camera.y = this.camera.targetY;
+            this.hasInitializedView = true;
+          } else if (this.autoFit && this.snapshots.length > 0) {
+            const snap = this.snapshots[Math.min(this.currentSnapshotIndex, this.snapshots.length - 1)];
+            if (snap?.bounds) this.fitBoundsToScreen(snap.bounds);
+          }
+          this.requestRender();
+        }
+
+        layoutScene(s) {
+          (s.nodes || []).forEach((n, i) => {
+            if (n.x == null) n.x = V.originX + i * V.step;
+            if (n.y == null) n.y = V.originY;
+          });
+        }
+
+        getSceneBounds(s) {
+          let minX = 20, maxX = 760, minY = 20, maxY = 560;
+          if (s) {
+            (s.nodes || []).forEach(n => {
+              minX = Math.min(minX, n.x - 160);
+              maxX = Math.max(maxX, n.x + V.nodeW + 170);
+              minY = Math.min(minY, n.y + V.elemOffsetY - 80);
+              maxY = Math.max(maxY, n.y + V.cell + 140);
+            });
+            (s.ptrs || []).forEach(p => {
+              minX = Math.min(minX, p.x - 90); maxX = Math.max(maxX, p.x + V.ptrW + 90);
+              minY = Math.min(minY, p.y - 50);
+            });
+            if (s.pnode) {
+              minX = Math.min(minX, s.pnode.x - 130); maxX = Math.max(maxX, s.pnode.x + V.ptrW + 90);
+              minY = Math.min(minY, s.pnode.y - 60); maxY = Math.max(maxY, s.pnode.y + V.ptrH + 100);
+            }
+            if (s.iterator) {
+              minX = Math.min(minX, s.iterator.x - 200); maxX = Math.max(maxX, s.iterator.x + V.ptrW + 90);
+              minY = Math.min(minY, s.iterator.y - 100);
+            }
+          }
+          return { minX, maxX, minY, maxY };
+        }
+
+        fitCurrentList() {
+          const snap = this.snapshots[Math.min(this.currentSnapshotIndex, Math.max(0, this.snapshots.length - 1))];
+          this.fitBoundsToScreen(snap?.bounds || this.getSceneBounds(null));
+          this.requestRender();
+        }
+
+        fitBoundsToScreen(bounds) {
+          const w = (bounds.maxX - bounds.minX) + 120;
+          const h = (bounds.maxY - bounds.minY) + 100;
+          const scale = Math.min(1.18, Math.max(0.2, Math.min(this.viewWidth / w, this.viewHeight / h)));
+          this.camera.targetScale = scale;
+          this.camera.targetX = this.viewWidth / 2 - ((bounds.minX + bounds.maxX) / 2) * scale;
+          this.camera.targetY = this.viewHeight / 2 - ((bounds.minY + bounds.maxY) / 2) * scale;
+        }
+
+        enqueueOperation(rawSnapshots, instant = false) {
+          if (!rawSnapshots || rawSnapshots.length === 0) return;
+          const prepared = rawSnapshots.map(s => { this.layoutScene(s); return { ...s, bounds: this.getSceneBounds(s) }; });
+          const gBounds = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+          prepared.forEach(({ bounds }) => {
+            gBounds.minX = Math.min(gBounds.minX, bounds.minX); gBounds.minY = Math.min(gBounds.minY, bounds.minY);
+            gBounds.maxX = Math.max(gBounds.maxX, bounds.maxX); gBounds.maxY = Math.max(gBounds.maxY, bounds.maxY);
+          });
+          if (this.autoFit) this.fitBoundsToScreen(gBounds);
+
+          this.snapshots = prepared; this.currentSnapshotIndex = 0;
+          this.morphProgress = 0; this.pauseTimer = 0;
+          this.singleStepTarget = null; this.isPaused = false; this.hoveredNode = null;
+
+          if (instant || prepared.length === 1) {
+            this.currentSnapshotIndex = prepared.length - 1;
+            this.state = 'IDLE';
+            const last = this.snapshots[this.currentSnapshotIndex];
+            if (this.autoFit) this.fitBoundsToScreen(last.bounds);
+            this.setStatus(last.visualOnly && !last.keepStatus ? 'Ready.' : (last.text || 'Ready.'));
+            this.notifySnapshot(last); this.notifyState(); this.requestRender();
+            return;
+          }
+
+          const first = this.snapshots[0];
+          this.notifySnapshot(first);
+          this.setStatus(first.visualOnly ? '\u00A0' : (first.text || 'Ready.'));
+          if (this.autoFit) this.state = 'CAMERA'; else this.startMorphStep();
+          this.notifyState(); this.requestRender();
+        }
+
+        startMorphStep() {
+          if (this.currentSnapshotIndex >= this.snapshots.length - 1) {
+            this.state = 'IDLE'; this.singleStepTarget = null;
+            const last = this.snapshots[this.snapshots.length - 1];
+            if (this.autoFit && last) this.fitBoundsToScreen(last.bounds);
+            this.setStatus(last && last.keepStatus && last.text ? last.text : 'Ready.');
+            this.notifyState(); return;
+          }
+          const next = this.snapshots[this.currentSnapshotIndex + 1];
+          if (!next.visualOnly || next.keepStatus) this.setStatus(next.text || 'Ready.');
+          else this.setStatus('\u00A0');
+          this.notifySnapshot(next);
+          this.state = 'MORPH'; this.morphProgress = 0;
+          this.notifyState(); this.requestRender();
+        }
+
+        togglePause() {
+          if (this.state === 'STEP_WAIT') { this.isPaused = false; this.finalizeStep(); return false; }
+          if (this.state === 'IDLE' && this.currentSnapshotIndex >= this.snapshots.length - 1) return this.isPaused;
+          this.isPaused = !this.isPaused;
+          if (!this.isPaused) {
+            this.singleStepTarget = null;
+            if (this.state === 'IDLE' && this.currentSnapshotIndex < this.snapshots.length - 1) this.startMorphStep();
+          }
+          this.notifyState(); this.requestRender();
+          return this.isPaused;
+        }
+
+        stepForward() {
+          if (this.snapshots.length <= 1) return;
+          if (this.state === 'STEP_WAIT') { this.isPaused = false; this.finalizeStep(); return; }
+          this.isPaused = true;
+          if (this.state === 'CAMERA') {
+            this.camera.scale = this.camera.targetScale; this.camera.x = this.camera.targetX; this.camera.y = this.camera.targetY;
+            this.state = 'MORPH'; this.morphProgress = 0;
+          } else if (this.state === 'WAITING' || (this.state === 'MORPH' && this.morphProgress > 0.08)) {
+            if (this.currentSnapshotIndex < this.snapshots.length - 1) {
+              this.currentSnapshotIndex++; this.morphProgress = 0;
+              this.notifySnapshot(this.snapshots[this.currentSnapshotIndex]);
+            }
+          }
+          if (this.currentSnapshotIndex >= this.snapshots.length - 1) {
+            this.state = 'IDLE'; this.singleStepTarget = null;
+            const last = this.snapshots[this.currentSnapshotIndex];
+            if (this.autoFit) this.fitBoundsToScreen(last.bounds);
+            this.setStatus(last && last.keepStatus && last.text ? last.text : 'Ready.');
+            this.notifySnapshot(last); this.notifyState(); this.requestRender(); return;
+          }
+          if (this.stepMode) { this.isPaused = false; this.singleStepTarget = null; this.startMorphStep(); }
+          else { this.singleStepTarget = this.currentSnapshotIndex + 1; this.startMorphStep(); }
+        }
+
+        stepBackward() {
+          if (this.snapshots.length <= 1) return;
+          this.isPaused = true; this.singleStepTarget = null;
+          if (this.state === 'STEP_WAIT' || this.state === 'WAITING' || (this.state === 'MORPH' && this.morphProgress > 0.15)) {
+            if (this.state === 'STEP_WAIT' && this.currentSnapshotIndex < this.snapshots.length - 1) this.currentSnapshotIndex++;
+            if (this.stepMode && this.currentSnapshotIndex > 0) {
+              let t = this.currentSnapshotIndex - 1;
+              while (t > 0 && this.snapshots[t].visualOnly) t--;
+              this.currentSnapshotIndex = t;
+            } else if (this.currentSnapshotIndex > 0 && this.state === 'STEP_WAIT') this.currentSnapshotIndex--;
+            this.morphProgress = 0; this.state = 'IDLE';
+          } else if (this.currentSnapshotIndex > 0) {
+            let t = this.currentSnapshotIndex - 1;
+            if (this.stepMode) while (t > 0 && this.snapshots[t].visualOnly) t--;
+            this.currentSnapshotIndex = t; this.morphProgress = 0; this.state = 'IDLE';
+          }
+          const cur = this.snapshots[this.currentSnapshotIndex];
+          this.setStatus(cur.visualOnly && !cur.keepStatus ? '\u00A0' : (cur.text || 'Ready.'));
+          this.notifySnapshot(cur); this.notifyState(); this.requestRender();
+        }
+
+        skipToEnd() {
+          if (this.snapshots.length === 0) return;
+          this.isPaused = false; this.singleStepTarget = null;
+          this.currentSnapshotIndex = this.snapshots.length - 1;
+          this.morphProgress = 0; this.pauseTimer = 0; this.state = 'IDLE';
+          const last = this.snapshots[this.currentSnapshotIndex];
+          if (this.autoFit) this.fitBoundsToScreen(last.bounds);
+          this.setStatus(last && last.keepStatus && last.text ? last.text : 'Ready.');
+          this.notifySnapshot(last); this.notifyState(); this.requestRender();
+        }
+
+        isCameraSettled() {
+          return Math.hypot(this.camera.x - this.camera.targetX, this.camera.y - this.camera.targetY) < 0.25 &&
+            Math.abs(this.camera.scale - this.camera.targetScale) < 0.0005;
+        }
+
+        hasActiveFlash(s) {
+          if (!s) return false;
+          if (s.flashNext != null || s.flashPNode || s.flashPNodeCross || s.flashIterator || s.crossIterator) return true;
+          return (s.flashPtrs?.length > 0) || (s.flashStruct?.length > 0) || (s.flashElement?.length > 0) ||
+            (s.flashNew?.length > 0) || (s.crossNodes?.length > 0) || (s.crossPtrs?.length > 0);
+        }
+
+        loop(timestamp) {
+          this.rafId = null;
+          if (this.lastTime === null) this.lastTime = timestamp;
+          const dt = Math.min(Math.max((timestamp - this.lastTime) / 1000, 0), 0.1);
+          this.lastTime = timestamp;
+          this.needsRender = false;
+          this.update(dt);
+          const scene = this.draw();
+          const playingSingleStep = this.isPaused && this.singleStepTarget !== null && this.state === 'MORPH';
+          const animating = this.state !== 'IDLE' && this.state !== 'STEP_WAIT' && (!this.isPaused || playingSingleStep);
+          if (animating || !this.isCameraSettled() || this.hasActiveFlash(scene) || this.needsRender) {
+            this.rafId = requestAnimationFrame(t => this.loop(t));
+          } else this.lastTime = null;
+        }
+
+        update(dt) {
+          const cf = 1 - Math.exp(-10.0 * dt);
+          this.camera.scale += (this.camera.targetScale - this.camera.scale) * cf;
+          this.camera.x += (this.camera.targetX - this.camera.x) * cf;
+          this.camera.y += (this.camera.targetY - this.camera.y) * cf;
+          if (this.isCameraSettled()) {
+            this.camera.scale = this.camera.targetScale;
+            this.camera.x = this.camera.targetX; this.camera.y = this.camera.targetY;
+          }
+          const playingSingleStep = this.isPaused && this.singleStepTarget !== null && this.state === 'MORPH';
+          if (this.isPaused && !playingSingleStep) return;
+
+          if (this.state === 'CAMERA') {
+            if (Math.hypot(this.camera.x - this.camera.targetX, this.camera.y - this.camera.targetY) < 5 &&
+              Math.abs(this.camera.scale - this.camera.targetScale) < 0.01) this.startMorphStep();
+          } else if (this.state === 'MORPH') {
+            const nextSnap = this.snapshots[this.currentSnapshotIndex + 1];
+            this.morphProgress += this.baseMorphSpeed * this.speedMultiplier * dt;
+            if (this.morphProgress >= 1) {
+              this.morphProgress = 1;
+              const isVis = Boolean(nextSnap?.visualOnly);
+              if (playingSingleStep) {
+                this.currentSnapshotIndex = this.singleStepTarget; this.singleStepTarget = null;
+                this.morphProgress = 0; this.state = 'IDLE';
+                const cur = this.snapshots[this.currentSnapshotIndex];
+                if (this.autoFit && this.currentSnapshotIndex === this.snapshots.length - 1) this.fitBoundsToScreen(cur.bounds);
+                this.setStatus(cur && (!cur.visualOnly || cur.keepStatus) ? (cur.text || 'Ready.') : '\u00A0');
+                this.notifySnapshot(cur); this.notifyState();
+              } else if (this.stepMode && !isVis) {
+                this.state = 'STEP_WAIT'; this.notifySnapshot(nextSnap); this.notifyState();
+              } else if (nextSnap?.pause && !isVis) {
+                this.state = 'WAITING'; this.pauseTimer = 0.68 / this.speedMultiplier; this.notifySnapshot(nextSnap);
+              } else this.finalizeStep();
+            }
+          } else if (this.state === 'WAITING') {
+            this.pauseTimer -= dt;
+            if (this.pauseTimer <= 0) this.finalizeStep();
+          }
+        }
+
+        finalizeStep() {
+          this.currentSnapshotIndex++; this.morphProgress = 0;
+          const cur = this.snapshots[this.currentSnapshotIndex];
+          this.notifySnapshot(cur);
+          if (this.currentSnapshotIndex < this.snapshots.length - 1) this.startMorphStep();
+          else {
+            this.state = 'IDLE';
+            if (this.autoFit && cur) this.fitBoundsToScreen(cur.bounds);
+            this.setStatus(cur && cur.keepStatus && cur.text ? cur.text : 'Ready.');
+            this.notifyState();
+          }
+        }
+
+        currentScene() {
+          if (this.snapshots.length === 0) return null;
+          const idx = Math.min(this.currentSnapshotIndex, this.snapshots.length - 1);
+          if ((this.state === 'MORPH' || this.state === 'WAITING' || this.state === 'STEP_WAIT') && idx + 1 < this.snapshots.length) {
+            return this.interpolate(this.snapshots[idx], this.snapshots[idx + 1], this.easeInOut(this.morphProgress));
+          }
+          return this.snapshots[idx];
+        }
+
+        interpolate(a, b, t) {
+          const l = (x, y) => x + (y - x) * t;
+          const map = x => new Map((x.nodes || []).map(n => [n.id, n]));
+          const A = map(a), B = map(b);
+
+          const nextTip = (m, n) => {
+            if (!n || n.next === UNINITIALIZED || n.next == null) return null;
+            const to = m.get(n.next);
+            return to ? { x: to.x, y: to.y + V.cell / 2 } : null;
+          };
+
+          const nodes = [];
+          for (const id of new Set([...A.keys(), ...B.keys()])) {
+            const x = A.get(id), y = B.get(id);
+            if (x && y) {
+              let ntA = nextTip(A, x), ntB = nextTip(B, y);
+              if (!ntA && ntB && (x.next == null || x.next === UNINITIALIZED)) ntA = { x: x.x + V.cell + 30, y: x.y + V.cell / 2 };
+              else if (ntA && !ntB && y.next == null && t < 0.96) ntB = { x: y.x + V.cell + 30, y: y.y + V.cell / 2 };
+
+              const detA = x.detourAmount ?? (x.detourNext ? 1 : 0);
+              const detB = y.detourAmount ?? (y.detourNext ? 1 : 0);
+
+              nodes.push({
+                ...y, x: l(x.x, y.x), y: l(x.y, y.y), alpha: 1,
+                detourAmount: l(detA, detB),
+                ...((ntA && ntB) ? { nextTipX: l(ntA.x, ntB.x), nextTipY: l(ntA.y, ntB.y) } : {})
+              });
+            } else if (y) nodes.push({ ...y, alpha: Math.min(1, t * 1.6) });
+            else if (x && t < 0.85) nodes.push({ ...x, alpha: Math.max(0, 1 - t * 1.18) });
+          }
+
+          const ma = new Map((a.ptrs || []).map(p => [p.label, p]));
+          const mb = new Map((b.ptrs || []).map(p => [p.label, p]));
+          const ptrs = [];
+          for (const lbl of new Set([...ma.keys(), ...mb.keys()])) {
+            const x = ma.get(lbl), y = mb.get(lbl);
+            if (x && y) {
+              let tipA = x.target != null && A.get(x.target) ? { x: A.get(x.target).x, y: A.get(x.target).y } : null;
+              let tipB = y.target != null && B.get(y.target) ? { x: B.get(y.target).x, y: B.get(y.target).y } : null;
+              const nullFade = (!tipA && tipB) ? Math.max(0, 1 - t * 2) : (tipA && !tipB ? Math.max(0, (t - 0.5) * 2) : (!tipA && !tipB ? 1 : 0));
+              if (!tipA && tipB) tipA = { x: x.x + V.ptrW / 2, y: x.y + V.ptrH / 2 };
+              else if (tipA && !tipB && t < 0.96) tipB = { x: y.x + V.ptrW / 2, y: y.y + V.ptrH / 2 };
+              ptrs.push({
+                ...y, x: l(x.x, y.x), y: l(x.y, y.y), alpha: 1, nullAlpha: nullFade,
+                ...((tipA && tipB) ? { tipX: l(tipA.x, tipB.x), tipY: l(tipA.y, tipB.y) } : {})
+              });
+            } else if (y) ptrs.push({ ...y, alpha: Math.min(1, t * 1.6) });
+            else if (x && t < 0.85) ptrs.push({ ...x, alpha: Math.max(0, 1 - t * 1.4) });
+          }
+
+          let pnode = null;
+          if (a.pnode && b.pnode) {
+            const txA = A.get(a.pnode.target)?.x, tyA = A.get(a.pnode.target) ? A.get(a.pnode.target).y + V.cell / 2 : null;
+            const txB = B.get(b.pnode.target)?.x, tyB = B.get(b.pnode.target) ? B.get(b.pnode.target).y + V.cell / 2 : null;
+            pnode = {
+              ...b.pnode, x: l(a.pnode.x, b.pnode.x), y: l(a.pnode.y, b.pnode.y), alpha: 1,
+              ...((txA != null && txB != null) ? { tipX: l(txA, txB), tipY: l(tyA, tyB) } : {})
+            };
+          } else if (b.pnode) pnode = { ...b.pnode, alpha: Math.min(1, t * 1.6) };
+          else if (a.pnode && t < 0.85) pnode = { ...a.pnode, alpha: Math.max(0, 1 - t * 1.4) };
+
+          let iterator = null;
+          if (a.iterator && b.iterator) {
+            let itTipA = a.iterator.target != null && A.get(a.iterator.target) ? { x: A.get(a.iterator.target).x, y: A.get(a.iterator.target).y } : null;
+            let itTipB = b.iterator.target != null && B.get(b.iterator.target) ? { x: B.get(b.iterator.target).x, y: B.get(b.iterator.target).y } : null;
+            const itNullFade = (!itTipA && itTipB) ? Math.max(0, 1 - t * 2) : (itTipA && !itTipB ? Math.max(0, (t - 0.5) * 2) : (!itTipA && !itTipB ? 1 : 0));
+            if (!itTipA && itTipB) itTipA = { x: a.iterator.x + 30, y: a.iterator.y + 30 };
+            else if (itTipA && !itTipB && t < 0.96) itTipB = { x: b.iterator.x + 30, y: b.iterator.y + 30 };
+            iterator = {
+              ...b.iterator, x: l(a.iterator.x, b.iterator.x), y: l(a.iterator.y, b.iterator.y), alpha: 1, nullAlpha: itNullFade,
+              ...((itTipA && itTipB) ? { tipX: l(itTipA.x, itTipB.x), tipY: l(itTipA.y, itTipB.y) } : {})
+            };
+          } else if (b.iterator) iterator = { ...b.iterator, alpha: Math.min(1, t * 1.6) };
+          else if (a.iterator && t < 0.85) iterator = { ...a.iterator, alpha: Math.max(0, 1 - t * 1.4) };
+
+          const stFirstPos = (s, m) => s.firstId != null && m.get(s.firstId) ? { x: m.get(s.firstId).x, y: m.get(s.firstId).y + V.cell / 2 } : null;
+          let fA = stFirstPos(a, A), fB = stFirstPos(b, B);
+          if (!fA && fB) fA = { x: V.structX + 30, y: V.structY + 30 };
+          else if (fA && !fB && t < 0.96) fB = { x: V.structX + 30, y: V.structY + 30 };
+
+          const stLastPts = (s, m) => {
+            if (s.lastId == null || !m.get(s.lastId)) return null;
+            const nd = m.get(s.lastId);
+            const sx = V.structX + 30, sy = V.structY + 90, ty = nd.y + V.cell * 0.75;
+            const straight = (((s.nodes && s.nodes.length === 1) || s.straightLastArrow) && !s.keepCurvedLastArrow);
+            return { mx: straight ? (sx + nd.x) / 2 : nd.x - 24, my: straight ? (sy + ty) / 2 : sy, tx: nd.x, ty };
+          };
+          let lA = stLastPts(a, A), lB = stLastPts(b, B);
+          if (!lA && lB) lA = { mx: V.structX + 30, my: V.structY + 90, tx: V.structX + 30, ty: V.structY + 90 };
+          else if (lA && !lB && t < 0.96) lB = { mx: V.structX + 30, my: V.structY + 90, tx: V.structX + 30, ty: V.structY + 90 };
+
+          const fdA = a.firstDetourAmount ?? (a.detourFirst ? 1 : 0);
+          const fdB = b.firstDetourAmount ?? (b.detourFirst ? 1 : 0);
+
+          return {
+            ...b, nodes, ptrs, pnode, iterator,
+            firstDetourAmount: l(fdA, fdB),
+            ...((fA && fB) ? { firstTipX: l(fA.x, fB.x), firstTipY: l(fA.y, fB.y) } : {}),
+            ...((lA && lB) ? { lastMidX: l(lA.mx, lB.mx), lastMidY: l(lA.my, lB.my), lastTipX: l(lA.tx, lB.tx), lastTipY: l(lA.ty, lB.ty) } : {})
+          };
+        }
+
+        drawDotGrid(ctx) {
+          let step = 36 * this.camera.scale;
+          while (step < 16) step *= 2;
+          while (step > 90) step /= 2;
+          const ox = ((this.camera.x % step) + step) % step, oy = ((this.camera.y % step) + step) % step;
+          ctx.fillStyle = this.theme.BG_DOT;
+          for (let x = ox; x < this.viewWidth; x += step) {
+            for (let y = oy; y < this.viewHeight; y += step) ctx.fillRect(x - 0.75, y - 0.75, 1.5, 1.5);
+          }
+        }
+
+        draw() {
+          const c = this.ctx;
+          c.setTransform(1, 0, 0, 1, 0, 0);
+          c.clearRect(0, 0, this.canvas.width, this.canvas.height);
+          c.save(); c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+          this.drawDotGrid(c);
+          c.restore();
+
+          const s = this.currentScene();
+          if (!s) return null;
+          this.lastDrawnNodes = s.nodes || [];
+
+          c.save();
+          c.setTransform(this.dpr * this.camera.scale, 0, 0, this.dpr * this.camera.scale, this.dpr * this.camera.x, this.dpr * this.camera.y);
+
+          const nodeMap = new Map((s.nodes || []).map(n => [n.id, n]));
+          const underNodes = (s.nodes || []).filter(n => !s.overArrowNodeIds.includes(n.id));
+          const overNodes = (s.nodes || []).filter(n => s.overArrowNodeIds.includes(n.id));
+
+          if (s.pnode && !s.pnodeOverArrow) this.drawPNode(s, s.pnode, nodeMap);
+          for (const p of s.ptrs || []) this.drawAuxPtr(s, p, nodeMap);
+          if (s.iterator) this.drawIterator(s, s.iterator, nodeMap);
+
+          this.drawStruct(s);
+          for (const n of underNodes) this.drawNode(s, n);
+          this.drawStructArrows(s, nodeMap);
+          for (const n of underNodes) this.drawNodeLink(s, n, nodeMap);
+
+          if (s.pnode && s.pnodeOverArrow) this.drawPNode(s, s.pnode, nodeMap);
+          for (const n of overNodes) { this.drawNode(s, n); this.drawNodeLink(s, n, nodeMap); }
+
+          this.drawOverlays(s, nodeMap);
+          if (this.hoveredNode) {
+            const live = this.lastDrawnNodes.find(n => n.id === this.hoveredNode.id);
+            if (live) this.drawNodeTooltip(live, s);
+          }
+
+          c.restore();
+          return s;
+        }
+
+        refColor(red, green) { return red ? this.theme.RED : (green ? this.theme.GREEN : this.theme.PTR_BLUE); }
+        hasMark(val, key) { return Array.isArray(val) ? val.includes(key) : val === key; }
+
+        rect(x, y, w, h, fill, alpha = 1, stroke = null, lineWidth = 0, r = 7) {
+          w = 0.97*w;
+          h = 0.97*h;
+          x += 0.03*w/2;
+          y -= 0.03*h/2;
+          const c = this.ctx;
+          c.save(); c.globalAlpha *= alpha; c.beginPath(); c.roundRect(x, y, w, h, r);
+          if (fill && fill !== 'transparent') { c.fillStyle = fill; c.fill(); }
+          if (stroke && lineWidth > 0) { c.strokeStyle = stroke; c.lineWidth = lineWidth; c.stroke(); }
+          c.restore();
+        }
+
+        text(t, x, y, font = '24px Arial', align = 'center', color = this.theme.TEXT_DARK, alpha = 1, base = 'middle') {
+          const c = this.ctx;
+          c.save(); c.globalAlpha *= alpha; c.font = font; c.textAlign = align; c.textBaseline = base;
+          c.fillStyle = color; c.fillText(String(t), x, y);
+          c.restore();
+        }
+
+        dot(x, y, col = this.theme.PTR_BLUE, alpha = 1) {
+          const c = this.ctx;
+          c.save(); c.globalAlpha *= alpha; c.fillStyle = col;
+          c.beginPath(); c.arc(x, y, 7.5, 0, Math.PI * 2); c.fill();
+          c.restore();
+        }
+
+        arrow(x1, y1, x2, y2, col = this.theme.PTR_BLUE, alpha = 1) {
+          if (Math.hypot(x2 - x1, y2 - y1) < 3) return;
+          const c = this.ctx;
+          c.save(); c.globalAlpha *= alpha; c.strokeStyle = col; c.fillStyle = col; c.lineWidth = 3;
+          const a = Math.atan2(y2 - y1, x2 - x1), head = 17, shorten = head * 0.8;
+          c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2 - shorten * Math.cos(a), y2 - shorten * Math.sin(a)); c.stroke();
+          c.translate(x2, y2); c.rotate(a); c.beginPath();
+          c.moveTo(0, 0); c.lineTo(-head * 1.4, -head / 2);
+          c.quadraticCurveTo(-head * 0.9, 0, -head * 1.4, head / 2); c.closePath(); c.fill();
+          c.restore();
+        }
+
+        polylineArrow(points, col = this.theme.PTR_BLUE, alpha = 1) {
+          if (!points || points.length < 2) return;
+          const prev = points[points.length - 2], last = points[points.length - 1];
+          if (Math.hypot(last.x - prev.x, last.y - prev.y) < 3 && points.length === 2) return;
+          const c = this.ctx;
+          c.save(); c.globalAlpha *= alpha; c.strokeStyle = col; c.fillStyle = col; c.lineWidth = 3;
+          c.beginPath(); c.moveTo(points[0].x, points[0].y);
+          for (let i = 1; i < points.length - 1; i++) c.arcTo(points[i].x, points[i].y, points[i + 1].x, points[i + 1].y, 16);
+          const a = Math.atan2(last.y - prev.y, last.x - prev.x), head = 17, shorten = head * 0.8;
+          c.lineTo(last.x - shorten * Math.cos(a), last.y - shorten * Math.sin(a)); c.stroke();
+          c.translate(last.x, last.y); c.rotate(a); c.beginPath();
+          c.moveTo(0, 0); c.lineTo(-head * 1.4, -head / 2);
+          c.quadraticCurveTo(-head * 0.9, 0, -head * 1.4, head / 2); c.closePath(); c.fill();
+          c.restore();
+        }
+
+        detourArrow(x1, y1, x2, y2, col = this.theme.PTR_BLUE, amount = 1, alpha = 1) {
+          if (Math.hypot(x2 - x1, y2 - y1) < 3) return;
+          if (Math.abs(amount) < 0.005) { this.arrow(x1, y1, x2, y2, col, alpha); return; }
+          const d = V.detourOffset * amount, my = y1 + d;
+          this.polylineArrow([{ x: x1, y: y1 }, { x: x1 + d, y: my }, { x: x2 - d, y: my }, { x: x2, y: y2 }], col, alpha);
+        }
+
+        drawStruct(s) {
+          const x = V.structX, y = V.structY, c = V.cell;
+          this.text('list', x - 135, y - 70, '26px monospace', 'right');
+          this.rect(x - 125, y - 108, c, c, this.theme.LIST_BG);
+          this.dot(x - 125 + c / 2, y - 108 + c / 2, this.theme.LIST_ARROW);
+          this.arrow(x - 125 + c / 2, y - 108 + c / 2, x, y + 8, this.theme.LIST_ARROW);
+
+          [['first', this.theme.NODE_PTR_BG, 'first'], ['last', this.theme.NODE_PTR_BG, 'last'], ['size', this.theme.ELEM_BG, 'size']].forEach(([lbl, bg, key], i) => {
+            const yy = y + i * c;
+            this.text(lbl, x - 16, yy + c / 2, '25px monospace', 'right');
+            this.rect(x, yy, c, c, bg);
+            if (key === 'size') {
+              this.text(String(s.size), x + c / 2, yy + c / 2 + 1, '700 30px "Segoe UI", Arial, sans-serif', 'center', this.theme.ELEM_TEXT);
+            } else {
+              const col = this.refColor(this.hasMark(s.redStruct, key), this.hasMark(s.greenStruct, key));
+              this.dot(x + c / 2, yy + c / 2, col);
+            }
+          });
+        }
+
+        drawStructArrows(s, nodeMap) {
+          const x = V.structX, y = V.structY, c = V.cell;
+          const f = s.firstId != null ? nodeMap.get(s.firstId) : null;
+          if (f || s.firstTipX != null) {
+            const tx = s.firstTipX ?? f.x, ty = s.firstTipY ?? (f.y + c / 2);
+            const col = this.refColor(this.hasMark(s.redStruct, 'first'), this.hasMark(s.greenStruct, 'first'));
+            const a = s.firstDetourAmount ?? (s.detourFirst ? 1 : 0);
+            this.detourArrow(x + c / 2, y + c / 2, tx, ty, col, a);
+          }
+
+          const l = s.lastId != null ? nodeMap.get(s.lastId) : null;
+          if (l || s.lastTipX != null) {
+            const sx = x + c / 2, sy = y + c + c / 2;
+            const tx = s.lastTipX ?? l.x, ty = s.lastTipY ?? (l.y + c * 0.75);
+            const straight = ((s.nodes && s.nodes.length === 1) || s.straightLastArrow) && !s.keepCurvedLastArrow;
+            const mx = s.lastMidX ?? (straight ? (sx + tx) / 2 : tx - 24);
+            const my = s.lastMidY ?? (straight ? (sy + ty) / 2 : sy);
+            const col = this.refColor(this.hasMark(s.redStruct, 'last'), this.hasMark(s.greenStruct, 'last'));
+            this.polylineArrow([{ x: sx, y: sy }, { x: mx, y: my }, { x: tx, y: ty }], col);
+          }
+        }
+
+        drawNode(s, n) {
+          const a = n.alpha ?? 1, x = n.x, y = n.y, w = V.cell, ey = y + V.elemOffsetY;
+          const isHovered = this.hoveredNode && this.hoveredNode.id === n.id;
+          if (isHovered) {
+            this.rect(x - 4, y - 4, V.nodeW + 8, w + 8, 'transparent', 1, this.theme.RING_FOCUS, 2.5, 9);
+            this.rect(x - 4, ey - 4, w + 8, w + 8, 'transparent', 1, this.theme.RING_FOCUS, 2.5, 9);
+          }
+
+          this.rect(x, ey, w, w, this.theme.ELEM_BG, a);
+          const valStr = String(n.e), fs = valStr.length > 4 ? 22 : 28;
+          this.text(valStr, x + w / 2, ey + w / 2 + 1, `700 ${fs}px "Segoe UI", Arial, sans-serif`, 'center', this.theme.ELEM_TEXT, a);
+          if (n.index !== undefined) this.text(n.index, x + w / 2, ey - 12, '23px monospace', 'center', this.theme.TEXT_DARK, a, 'alphabetic');
+
+          this.rect(x, y, w, w, this.theme.NODE_PTR_BG, a);
+          this.rect(x + w, y, w, w, this.theme.NODE_PTR_BG, a);
+
+          const elemCol = this.refColor(this.hasMark(s.redElement, n.id), this.hasMark(s.greenElement, n.id));
+          this.arrow(x + w / 2, y + w / 2, x + w / 2, ey + w, elemCol, a);
+          this.dot(x + w / 2, y + w / 2, elemCol, a);
+
+          if (n.next !== UNINITIALIZED) {
+            const nextCol = this.refColor(this.hasMark(s.redNext, n.id), this.hasMark(s.greenNext, n.id));
+            this.dot(x + w + w / 2, y + w / 2, nextCol, a);
+          }
+        }
+
+        drawNodeLink(s, n, nodeMap) {
+          if (n.next === UNINITIALIZED) return;
+          const t = n.next != null ? nodeMap.get(n.next) : null;
+          if (!t && n.nextTipX == null) return;
+          const sx = n.x + V.cell + V.cell / 2, sy = n.y + V.cell / 2;
+          const tx = n.nextTipX ?? t.x, ty = n.nextTipY ?? (t.y + V.cell / 2);
+          const col = this.refColor(this.hasMark(s.redNext, n.id), this.hasMark(s.greenNext, n.id));
+          const a = n.detourAmount ?? (n.detourNext ? 1 : 0);
+          this.detourArrow(sx, sy, tx, ty, col, a, n.alpha ?? 1);
+        }
+
+        drawPNode(s, p, nodeMap) {
+          const alpha = p.alpha ?? 1, col = this.refColor(s.redPNode, s.greenPNode);
+          this.text(p.label || 'newNode', p.x - 12, p.y + 38, '22px monospace', 'right', this.theme.TEXT_DARK, alpha, 'alphabetic');
+          this.rect(p.x, p.y, V.ptrW, V.ptrH, this.theme.NODE_PTR_BG, alpha);
+          this.dot(p.x + V.ptrW / 2, p.y + V.ptrH / 2, col, alpha);
+          const t = p.target != null ? nodeMap.get(p.target) : null;
+          const tx = p.tipX ?? t?.x, ty = p.tipY ?? (t ? t.y + V.cell / 2 : null);
+          if (tx != null && ty != null) this.arrow(p.x + V.ptrW / 2, p.y + V.ptrH / 2, tx, ty, col, alpha);
+        }
+
+        drawAuxPtr(s, p, nodeMap) {
+          const alpha = p.alpha ?? 1, col = this.refColor(this.hasMark(s.redPtrs, p.label), this.hasMark(s.greenPtrs, p.label));
+          const initialized = p.target !== UNINITIALIZED;
+          this.text(p.label, p.x + V.ptrW / 2, p.y - 10, '21px monospace', 'center', this.theme.TEXT_DARK, alpha, 'alphabetic');
+          this.rect(p.x, p.y, V.ptrW, V.ptrH, this.theme.NODE_PTR_BG, alpha);
+          if (initialized) {
+            this.dot(p.x + V.ptrW / 2, p.y + V.ptrH / 2, col, alpha);
+            const t = p.target != null ? nodeMap.get(p.target) : null;
+            const tx = p.tipX ?? t?.x, ty = p.tipY ?? t?.y;
+            if (tx != null && ty != null) this.arrow(p.x + V.ptrW / 2, p.y + V.ptrH / 2, tx, ty, col, alpha);
+          }
+        }
+
+        drawIterator(s, it, nodeMap) {
+          const alpha = it.alpha ?? 1, cx = it.x, cy = it.y, ix = cx - 85, iy = cy - 60;
+          const col = this.refColor(s.redIterator, s.greenIterator);
+          this.text('iterator', ix - 10, iy + 38, '22px monospace', 'right', this.theme.TEXT_DARK, alpha, 'alphabetic');
+          this.rect(ix, iy, V.ptrW, V.ptrH, this.theme.LIST_BG, alpha);
+          this.dot(ix + V.ptrW / 2, iy + V.ptrH / 2, this.theme.LIST_ARROW, alpha);
+          this.arrow(ix + V.ptrW / 2, iy + V.ptrH / 2, cx, cy + V.ptrH / 2, this.theme.LIST_ARROW, alpha);
+
+          this.text('current', cx + V.ptrW / 2, cy - 10, '22px monospace', 'center', this.theme.TEXT_DARK, alpha, 'alphabetic');
+          this.rect(cx, cy, V.ptrW, V.ptrH, this.theme.NODE_PTR_BG, alpha);
+          const initialized = it.target !== UNINITIALIZED;
+          if (initialized) this.dot(cx + V.ptrW / 2, cy + V.ptrH / 2, col, alpha);
+
+          const t = it.target != null ? nodeMap.get(it.target) : null;
+          const tx = it.tipX ?? t?.x, ty = it.tipY ?? t?.y;
+          if (initialized && tx != null && ty != null) this.arrow(cx + V.ptrW / 2, cy + V.ptrH / 2, tx, ty, col, alpha);
+        }
+
+        flashCircle(x, y, r = 28) {
+          const c = this.ctx;
+          c.save(); c.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(performance.now() / 110));
+          c.strokeStyle = this.theme.RED; c.lineWidth = 5;
+          c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.stroke(); c.restore();
+        }
+
+        roundFrame(x, y, w, h) {
+          const c = this.ctx;
+          c.save(); c.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(performance.now() / 110));
+          c.strokeStyle = this.theme.RED; c.lineWidth = 5;
+          c.beginPath(); c.roundRect(x, y, w, h, 8); c.stroke(); c.restore();
+        }
+
+        lFlash(x, y) {
+          const c = this.ctx, p = 8, r = 8, w = V.cell, nw = V.nodeW, ey = y + V.elemOffsetY;
+          c.save(); c.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(performance.now() / 110));
+          c.strokeStyle = this.theme.RED; c.lineWidth = 5; c.beginPath();
+          c.moveTo(x - p + r, ey - p); c.lineTo(x + w + p - r, ey - p);
+          c.arcTo(x + w + p, ey - p, x + w + p, ey - p + r, r); c.lineTo(x + w + p, y - p - r);
+          c.arcTo(x + w + p, y - p, x + w + p + r, y - p, r); c.lineTo(x + nw + p - r, y - p);
+          c.arcTo(x + nw + p, y - p, x + nw + p, y - p + r, r); c.lineTo(x + nw + p, y + w + p - r);
+          c.arcTo(x + nw + p, y + w + p, x + nw + p - r, y + w + p, r); c.lineTo(x - p + r, y + w + p);
+          c.arcTo(x - p, y + w + p, x - p, y + w + p - r, r); c.lineTo(x - p, ey - p + r);
+          c.arcTo(x - p, ey - p, x - p + r, ey - p, r); c.closePath(); c.stroke(); c.restore();
+        }
+
+        cross(x, y, w, h) {
+          const c = this.ctx;
+          c.save(); c.globalAlpha = 0.45 + 0.55 * Math.abs(Math.sin(performance.now() / 110));
+          c.strokeStyle = this.theme.RED; c.lineWidth = 6; c.beginPath();
+          c.moveTo(x - 7, y - 7); c.lineTo(x + w + 7, y + h + 7);
+          c.moveTo(x + w + 7, y - 7); c.lineTo(x - 7, y + h + 7);
+          c.stroke(); c.restore();
+        }
+
+        drawOverlays(s) {
+          const sx = V.structX, sy = V.structY, c = V.cell;
+          if (this.hasMark(s.flashStruct, 'first')) this.flashCircle(sx + c / 2, sy + c / 2);
+          if (this.hasMark(s.flashStruct, 'last')) this.flashCircle(sx + c / 2, sy + c + c / 2);
+          if (this.hasMark(s.flashStruct, 'size')) this.flashCircle(sx + c / 2, sy + 2 * c + c / 2);
+
+          for (const n of s.nodes || []) {
+            if (this.hasMark(s.flashNew, n.id)) this.lFlash(n.x, n.y);
+            if (this.hasMark(s.flashNext, n.id)) this.flashCircle(n.x + c + c / 2, n.y + c / 2, 29);
+            if (this.hasMark(s.flashElement, n.id)) this.roundFrame(n.x - 2, n.y + V.elemOffsetY - 2, c + 4, c + 4);
+            if (this.hasMark(s.crossNodes, n.id)) this.cross(n.x, n.y, V.nodeW, c);
+          }
+
+          if (s.pnode) {
+            if (s.flashPNode) this.flashCircle(s.pnode.x + V.ptrW / 2, s.pnode.y + V.ptrH / 2);
+            if (s.flashPNodeCross) this.cross(s.pnode.x, s.pnode.y, V.ptrW, V.ptrH);
+          }
+          for (const p of s.ptrs || []) {
+            if (this.hasMark(s.flashPtrs, p.label)) this.flashCircle(p.x + V.ptrW / 2, p.y + V.ptrH / 2);
+            if (this.hasMark(s.crossPtrs, p.label)) this.cross(p.x, p.y, V.ptrW, V.ptrH);
+          }
+          if (s.iterator) {
+            if (s.flashIterator) this.flashCircle(s.iterator.x + V.ptrW / 2, s.iterator.y + V.ptrH / 2);
+            if (s.crossIterator) this.cross(s.iterator.x - 85, s.iterator.y - 60, V.ptrW, V.ptrH);
+          }
+        }
+
+        drawNodeTooltip(node, scene) {
+          const ctx = this.ctx;
+          const nextNode = node.next != null && node.next !== UNINITIALIZED
+            ? (scene.nodes || []).find(n => n.id === node.next)
+            : null;
+          const label = `index ${node.index} | element -> ${node.e} | next -> ${nextNode ? nextNode.e : 'null'}`;
+          const invScale = 1 / this.camera.scale;
+          ctx.save();
+          ctx.translate(node.x + V.nodeW / 2, node.y + V.elemOffsetY - (34 * invScale));
+          ctx.scale(invScale, invScale);
+          ctx.font = '600 12.5px "Segoe UI", Arial, sans-serif';
+          const w = ctx.measureText(label).width + 18, h = 26;
+          ctx.fillStyle = this.theme.PILL_BG; ctx.strokeStyle = this.theme.PILL_BORDER; ctx.lineWidth = 1.25;
+          ctx.beginPath(); ctx.roundRect(-w / 2, -h, w, h, 5); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-5, -1); ctx.lineTo(5, -1); ctx.lineTo(0, 5); ctx.closePath();
+          ctx.fillStyle = this.theme.PILL_BG; ctx.fill();
+          ctx.fillStyle = this.theme.PTR_BLUE; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(label, 0, -h / 2);
+          ctx.restore();
+        }
+
+        easeInOut(t) { return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t; }
+      }
+
+      /* =================================================================
+       * 5. APPLICATION CONTROLLER (UI & ORCHESTRATION)
+       * ================================================================= */
+      const app = {
+        model: new LinkedListModel(),
+        viz: null,
+        isDark: false,
+        logs: [],
+
+        init() {
+          this.viz = new Visualizer(document.getElementById('listCanvas'), {
+            theme: THEMES.light,
+            callbacks: {
+              onStatus: text => { document.getElementById('status-text').innerText = text; },
+              onNodeClick: node => {
+                document.getElementById('val').value = node.e;
+                document.getElementById('idx').value = node.index ?? '';
+                this.viz.setStatus(`Selected node at index ${node.index} (element ${node.e})`);
+              },
+              onStateChange: info => this.syncPlaybackUI(info),
+              onSnapshotChange: st => this.updateStats(st)
+            }
+          });
+
+          this.bindUIEvents();
+          this.buildRandomSample(false);
+        },
+
+        bindUIEvents() {
+          const valInp = document.getElementById('val');
+          const idxInp = document.getElementById('idx');
+
+          valInp.addEventListener('keydown', e => { if (e.key === 'Enter') this.handleAppend(); });
+
+          document.getElementById('btnAppend').addEventListener('click', () => this.handleAppend());
+          document.getElementById('btnPrepend').addEventListener('click', () => this.handlePrepend());
+          document.getElementById('btnInsert').addEventListener('click', () => this.handleInsert());
+          document.getElementById('btnGet').addEventListener('click', () => this.handleGet());
+          document.getElementById('btnSet').addEventListener('click', () => this.handleSet());
+          document.getElementById('btnDelete').addEventListener('click', () => this.handleDelete());
+          document.getElementById('btnIterate').addEventListener('click', () => this.handleIterate());
+          document.getElementById('btnEmpty').addEventListener('click', () => this.handleEmpty());
+          document.getElementById('btnClear').addEventListener('click', () => this.handleClear());
+          document.getElementById('btnRandom').addEventListener('click', () => this.buildRandomSample(true));
+          document.getElementById('btnUndo').addEventListener('click', () => this.handleUndo());
+
+          document.getElementById('speedSlider').addEventListener('input', e => {
+            const val = parseFloat(e.target.value);
+            document.getElementById('speedLabel').innerText = val.toFixed(2).replace(/\.00$/, '.0') + 'x';
+            this.viz.setSpeed(val);
+          });
+
+          document.getElementById('btnPause').addEventListener('click', () => this.viz.togglePause());
+          document.getElementById('btnStepBack').addEventListener('click', () => this.viz.stepBackward());
+          document.getElementById('btnStepFwd').addEventListener('click', () => this.viz.stepForward());
+          document.getElementById('btnSkip').addEventListener('click', () => this.viz.skipToEnd());
+
+          document.getElementById('chkStepMode').addEventListener('change', e => {
+            document.getElementById('stepModeLabel').classList.toggle('step-active', e.target.checked);
+            this.viz.setStepMode(e.target.checked);
+          });
+          document.getElementById('chkAutoFit').addEventListener('change', e => this.viz.setAutoFit(e.target.checked));
+
+          document.getElementById('btnZoomIn').addEventListener('click', () => this.viz.zoomBy(1.25));
+          document.getElementById('btnZoomOut').addEventListener('click', () => this.viz.zoomBy(0.8));
+          document.getElementById('btnFitView').addEventListener('click', () => this.viz.fitCurrentList());
+
+          document.getElementById('btnToggleLegend').addEventListener('click', () => {
+            const collapsed = document.getElementById('legend').classList.toggle('collapsed');
+            document.getElementById('btnToggleLegend').innerText = collapsed ? '+' : '−';
+          });
+          document.getElementById('btnDrawer').addEventListener('click', () => document.getElementById('info-drawer').classList.toggle('open'));
+          document.getElementById('btnClearLog').addEventListener('click', () => { this.logs = []; this.renderLog(); });
+          document.getElementById('btnTheme').addEventListener('click', () => this.toggleTheme());
+          document.getElementById('btnHelp').addEventListener('click', () => this.toggleModal(true));
+          document.getElementById('btnCloseModal').addEventListener('click', () => this.toggleModal(false));
+
+          window.addEventListener('click', e => { if (e.target === document.getElementById('helpModal')) this.toggleModal(false); });
+          window.addEventListener('keydown', e => {
+            const modalOpen = document.getElementById('helpModal').style.display === 'block';
+            if (e.key === 'Escape' && modalOpen) { this.toggleModal(false); return; }
+            if (document.activeElement === valInp || document.activeElement === idxInp || modalOpen) return;
+            if (e.code === 'Space' && !document.getElementById('btnPause').disabled) { e.preventDefault(); this.viz.togglePause(); }
+            else if (e.key === 'ArrowRight' && !document.getElementById('btnStepFwd').disabled) this.viz.stepForward();
+            else if (e.key === 'ArrowLeft' && !document.getElementById('btnStepBack').disabled) this.viz.stepBackward();
+            else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !document.getElementById('btnUndo').disabled) {
+              e.preventDefault(); this.handleUndo();
+            }
+          });
+        },
+
+        toggleTheme() {
+          this.isDark = !this.isDark;
+          document.body.classList.toggle('dark', this.isDark);
+          this.viz.setTheme(this.isDark ? THEMES.dark : THEMES.light);
+          document.getElementById('btnTheme').innerText = this.isDark ? 'Light' : 'Dark';
+        },
+
+        toggleModal(show) {
+          const m = document.getElementById('helpModal');
+          m.style.display = (show !== undefined ? show : m.style.display !== 'block') ? 'block' : 'none';
+        },
+
+        addLog(entry) {
+          const time = new Date().toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          this.logs.unshift(`[${time}] ${entry}`);
+          if (this.logs.length > 40) this.logs.pop();
+          this.renderLog();
+        },
+
+        renderLog() {
+          const list = document.getElementById('op-log');
+          list.innerHTML = '';
+          this.logs.forEach(item => { const li = document.createElement('li'); li.textContent = item; list.appendChild(li); });
+        },
+
+        flashInputError(id, msg) {
+          const el = document.getElementById(id);
+          el.classList.remove('input-error'); void el.offsetWidth; el.classList.add('input-error');
+          this.viz.setStatus(msg);
+          setTimeout(() => el.classList.remove('input-error'), 600);
+        },
+
+        parseValue() {
+          const v = parseInt(document.getElementById('val').value, 10);
+          if (Number.isNaN(v)) { this.flashInputError('val', 'Please enter an element integer.'); return null; }
+          return v;
+        },
+
+        parseIndex(allowEnd = false) {
+          const i = parseInt(document.getElementById('idx').value, 10);
+          const max = allowEnd ? this.model.state.items.length : this.model.state.items.length - 1;
+          if (Number.isNaN(i) || i < 0 || i > max) {
+            this.flashInputError('idx', max < 0 ? 'The list is empty.' : `Please enter an index in [0, ${max}].`);
+            return null;
+          }
+          return i;
+        },
+
+        clearInputs() {
+          document.getElementById('val').value = '';
+          document.getElementById('idx').value = '';
+        },
+
+        syncPlaybackUI({ state, isPaused, isBusy, index, total }) {
+          ['btnAppend', 'btnPrepend', 'btnInsert', 'btnGet', 'btnSet', 'btnDelete', 'btnIterate', 'btnEmpty', 'btnClear', 'btnRandom']
+            .forEach(id => { document.getElementById(id).disabled = isBusy; });
+          document.getElementById('btnUndo').disabled = isBusy || this.model.history.length === 0;
+
+          const hasSteps = total > 1;
+          const atEnd = index >= total - 1 && state === 'IDLE';
+          const btnPause = document.getElementById('btnPause');
+          btnPause.disabled = !hasSteps || atEnd;
+          btnPause.classList.toggle('step-wait', state === 'STEP_WAIT');
+          btnPause.innerText = state === 'STEP_WAIT' ? 'Next' : (isPaused ? 'Resume' : 'Pause');
+
+          document.getElementById('btnStepBack').disabled = !hasSteps || (index === 0 && state === 'IDLE');
+          document.getElementById('btnStepFwd').disabled = !hasSteps || atEnd;
+          document.getElementById('btnSkip').disabled = !hasSteps || atEnd;
+          document.getElementById('step-counter').innerText = total > 1 ? `Step: ${Math.min(index + 1, total)}/${total}` : 'Step: -';
+        },
+
+        updateStats(st) {
+          const size = ListUtils.getSize(st), first = ListUtils.getFirst(st), last = ListUtils.getLast(st), arr = ListUtils.toArray(st);
+          document.getElementById('list-stats').innerText = `Size: ${size} | First: ${first !== null ? first : '-'} | Last: ${last !== null ? last : '-'}`;
+          document.getElementById('list-array').innerText = arr.length ? arr.join(' → ') : 'empty';
+          document.getElementById('list-size').innerText = String(size);
+          document.getElementById('list-first').innerText = first !== null ? String(first) : 'null';
+          document.getElementById('list-last').innerText = last !== null ? String(last) : 'null';
+        },
+
+        updateUndoButton() {
+          document.getElementById('btnUndo').disabled = this.viz.isBusy() || this.model.history.length === 0;
+        },
+
+        runOp(fn, { instant = false, logText = null, recordHistory = true } = {}) {
+          if (this.viz.isBusy()) return;
+          const prevState = this.model.state;
+          const recorder = new SnapshotRecorder(prevState);
+          const result = fn(recorder);
+          if (recordHistory) this.model.pushHistory(prevState);
+          this.viz.enqueueOperation(recorder.snapshots, instant);
+          this.updateUndoButton();
+          const msg = typeof logText === 'function' ? logText(result) : logText;
+          if (msg) this.addLog(msg);
+        },
+
+        handleAppend() {
+          if (this.viz.isBusy()) return;
+          const v = this.parseValue(); if (v === null) return;
+          const instant = document.getElementById('chkInstant').checked; this.clearInputs();
+          this.runOp(r => this.model.append(v, r), { instant, recordHistory: true, logText: `Append ${v}` });
+        },
+
+        handlePrepend() {
+          if (this.viz.isBusy()) return;
+          const v = this.parseValue(); if (v === null) return;
+          const instant = document.getElementById('chkInstant').checked; this.clearInputs();
+          this.runOp(r => this.model.prepend(v, r), { instant, recordHistory: true, logText: `Prepend ${v}` });
+        },
+
+        handleInsert() {
+          if (this.viz.isBusy()) return;
+          const i = this.parseIndex(true), v = this.parseValue();
+          if (i === null || v === null) return;
+          const instant = document.getElementById('chkInstant').checked; this.clearInputs();
+          this.runOp(r => this.model.insert(i, v, r), { instant, recordHistory: true, logText: `Insert ${v} at index ${i}` });
+        },
+
+        handleGet() {
+          if (this.viz.isBusy()) return;
+          const i = this.parseIndex(false); if (i === null) return;
+          const instant = document.getElementById('chkInstant').checked; this.clearInputs();
+          this.runOp(r => this.model.get(i, r), { instant, recordHistory: false, logText: v => `Get(${i}) -> ${v}` });
+        },
+
+        handleSet() {
+          if (this.viz.isBusy()) return;
+          const i = this.parseIndex(false), v = this.parseValue();
+          if (i === null || v === null) return;
+          const instant = document.getElementById('chkInstant').checked; this.clearInputs();
+          this.runOp(r => this.model.set(i, v, r), { instant, recordHistory: true, logText: `Set(${i}, ${v})` });
+        },
+
+        handleDelete() {
+          if (this.viz.isBusy()) return;
+          const i = this.parseIndex(false); if (i === null) return;
+          const instant = document.getElementById('chkInstant').checked; this.clearInputs();
+          this.runOp(r => this.model.del(i, r), { instant, recordHistory: true, logText: v => `Delete index ${i} (removed ${v})` });
+        },
+
+        handleIterate() {
+          const instant = document.getElementById('chkInstant').checked;
+          this.runOp(r => this.model.iterate(r), { instant, recordHistory: false, logText: out => `Iterate -> [${out.join(', ')}]` });
+        },
+
+        handleClear() {
+          const instant = document.getElementById('chkInstant').checked;
+          const hadItems = this.model.state.items.length > 0;
+          this.runOp(r => this.model.clear(r), { instant, recordHistory: hadItems, logText: hadItems ? 'Clear list' : null });
+        },
+
+        handleEmpty() {
+          if (this.viz.isBusy()) return;
+          const prevState = this.model.state;
+          this.model.state = EMPTY_STATE;
+          this.model.pushHistory(prevState);
+          const recorder = new SnapshotRecorder(EMPTY_STATE);
+          recorder.emit('A new empty list has first = null, last = null, and size = 0.', [], {
+            firstId: null, lastId: null, size: 0, statsState: EMPTY_STATE, visualOnly: false
+          });
+          this.viz.enqueueOperation(recorder.snapshots, true);
+          this.updateUndoButton();
+          this.addLog('Empty list');
+        },
+
+        buildRandomSample(recordHistory = true) {
+          if (this.viz.isBusy()) return;
+          const prevState = this.model.state;
+          const count = 2 + Math.floor(Math.random() * 4);
+          const vals = [];
+          while (vals.length < count) {
+            const v = 1 + Math.floor(Math.random() * 9);
+            if (!vals.includes(v)) vals.push(v);
+          }
+          if (Math.random() < 0.33) vals.sort((a, b) => a - b);
+
+          const items = vals.map(v => new ListItem(v));
+          const nextState = new LinkedListState(items);
+          this.model.state = nextState;
+          if (recordHistory) this.model.pushHistory(prevState);
+
+          const recorder = new SnapshotRecorder(nextState);
+          recorder.emit('Visualization only: a random LinkedList is displayed.', this.model.buildNodes(), {
+            firstId: items[0]?.id ?? null, lastId: items.at(-1)?.id ?? null, size: items.length, statsState: nextState
+          });
+
+          this.viz.enqueueOperation(recorder.snapshots, true);
+          this.updateUndoButton();
+          if (recordHistory) this.addLog(`Build random [${vals.join(', ')}]`);
+        },
+
+        handleUndo() {
+          if (this.viz.isBusy() || this.model.history.length === 0) return;
+          const restored = this.model.restoreFromHistory();
+          const recorder = new SnapshotRecorder(restored);
+          recorder.emit('Undo successful.', this.model.buildNodes(), {
+            firstId: restored.items[0]?.id ?? null, lastId: restored.items.at(-1)?.id ?? null,
+            size: restored.items.length, statsState: restored, visualOnly: false
+          });
+          this.viz.enqueueOperation(recorder.snapshots, true);
+          this.updateUndoButton();
+          this.addLog('Undo');
+        }
+      };
+
+      window.addEventListener('DOMContentLoaded', () => app.init());
+    })();
+  </script>
+</body>
+
+</html>

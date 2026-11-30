@@ -1,0 +1,100 @@
+(function (root) {
+  const AlgoStruct = (root.AlgoStruct = root.AlgoStruct || {});
+
+  AlgoStruct.CATALOG = [
+    {
+      id: 'avl',
+      href: 'avl.html',
+      shortLabel: 'AVL Tree',
+      fullTitle: 'Adelson-Velskii & Landis (AVL) Tree',
+      subtitle: 'Self-balancing binary search tree with live memory-structure inspection'
+    },    
+    {
+      id: 'bst',
+      href: 'bst.html',
+      shortLabel: 'BST',
+      fullTitle: 'Adelson-Velskii & Landis (AVL) Tree',
+      subtitle: 'Self-balancing binary search tree with live memory-structure inspection'
+    },
+    {
+      id: 'singly',
+      href: 'singly.html',
+      shortLabel: 'Singly Linked List',
+      fullTitle: 'Singly Linked List · C-Style Memory & Pointers',
+      subtitle: 'Step-by-step C pointer assignments, heap node lifecycle & dangling references'
+    },
+    {
+      id: 'playlist',
+      href: 'playlist.html',
+      shortLabel: 'Doubly Linked PlayList',
+      fullTitle: 'PlayList · Doubly Linked List',
+      subtitle: 'Step-by-step C pointer semantics, malloc/free lifecycle & dangling references'
+    },
+    {
+      id: 'heap',
+      href: 'heap.html',
+      shortLabel: 'Binary Min-Heap',
+      fullTitle: 'Binary Min-Heap · Tree & Contiguous Array',
+      subtitle: 'Complete binary tree with Floyd O(n) build & interactive level-to-array mapping'
+    },
+    {
+      id: 'leftist',
+      href: 'leftist.html',
+      shortLabel: 'Leftist Heap',
+      fullTitle: 'Maxiphobic Min-Heap · Okasaki Mergeable Heap',
+      subtitle: 'Mergeable min-heap placing heaviest subtree left, with pairwise O(n) build & struct view'
+    },
+    {
+      id: 'maxiphobic',
+      href: 'maxiphobic.html',
+      shortLabel: 'Maxiphobic Heap',
+      fullTitle: 'Maxiphobic Min-Heap · Okasaki Mergeable Heap',
+      subtitle: 'Mergeable min-heap placing heaviest subtree left, with pairwise O(n) build & struct view'
+    },
+    {
+      id: 'arraylist',
+      href: 'arraylist.html',
+      shortLabel: 'ArrayList',
+      fullTitle: 'ArrayList · Resizable Object Reference Array',
+      subtitle: 'Dynamic doubling array with reference-to-object boxes, shifts & GC lifecycle'
+    },
+    {
+      id: 'arraystack',
+      href: 'arraystack.html',
+      shortLabel: 'ArrayStack',
+      fullTitle: 'ArrayStack · LIFO Stack Reference Array',
+      subtitle: 'Stack over resizable object reference array with push/pop/top, GC lifecycle & doubling'
+    },
+    {
+      id: 'arrayqueue',
+      href: 'arrayqueue.html',
+      shortLabel: 'ArrayQueue',
+      fullTitle: 'ArrayQueue · Circular Object Reference Queue',
+      subtitle: 'FIFO queue on a modular circular array with wrap-around flow & capacity doubling'
+    },
+    {
+      id: 'sortedarrayset',
+      href: 'sortedarrayset.html',
+      shortLabel: 'SortedArraySet',
+      fullTitle: 'SortedArraySet · Sorted Reference Array & Binary Search',
+      subtitle: 'Sorted unique elements with binary-search Finder, shifting inserts/deletes & two-pointer set merges'
+    },
+    {
+      id: 'linearprobing',
+      href: 'linearprobing.html',
+      shortLabel: 'LinearProbing',
+      fullTitle: 'SortedArraySet · Sorted Reference Array & Binary Search',
+      subtitle: 'Sorted unique elements with binary-search Finder, shifting inserts/deletes & two-pointer set merges'
+    }
+  ];
+
+  AlgoStruct.apps = AlgoStruct.apps || {};
+
+  AlgoStruct.registerApp = function registerApp(id, plugin) {
+    AlgoStruct.apps[id] = plugin;
+  };
+
+  AlgoStruct.getApp = function getApp(id) {
+    return AlgoStruct.apps[id] || null;
+  };
+})(globalThis);
