@@ -125,19 +125,19 @@
       }
 
       const buttons = [
-        ui.createBtn({ label: 'Push', color: 'emerald', onClick: push }),
-        ui.createBtn({ label: 'Pop', color: 'rose', onClick: () => run('pop', [], n => n !== null ? `Pop -> ${n}` : null) }),
-        ui.createBtn({ label: 'Top', color: 'violet', onClick: () => run('getTop', [], n => n !== null ? `Top -> ${n}` : null) }),
-        ui.createBtn({ label: 'Empty', color: 'amber', onClick: () => replace(stack.EMPTY_STATE, 'A new empty stack has top = null and size = 0.', 'Empty stack') }),
-        ui.createBtn({ label: 'Clear', color: 'slate', onClick: () => run('clear', [], 'Clear stack') }),
-        ui.createBtn({ label: 'Build Random', color: 'amber', onClick: () => {
+        ui.createBtn({ label: 'Push', color: 'emerald', title: 'Push a value onto the stack', onClick: push }),
+        ui.createBtn({ label: 'Pop', color: 'rose', title: 'Remove the top element', onClick: () => run('pop', [], n => n !== null ? `Pop -> ${n}` : null) }),
+        ui.createBtn({ label: 'Top', color: 'violet', title: 'Read the top element', onClick: () => run('getTop', [], n => n !== null ? `Top -> ${n}` : null) }),
+        ui.createBtn({ label: 'Empty', color: 'amber', title: 'Create a new empty stack', onClick: () => replace(stack.EMPTY_STATE, 'A new empty stack has top = null and size = 0.', 'Empty stack') }),
+        ui.createBtn({ label: 'Clear', color: 'slate', title: 'Clear the stack', onClick: () => run('clear', [], 'Clear stack') }),
+        ui.createBtn({ label: 'Build Random', color: 'amber', title: 'Build a random stack', onClick: () => {
           if (engine.isBusy()) return;
           const state = randomState();
           replace(state, 'Visualization only: a random LinkedStack is displayed.', `Build random [${stack.StackUtils.toArray(state).join(', ')}]`, true);
         } })
       ];
       const toggle = ui.createInstantToggle({ onChange: checked => { instant = checked; } });
-      const undoBtn = ui.createBtn({ label: 'Undo', color: 'violet', onClick: () => undo(engine) });
+      const undoBtn = ui.createBtn({ label: 'Undo', color: 'violet', title: 'Undo the last modification (Ctrl+Z)', onClick: () => undo(engine) });
       return {
         element: ui.el('div', { className: 'toolbar-row' }, [
           value.wrapper, ...buttons, toggle.wrapper, ui.createDivider(), undoBtn

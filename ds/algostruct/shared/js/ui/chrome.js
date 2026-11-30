@@ -559,6 +559,10 @@
       controlsPanel,
       statusBar,
       canvasStage,
+      el('footer', {
+        className: 'author-footer',
+        textContent: 'Pepe Gallardo. Dpto. Lenguajes y Ciencias de la Computación. Universidad de Málaga'
+      }),
       inspectorDrawer,
       modalBackdrop
     ]);
