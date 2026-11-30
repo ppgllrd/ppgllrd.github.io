@@ -573,6 +573,7 @@
     const session = ui.createSession(canvas, {
       initialState: seed.state,
       initialViewOpts: { ...(appPlugin.initialViewOpts || {}) },
+      themes: appPlugin.themes,
       layoutEngine: appPlugin.layoutEngine,
       sceneCompiler: appPlugin.sceneCompiler,
       initialSnapshots: seed.snapshots,

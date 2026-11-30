@@ -31,6 +31,13 @@
       subtitle: 'Step-by-step C pointer semantics, malloc/free lifecycle & dangling references'
     },
     {
+      id: 'taskscheduler',
+      href: 'taskscheduler.html',
+      shortLabel: 'TaskScheduler',
+      fullTitle: 'TaskScheduler · Circular Linked Scheduler',
+      subtitle: 'Weighted round-robin scheduling with circular C pointers'
+    },
+    {
       id: 'heap',
       href: 'heap.html',
       shortLabel: 'Binary Min-Heap',
@@ -71,6 +78,27 @@
       shortLabel: 'LinkedStack',
       fullTitle: 'LinkedStack · Linked LIFO Stack',
       subtitle: 'Push, pop and inspect a Java linked stack with reference assignments and garbage collection'
+    },
+    {
+      id: 'linkedqueue',
+      href: 'linkedqueue.html',
+      shortLabel: 'LinkedQueue',
+      fullTitle: 'LinkedQueue · Linked FIFO Queue',
+      subtitle: 'Enqueue and dequeue Java nodes with first and last references'
+    },
+    {
+      id: 'linkedlist',
+      href: 'linkedlist.html',
+      shortLabel: 'LinkedList',
+      fullTitle: 'LinkedList · Java Linked List',
+      subtitle: 'Indexed linked-list operations and iterator reference assignments'
+    },
+    {
+      id: 'sortedlinkedset',
+      href: 'sortedlinkedset.html',
+      shortLabel: 'SortedLinkedSet',
+      fullTitle: 'SortedLinkedSet · Sorted Linked Set',
+      subtitle: 'Sorted unique elements, Finder, iterator and linked-set merges'
     },
     {
       id: 'arrayqueue',

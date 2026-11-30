@@ -39,7 +39,7 @@
       this.stepMode = false;
       this.singleStepTarget = null;
       this.morphProgress = 0;
-      this.baseMorphSpeed = 2.6;
+      this.baseMorphSpeed = this.layoutEngine.baseMorphSpeed ?? 2.6;
       this.speedMultiplier = 1;
       this.pauseTimer = 0;
       this.autoFit = true;
@@ -500,6 +500,14 @@
     fitBoundsToScreen(bounds) {
       if (this.viewWidth <= 0 || this.viewHeight <= 0) return;
 
+      if (bounds.hasNodes !== false && this.layoutEngine.fitCamera) {
+        const cam = this.layoutEngine.fitCamera(bounds, this.viewWidth, this.viewHeight);
+        this.camera.targetScale = cam.scale;
+        this.camera.targetX = cam.x;
+        this.camera.targetY = cam.y;
+        return;
+      }
+
       if (bounds.hasNodes === false) {
         if (this.layoutEngine.defaultCamera) {
           const cam = this.layoutEngine.defaultCamera(this.viewWidth, this.viewHeight);
@@ -806,6 +814,7 @@
 
     hasAnimatedOverlays(scene) {
       return Boolean(
+        scene?.animated ||
         scene?.overlays?.some(
           o => o.kind === 'circleFlash' || o.kind === 'boxFlash' || o.kind === 'cross' || o.kind === 'lFlash'
         )
@@ -983,9 +992,8 @@
 
       c.save();
       c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-      this.drawDotGrid(c);
-
       const scene = this.currentScene();
+      if (!scene.hideGrid) this.drawDotGrid(c);
       if (scene.guides) {
         this.drawHorizontalGuides(c, scene.guides);
       }
@@ -1004,13 +1012,24 @@
       );
 
       for (const con of scene.backConnectors || []) this.drawConnector(con);
-      for (const rec of scene.records || []) this.drawRecord(rec);
-      for (const ptr of scene.pointers || []) this.drawPointerBox(ptr);
-      for (const con of scene.connectors || []) this.drawConnector(con);
-      for (const dot of scene.dots || []) this.drawDot(dot);
+      if (scene.drawWorld) {
+        scene.drawWorld(c, this.camera, this.hoveredRecordId);
+      } else if (scene.drawOrder) {
+        for (const item of scene.drawOrder) {
+          if (item.kind === 'record') this.drawRecord(item.value);
+          else if (item.kind === 'pointer') this.drawPointerBox(item.value);
+          else if (item.kind === 'connector') this.drawConnector(item.value);
+          else if (item.kind === 'dot') this.drawDot(item.value);
+        }
+      } else {
+        for (const rec of scene.records || []) this.drawRecord(rec);
+        for (const ptr of scene.pointers || []) this.drawPointerBox(ptr);
+        for (const con of scene.connectors || []) this.drawConnector(con);
+        for (const dot of scene.dots || []) this.drawDot(dot);
+      }
       for (const ov of scene.overlays || []) this.drawOverlay(ov);
 
-      if (this.hoveredRecordId) {
+      if (this.hoveredRecordId && !scene.drawWorld) {
         const hovered = this.lastDrawnRecords.find(r => r.id === this.hoveredRecordId && r.tooltip);
         if (hovered && hovered.tooltip) this.drawTooltip(hovered);
       }
@@ -1483,8 +1502,8 @@
 
       if (ptr.showDot !== false && ptr.dotColor) {
         this.drawDot({
-          x: ptr.x + ptr.w / 2,
-          y: ptr.y + ptr.h / 2,
+          x: ptr.x + ptr.w / 2 + (ptr.dotOffsetX ?? 0),
+          y: ptr.y + ptr.h / 2 + (ptr.dotOffsetY ?? 0),
           r: ptr.dotR || 7,
           color: ptr.dotColor,
           alpha: 1
@@ -1608,8 +1627,8 @@
           if (cell.text !== undefined && cell.text !== null && cell.text !== '') {
             this.text(
               cell.text,
-              cx + cell.w / 2,
-              cy + ch / 2 + 1,
+              cx + cell.w / 2 + (cell.textOffsetX ?? 0),
+              cy + ch / 2 + 1 + (cell.textOffsetY ?? 0),
               cell.font || '700 18px sans-serif',
               'center',
               cell.textColor || this.theme.TEXT_DARK,
@@ -1630,12 +1649,14 @@
             const tl = typeof cell.topLabel === 'object' ? cell.topLabel : { text: cell.topLabel };
             this.text(
               tl.text,
-              cx + cell.w / 2,
+              cx + cell.w / 2 + (tl.offsetX ?? 0),
               cy - (tl.offsetY ?? 13),
               tl.font || '15px "IBM Plex Mono", monospace',
               'center',
               tl.color || this.theme.TEXT_DARK,
-              tl.alpha ?? 1
+              tl.alpha ?? 1,
+              undefined,
+              tl.baseline || 'middle'
             );
           }
           if (cell.bottomLabel) {

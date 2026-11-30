@@ -4,6 +4,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    base: './',
     plugins: [
       {
         name: 'copy-static-runtime-assets',
@@ -31,15 +32,22 @@ export default defineConfig(() => {
         input: {
           main: path.resolve(__dirname, 'index.html'),
           avl: path.resolve(__dirname, 'avl.html'),
+          bst: path.resolve(__dirname, 'bst.html'),
           singly: path.resolve(__dirname, 'singly.html'),
           playlist: path.resolve(__dirname, 'playlist.html'),
+          taskscheduler: path.resolve(__dirname, 'taskscheduler.html'),
           heap: path.resolve(__dirname, 'heap.html'),
+          leftist: path.resolve(__dirname, 'leftist.html'),
           maxiphobic: path.resolve(__dirname, 'maxiphobic.html'),
           arraylist: path.resolve(__dirname, 'arraylist.html'),
           arraystack: path.resolve(__dirname, 'arraystack.html'),
           linkedstack: path.resolve(__dirname, 'linkedstack.html'),
+          linkedqueue: path.resolve(__dirname, 'linkedqueue.html'),
+          linkedlist: path.resolve(__dirname, 'linkedlist.html'),
+          sortedlinkedset: path.resolve(__dirname, 'sortedlinkedset.html'),
           arrayqueue: path.resolve(__dirname, 'arrayqueue.html'),
           sortedarrayset: path.resolve(__dirname, 'sortedarrayset.html'),
+          linearprobing: path.resolve(__dirname, 'linearprobing.html'),
         },
       },
     },

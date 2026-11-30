@@ -571,8 +571,8 @@
 
   function makeCellRect(offsetX, offsetY, w, h, fill, extra = {}) {
     return {
-      offsetX: offsetX + 0.015 * w,
-      offsetY: offsetY - 0.015 * h,
+      offsetX: offsetX + 0.01455 * w,
+      offsetY: offsetY - 0.01455 * h,
       w: 0.97 * w,
       h: 0.97 * h,
       radius: 7,
@@ -581,7 +581,7 @@
     };
   }
 
-  function createLinkedJavaCompiler({ mode, structHeaderLabel, nodeTooltipFn, nodeBottomLabelFn }) {
+  function createLinkedJavaCompiler({ mode, structHeaderLabel, nodeTooltipFn, nodeBottomLabelFn, bottomLabelOffsetY = 17, iteratorCrossCurrent = true, preserveDrawOrder = false }) {
     return {
       handlesInterpolation: true,
 
@@ -631,6 +631,7 @@
         });
 
         dots.push({
+          id: 'dot:struct:header',
           x: sx - 125 + c / 2,
           y: sy - 108 + c / 2,
           r: 7.5,
@@ -685,6 +686,8 @@
               makeCellRect(0, 0, c, c, bg, key === 'size'
                 ? {
                     text: String(s.size ?? 0),
+                    textOffsetX: 0.027,
+                    textOffsetY: 1.773,
                     textColor: valText,
                     font: '700 30px "Segoe UI", Arial, sans-serif'
                   }
@@ -694,6 +697,7 @@
           if (key !== 'size') {
             const col = refColor(theme, hasMark(s.redStruct, key), hasMark(s.greenStruct, key));
             dots.push({
+              id: `dot:struct:${key}`,
               x: sx + c / 2,
               y: yy + c / 2,
               r: 7.5,
@@ -725,15 +729,19 @@
             // Element box above node
             makeCellRect(0, ey, c, c, valBg, {
               text: valStr,
+              textOffsetX: 0.027,
+              textOffsetY: 1.773,
               textColor: isWriteElem ? theme.RED : valText,
               font: `700 ${fs}px "Segoe UI", Arial, sans-serif`,
               topLabel:
                 n.index !== undefined
                   ? {
                       text: String(n.index),
-                      offsetY: 12,
+                      offsetX: 0.027,
+                      offsetY: 11.127,
                       font: '23px monospace',
                       color: theme.TEXT_DARK,
+                      baseline: 'alphabetic',
                       alpha
                     }
                   : undefined
@@ -787,7 +795,7 @@
               ? {
                   text: bottomLabel,
                   offsetX: c,
-                  offsetY: c + 17,
+                  offsetY: c + bottomLabelOffsetY,
                   font: mode === 'stack' ? '20px monospace' : '22px monospace',
                   color: theme.TEXT_DARK,
                   align: 'center',
@@ -819,6 +827,7 @@
             alpha
           });
           dots.push({
+            id: `dot:node:${n.id}:element`,
             x: n.x + c / 2,
             y: n.y + c / 2,
             r: 7.5,
@@ -829,6 +838,7 @@
           if (n.next !== UNINITIALIZED) {
             const nextCol = refColor(theme, hasMark(s.redNext, n.id), hasMark(s.greenNext, n.id));
             dots.push({
+              id: `dot:node:${n.id}:next`,
               x: n.x + c + c / 2,
               y: n.y + c / 2,
               r: 7.5,
@@ -1001,13 +1011,13 @@
             id: `ptr:${p.label}`,
             label: p.label,
             labelPosition: 'top',
-            labelOffsetX: V.ptrW / 2,
-            labelOffsetY: -10,
+            labelOffsetX: V.ptrW / 2 - 0.873,
+            labelOffsetY: -9.127,
             labelBaseline: 'alphabetic',
             labelFont: '21px monospace',
             labelColor: theme.TEXT_DARK,
-            x: p.x + 0.015 * V.ptrW,
-            y: p.y - 0.015 * V.ptrH,
+            x: p.x + 0.01455 * V.ptrW,
+            y: p.y - 0.01455 * V.ptrH,
             w: 0.97 * V.ptrW,
             h: 0.97 * V.ptrH,
             fill: theme.NODE_PTR_BG,
@@ -1015,6 +1025,8 @@
             alpha,
             showDot: initialized,
             dotColor: col,
+            dotOffsetX: 0.027,
+            dotOffsetY: 1.773,
             dotR: 7.5
           });
 
@@ -1046,13 +1058,13 @@
             id: 'ptr:newNode',
             label: p.label || 'newNode',
             labelPosition: 'left',
-            labelOffsetX: -12,
-            labelOffsetY: 38,
+            labelOffsetX: -12.873,
+            labelOffsetY: 38.873,
             labelBaseline: 'alphabetic',
             labelFont: '22px monospace',
             labelColor: theme.TEXT_DARK,
-            x: p.x + 0.015 * V.ptrW,
-            y: p.y - 0.015 * V.ptrH,
+            x: p.x + 0.01455 * V.ptrW,
+            y: p.y - 0.01455 * V.ptrH,
             w: 0.97 * V.ptrW,
             h: 0.97 * V.ptrH,
             fill: theme.NODE_PTR_BG,
@@ -1060,6 +1072,8 @@
             alpha,
             showDot: true,
             dotColor: col,
+            dotOffsetX: 0.027,
+            dotOffsetY: 1.773,
             dotR: 7.5
           });
           const targetNode = p.target != null ? nodeMap.get(p.target) : null;
@@ -1096,13 +1110,13 @@
             id: 'ptr:iterator:obj',
             label: 'iterator',
             labelPosition: 'left',
-            labelOffsetX: -10,
-            labelOffsetY: 38,
+            labelOffsetX: -10.873,
+            labelOffsetY: 38.873,
             labelBaseline: 'alphabetic',
             labelFont: '22px monospace',
             labelColor: theme.TEXT_DARK,
-            x: ix + 0.015 * V.ptrW,
-            y: iy - 0.015 * V.ptrH,
+            x: ix + 0.01455 * V.ptrW,
+            y: iy - 0.01455 * V.ptrH,
             w: 0.97 * V.ptrW,
             h: 0.97 * V.ptrH,
             fill: headerBg,
@@ -1110,6 +1124,8 @@
             alpha,
             showDot: true,
             dotColor: headerArrow,
+            dotOffsetX: 0.027,
+            dotOffsetY: 1.773,
             dotR: 7.5
           });
           connectors.push({
@@ -1129,13 +1145,13 @@
             id: 'ptr:iterator:cur',
             label: 'current',
             labelPosition: 'top',
-            labelOffsetX: V.ptrW / 2,
-            labelOffsetY: -10,
+            labelOffsetX: V.ptrW / 2 - 0.873,
+            labelOffsetY: -9.127,
             labelBaseline: 'alphabetic',
             labelFont: '22px monospace',
             labelColor: theme.TEXT_DARK,
-            x: cx + 0.015 * V.ptrW,
-            y: cy - 0.015 * V.ptrH,
+            x: cx + 0.01455 * V.ptrW,
+            y: cy - 0.01455 * V.ptrH,
             w: 0.97 * V.ptrW,
             h: 0.97 * V.ptrH,
             fill: theme.NODE_PTR_BG,
@@ -1143,6 +1159,8 @@
             alpha,
             showDot: initialized,
             dotColor: col,
+            dotOffsetX: 0.027,
+            dotOffsetY: 1.773,
             dotR: 7.5
           });
 
@@ -1248,11 +1266,63 @@
             const ix = s.iterator.x - 85;
             const iy = s.iterator.y - 60;
             overlays.push({ id: 'cross:it:obj', kind: 'cross', x: ix, y: iy, w: V.ptrW, h: V.ptrH });
-            overlays.push({ id: 'cross:it:cur', kind: 'cross', x: s.iterator.x, y: s.iterator.y, w: V.ptrW, h: V.ptrH });
+            if (iteratorCrossCurrent) {
+              overlays.push({ id: 'cross:it:cur', kind: 'cross', x: s.iterator.x, y: s.iterator.y, w: V.ptrW, h: V.ptrH });
+            }
           }
         }
 
-        return { records, pointers, connectors, dots, overlays, bounds: getSceneBounds(s) };
+        const scene = { records, pointers, connectors, dots, overlays, bounds: getSceneBounds(s) };
+        if (preserveDrawOrder) {
+          const byId = list => new Map(list.map(item => [item.id, item]));
+          const maps = {
+            record: byId(records), pointer: byId(pointers),
+            connector: byId(connectors), dot: byId(dots)
+          };
+          const drawOrder = [];
+          const add = (kind, id) => {
+            const value = maps[kind].get(id);
+            if (value) drawOrder.push({ kind, value });
+          };
+          const drawPointer = id => {
+            add('pointer', id);
+            add('connector', `${id}:arrow`);
+          };
+          const drawNode = n => {
+            add('record', `node:${n.id}`);
+            add('connector', `node:${n.id}:elemArrow`);
+            add('dot', `dot:node:${n.id}:element`);
+            add('dot', `dot:node:${n.id}:next`);
+          };
+          if (s.pnode && !s.pnodeOverArrow) drawPointer('ptr:newNode');
+          for (const p of s.ptrs || []) drawPointer(`ptr:${p.label}`);
+          if (s.iterator) {
+            add('pointer', 'ptr:iterator:obj');
+            add('connector', 'ptr:iterator:boxarrow');
+            add('pointer', 'ptr:iterator:cur');
+            add('connector', 'ptr:iterator:arrow');
+          }
+          add('record', 'struct:header');
+          add('dot', 'dot:struct:header');
+          add('connector', 'struct:header:arrow');
+          for (const [, , key] of fields) {
+            add('record', `struct:${key}`);
+            add('dot', `dot:struct:${key}`);
+          }
+          const under = orderedNodes.filter(n => !overSet.has(n.id));
+          const over = orderedNodes.filter(n => overSet.has(n.id));
+          for (const n of under) drawNode(n);
+          add('connector', 'struct:first:arrow');
+          add('connector', 'struct:last:arrow');
+          for (const n of under) add('connector', `node:${n.id}:next`);
+          if (s.pnode && s.pnodeOverArrow) drawPointer('ptr:newNode');
+          for (const n of over) {
+            drawNode(n);
+            add('connector', `node:${n.id}:next`);
+          }
+          scene.drawOrder = drawOrder;
+        }
+        return scene;
       }
     };
   }
