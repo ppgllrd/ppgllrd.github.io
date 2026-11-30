@@ -37,6 +37,7 @@ export default defineConfig(() => {
           maxiphobic: path.resolve(__dirname, 'maxiphobic.html'),
           arraylist: path.resolve(__dirname, 'arraylist.html'),
           arraystack: path.resolve(__dirname, 'arraystack.html'),
+          linkedstack: path.resolve(__dirname, 'linkedstack.html'),
           arrayqueue: path.resolve(__dirname, 'arrayqueue.html'),
           sortedarrayset: path.resolve(__dirname, 'sortedarrayset.html'),
         },

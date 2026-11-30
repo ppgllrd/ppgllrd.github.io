@@ -66,6 +66,13 @@
       subtitle: 'Stack over resizable object reference array with push/pop/top, GC lifecycle & doubling'
     },
     {
+      id: 'linkedstack',
+      href: 'linkedstack.html',
+      shortLabel: 'LinkedStack',
+      fullTitle: 'LinkedStack · Linked LIFO Stack',
+      subtitle: 'Push, pop and inspect a Java linked stack with reference assignments and garbage collection'
+    },
+    {
       id: 'arrayqueue',
       href: 'arrayqueue.html',
       shortLabel: 'ArrayQueue',

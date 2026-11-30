@@ -13,6 +13,7 @@ AlgoStruct Studio is a **pure Vanilla JavaScript + HTML + CSS** multi-page archi
 ├── singly.html                 # Standalone Singly Linked List visualizer
 ├── playlist.html               # Standalone Doubly Linked PlayList visualizer
 ├── heap.html                   # Standalone Binary Min-Heap visualizer
+├── linkedstack.html            # Standalone Java LinkedStack visualizer
 ├── shared/
 │   ├── css/
 │   │   └── studio.css          # Design tokens, dark/light themes, layout, legend & modal styles
@@ -37,7 +38,8 @@ AlgoStruct Studio is a **pure Vanilla JavaScript + HTML + CSS** multi-page archi
     │   └── app.js              # Seed builder, toolbar controls, stats, AlgoStruct.registerApp(...)
     ├── singly/ ...
     ├── playlist/ ...
-    └── heap/ ...
+    ├── heap/ ...
+    └── linkedstack/ ...
 ```
 
 ---
