@@ -1048,7 +1048,7 @@
           const cx = ax + k * BASE.cellPitch;
           const hasValue = k < vals.length;
           const v = hasValue ? vals[k] : '?';
-          addText(p + ':idx:' + k, String(k), cx + cell / 2, ay - 8, '22px "IBM Plex Mono", monospace', 'dark');
+          addText(p + ':idx:' + k, String(k), cx + cell / 2, ay - 11, '22px "IBM Plex Mono", monospace', 'dark');
           addRect(p + ':cell:' + k, cx, ay, cell, cell, 'cyanBg');
           addCircle(p + ':dot:' + k, cx + cell / 2, ay + cell / 2, 8, 'blue');
           if (hasValue) {
@@ -1072,9 +1072,7 @@
         addCircle(id + ':dot', x + cell / 2, y + cell / 2, 8, 'blue');
         if (tx != null) {
           addArrow(id + ':arr', x + cell / 2, y + cell / 2, tx, ty + cell, 'blue');
-        } else {
-          addText(id + ':end', 'end', x + cell / 2, y + cell + 14, '13px "IBM Plex Mono", monospace', 'muted');
-        }
+        } 
       };
 
       if (kind) {

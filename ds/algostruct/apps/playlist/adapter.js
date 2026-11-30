@@ -125,8 +125,22 @@
       });
 
       dots.push(
-        { x: x + 29, y: y + h / 2, r: 7.5, color: firstCol, alpha: 1 },
-        { x: x + 29, y: playingY + h / 2, r: 7.5, color: playingCol, alpha: 1 }
+        {
+          id: 'dot:struct:first',
+          x: x + 29,
+          y: y + h / 2,
+          r: 7.5,
+          color: firstCol,
+          alpha: 1
+        },
+        {
+          id: 'dot:struct:playing',
+          x: x + 29,
+          y: playingY + h / 2,
+          r: 7.5,
+          color: playingCol,
+          alpha: 1
+        }
       );
 
       if (!meta || !resolved) {
@@ -193,6 +207,7 @@
 
         if (n.prev !== UNINITIALIZED) {
           dots.push({
+            id: `dot:prev:${n.id}`,
             x: n.x + PLAYLIST_GEOM.cell / 2,
             y: n.y + PLAYLIST_GEOM.cell / 2,
             r: 7.5,
@@ -202,6 +217,7 @@
         }
         if (n.next !== UNINITIALIZED) {
           dots.push({
+            id: `dot:next:${n.id}`,
             x: n.x + 3 * PLAYLIST_GEOM.cell + PLAYLIST_GEOM.cell / 2,
             y: n.y + PLAYLIST_GEOM.cell / 2,
             r: 7.5,
@@ -309,6 +325,7 @@
 
         if (!isUninit) {
           dots.push({
+            id: `dot:ptr:${p.label}`,
             x: p.x + PLAYLIST_GEOM.ptrW / 2,
             y: p.y + PLAYLIST_GEOM.cell / 2,
             r: 7.5,

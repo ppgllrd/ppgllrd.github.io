@@ -24,7 +24,7 @@
         getSceneBounds(s) {
           let minX = 20;
           let maxX = 780;
-          let minY = 20;
+          let minY = -70;
           let maxY = 500;
           if (s) {
             const nodeMap = new Map((s.nodes || []).map(n => [n.uid, n]));

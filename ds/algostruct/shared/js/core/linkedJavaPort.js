@@ -30,7 +30,7 @@
       maxX = Math.max(maxX, scene.iterator.x + V.ptrW + 90);
       minY = Math.min(minY, scene.iterator.y - 100);
     }
-    return { minX, maxX, minY, maxY, hasNodes: true, centerVertically: true };
+    return { minX, maxX, minY, maxY, hasNodes: true, centerVertically: false };
   }
 
   function fitCamera(b, width, height) {

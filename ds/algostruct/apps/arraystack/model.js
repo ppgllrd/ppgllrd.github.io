@@ -4,9 +4,9 @@
   const arraystack = (domains.arraystack = domains.arraystack || {});
 
   const BASE = {
-    cell: 40,
-    cellPitch: 40,
-    objGap: 20,
+    cell: 58,
+    cellPitch: 60,
+    objGap: 30,
     structLeftX: 210,
     structTopY: 170,
     arrayLeftX: 300,

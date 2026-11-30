@@ -56,7 +56,7 @@ test('LinkedStack compiles source positions, references and role labels', () => 
   const resolved = stack.layout.resolve({ meta: frame });
   assert.deepEqual(resolved.nodes.map(n => [n.x, n.y]), [[360, 250], [540, 250]]);
   assert.deepEqual(stack.layout.getBounds(resolved), {
-    minX: 20, maxX: 830, minY: 20, maxY: 560, hasNodes: true, centerVertically: true
+    minX: 20, maxX: 830, minY: 20, maxY: 560, hasNodes: true, centerVertically: false
   });
   const scene = stack.sceneCompiler.compile({
     snapA: { resolved }, snapB: null, t: 0,

@@ -341,7 +341,7 @@
         minY = Math.min(minY, s.iterator.y - 90);
       }
     }
-    return { minX, maxX, minY, maxY, hasNodes: true, centerVertically: true };
+    return { minX, maxX, minY, maxY, hasNodes: true, centerVertically: false };
   }
 
   const LinkedJavaLayout = {
@@ -386,7 +386,7 @@
         minY: Math.min(b1.minY, b2.minY),
         maxY: Math.max(b1.maxY, b2.maxY),
         hasNodes: true,
-        centerVertically: true
+        centerVertically: false
       };
     }
   };
@@ -756,10 +756,10 @@
             overlays.push({
               id: `hover:body:${n.id}`,
               kind: 'strokeRect',
-              x: n.x - 4,
+              x: n.x - 2,
               y: n.y - 4,
-              w: V.nodeW + 8,
-              h: c + 8,
+              w: V.nodeW + 4,
+              h: c + 4,
               stroke: theme.RING_FOCUS,
               lineWidth: 2.5,
               radius: 9,
@@ -768,10 +768,10 @@
             overlays.push({
               id: `hover:elem:${n.id}`,
               kind: 'strokeRect',
-              x: n.x - 4,
+              x: n.x - 2,
               y: n.y + ey - 4,
-              w: c + 8,
-              h: c + 8,
+              w: c + 4,
+              h: c + 4,
               stroke: theme.RING_FOCUS,
               lineWidth: 2.5,
               radius: 9,
@@ -986,19 +986,20 @@
             const my = s.lastMidY ?? (straight ? (lsy + ty) / 2 : lsy);
             const col = refColor(theme, hasMark(s.redStruct, 'last'), hasMark(s.greenStruct, 'last'));
             connectors.push({
-              id: 'struct:last:arrow',
-              route: 'polyline',
-              points: [
-                { x: lsx, y: lsy },
-                { x: mx, y: my },
-                { x: tx, y: ty }
-              ],
-              color: col,
-              lineWidth: 3,
-              head: 17,
-              showHead: true,
-              alpha: 1
-            });
+  id: 'struct:last:arrow',
+  route: 'roundedCorner',
+  points: [
+    { x: lsx, y: lsy },
+    { x: mx, y: my },
+    { x: tx, y: ty }
+  ],
+  cornerRadius: 16,
+  color: col,
+  lineWidth: 3,
+  head: 17,
+  showHead: true,
+  alpha: 1
+});
           }
         }
 

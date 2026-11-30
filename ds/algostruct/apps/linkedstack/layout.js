@@ -15,7 +15,7 @@
       maxX = Math.max(maxX, s.pnode.x + V.ptrW + 90);
       minY = Math.min(minY, s.pnode.y - 60);
     }
-    return { minX, maxX, minY, maxY, hasNodes: true, centerVertically: true };
+    return { minX, maxX, minY, maxY, hasNodes: true, centerVertically: false };
   }
 
   stack.layout = {

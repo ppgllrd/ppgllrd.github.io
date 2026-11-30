@@ -25,7 +25,7 @@
     listPointerLabelBaselineFromBoxTop: 58 * 0.71,
     dotRadius: 8,
     structFlashRadius: 58 * 0.48,
-    indexLabelGap: 8,
+    indexLabelGap: 11,
     cellCornerRadius: 8,
     pointerLabelGap: 10,
     stroke: {

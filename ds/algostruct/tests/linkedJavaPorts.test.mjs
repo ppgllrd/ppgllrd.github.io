@@ -71,7 +71,7 @@ test('LinkedQueue preserves node labels, reference geometry and original camera 
   const resolved = domain.layout.resolve({ meta: frame });
   assert.deepEqual(resolved.nodes.map(n => [n.x, n.y]), [[360, 250], [540, 250]]);
   assert.deepEqual(domain.layout.getBounds(resolved), {
-    minX: 20, maxX: 830, minY: 35, maxY: 560, hasNodes: true, centerVertically: true
+    minX: 20, maxX: 830, minY: 35, maxY: 560, hasNodes: true, centerVertically: false
   });
   assert.deepEqual(domain.layout.fitCamera(resolved.bounds, 1000, 700), {
     scale: 1.075268817204301, x: 43.01075268817209, y: 30.107526881720446

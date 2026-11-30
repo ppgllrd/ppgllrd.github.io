@@ -3,9 +3,9 @@
   const domains = (AlgoStruct.domains = AlgoStruct.domains || {});
   const domain = (domains.separatechaining = domains.separatechaining || {});
             const LIGHT_THEME = {
-                STRUCT_KEYS_BG: '#99FFFF',
+                STRUCT_KEYS_BG: '#91F4F4',
                 STRUCT_STATS_BG: '#B0F9B0',
-                CELL_BG: '#99FFFF',
+                CELL_BG: '#91F4F4',
                 CELL_STROKE: '#FFFFFF',
                 DATA_BG: '#B0F9B0',
                 TEXT_RED: '#E60000',
@@ -26,7 +26,7 @@
 
             const DARK_THEME = {
                 ...LIGHT_THEME,
-                STRUCT_KEYS_BG: '#184e5e',
+                STRUCT_KEYS_BG: '#0D4F5C',
                 STRUCT_STATS_BG: '#245832',
                 CELL_BG: '#184e5e',
                 CELL_STROKE: '#30363d',

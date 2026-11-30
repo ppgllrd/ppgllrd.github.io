@@ -137,7 +137,7 @@
 
     overlays.push({
       id: 'lp:hash:key-label',
-      kind: 'text',
+      kind: 'textLabel',
       x: boxX - 42,
       y: boxY + h / 2,
       text: keyStr,
@@ -200,7 +200,7 @@
 
     overlays.push({
       id: 'lp:hash:result-label',
-      kind: 'text',
+      kind: 'textLabel',
       x: boxX + w + 44,
       y: boxY + h / 2,
       text: String(info.hash),
@@ -589,7 +589,7 @@
 
         overlays.push({
           id: 'lp:rehash:old-lbl',
-          kind: 'text',
+          kind: 'textLabel',
           x: oldTableX - 18,
           y: oldTableY + cellSize / 2,
           text: 'Old Table',
@@ -638,7 +638,7 @@
         });
         overlays.push({
           id: 'lp:rehash:caption',
-          kind: 'text',
+          kind: 'textLabel',
           x: 12,
           y: (arrowY1 + arrowY2) / 2,
           text: `Rehashing (${meta.oldCapacity} → ${data.capacity})`,
@@ -651,7 +651,7 @@
 
         overlays.push({
           id: 'lp:rehash:new-lbl',
-          kind: 'text',
+          kind: 'textLabel',
           x: newTableX - 18,
           y: newTableY + cellSize / 2,
           text: 'New Table',

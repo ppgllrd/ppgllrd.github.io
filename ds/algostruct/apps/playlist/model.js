@@ -543,7 +543,7 @@
       const next = after ? targetNodeBefore.next : target;
 
       if (after) {
-        trace.declarePtr('p_after', UNINITIALIZED, { kind: 'offsetFrom', ptr: 'p_target', dx: 90 });
+        trace.declarePtr('p_after', UNINITIALIZED, { kind: 'offsetFrom', ptr: 'p_target', dx: 105 });
         trace.step('Function-local pointer p_after is created (uninitialized).');
 
         trace.assign({
@@ -560,7 +560,7 @@
             next != null ? 'p_after now points to the node after p_target.' : 'p_after stores NULL (p_target is the last node).'
         });
       } else {
-        trace.declarePtr('p_before', UNINITIALIZED, { kind: 'offsetFrom', ptr: 'p_target', dx: -90 });
+        trace.declarePtr('p_before', UNINITIALIZED, { kind: 'offsetFrom', ptr: 'p_target', dx: -105 });
         trace.step('Function-local pointer p_before is created (uninitialized).');
 
         trace.assign({

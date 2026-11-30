@@ -500,13 +500,24 @@
     fitBoundsToScreen(bounds) {
       if (this.viewWidth <= 0 || this.viewHeight <= 0) return;
 
-      if (bounds.hasNodes !== false && this.layoutEngine.fitCamera) {
-        const cam = this.layoutEngine.fitCamera(bounds, this.viewWidth, this.viewHeight);
-        this.camera.targetScale = cam.scale;
-        this.camera.targetX = cam.x;
+    if (bounds.hasNodes !== false && this.layoutEngine.fitCamera) {
+      const cam = this.layoutEngine.fitCamera(
+        bounds,
+        this.viewWidth,
+        this.viewHeight
+      );
+
+      this.camera.targetScale = cam.scale;
+      this.camera.targetX = cam.x;
+
+      if (bounds.centerVertically) {
         this.camera.targetY = cam.y;
-        return;
+      } else {
+        this.camera.targetY = 48 - bounds.minY * cam.scale;
       }
+
+      return;
+    }
 
       if (bounds.hasNodes === false) {
         if (this.layoutEngine.defaultCamera) {
@@ -1400,6 +1411,83 @@
           this.drawCurvedArrowHead(p2.x, p2.y, angle, con.color, con.head || 13);
         }
         c.restore();
+      } else if (con.route === 'roundedCorner') {
+        const pts = con.points || [];
+        if (pts.length !== 3) return;
+
+        const start = pts[0];
+        const corner = pts[1];
+        const tip = pts[2];
+
+        const head = con.head || 13;
+        const radius = con.cornerRadius ?? 16;
+
+        /*
+        * Dirección del último tramo, desde el ángulo hasta la punta.
+        */
+        const dx = tip.x - corner.x;
+        const dy = tip.y - corner.y;
+        const length = Math.hypot(dx, dy);
+
+        if (length < 0.001) return;
+
+        const ux = dx / length;
+        const uy = dy / length;
+
+        /*
+        * El trazo termina dentro de la cabeza, no en la punta.
+        */
+        const shorten = con.showHead
+          ? Math.min(head * 0.88, length **0.5)
+          : 0;
+
+        const lineEnd = {x: tip.x - ux * shorten,
+          y: tip.y - uy * shorten
+        };
+
+        c.save();
+        c.globalAlpha *= alpha;
+        c.strokeStyle = con.color;
+        c.lineWidth = con.lineWidth || 3;
+        c.lineCap = 'round';
+        c.lineJoin = 'round';
+
+        if (con.dashed) {
+          c.setLineDash([4, 3]);
+        }
+
+        c.beginPath();
+        c.moveTo(start.x, start.y);
+
+        /*
+        * Primer tramo recto, giro redondeado en corner
+        * y segundo tramo recto hasta lineEnd.
+        */
+        c.arcTo(
+          corner.x,
+          corner.y,
+          lineEnd.x,
+          lineEnd.y,
+          radius
+        );
+
+        c.lineTo(lineEnd.x, lineEnd.y);
+        c.stroke();
+        c.setLineDash([]);
+
+        if (con.showHead) {
+          const angle = Math.atan2(dy, dx);
+
+          this.drawCurvedArrowHead(
+            tip.x,
+            tip.y,
+            angle,
+            con.color,
+            head
+          );
+        }
+
+        c.restore();
       } else if (con.route === 'quadArc') {
         c.save();
         c.globalAlpha *= alpha;
@@ -1582,7 +1670,7 @@
         const w = rec.w ?? 0;
         const h = rec.h ?? 0;
         if (rec.ringColor) {
-          this.rect(-4, -4, w + 8, h + 8, 'transparent', 1, rec.ringColor, 2.5, 8);
+          this.rect(-2, -2, w + 4, h + 4, 'transparent', 1, rec.ringColor, 2.5, 8);
         }
         if (rec.outlineColor) {
           c.strokeStyle = rec.outlineColor;
@@ -1667,6 +1755,17 @@
               '600 12px "IBM Plex Mono", monospace',
               'center',
               this.theme.LEVEL_TEXT,
+              1
+            );
+          }
+          if (cell.leftLabel) {
+            this.text(
+              cell.leftLabel.text,
+              cx + cell.leftLabel.offsetX,
+              cy + cell.leftLabel.offsetY,
+              cell.leftLabel.font,
+              cell.leftLabel.align,
+              cell.leftLabel.color,
               1
             );
           }

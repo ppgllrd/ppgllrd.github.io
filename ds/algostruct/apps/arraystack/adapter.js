@@ -43,11 +43,11 @@
         label: 'stack',
         labelPosition: 'left',
         labelOffsetX: -10,
-        labelOffsetY: 22,
+        labelOffsetY: 30,
         labelFont: V.fonts.ptrLabel,
         labelColor: theme.TEXT_DARK,
-        x: sx - 45,
-        y: sy - 60,
+        x: sx - 80,
+        y: sy - 90,
         w,
         h: w,
         fill: theme.LIST_BG,
@@ -59,8 +59,8 @@
       connectors.push({
         id: 'ptr:stack:arrow',
         route: 'straight',
-        x1: sx - 25,
-        y1: sy - 40,
+        x1: sx - 50,
+        y1: sy - 60,
         x2: sx,
         y2: sy,
         color: theme.LIST_ARROW,
@@ -121,7 +121,7 @@
             fill: theme.NODE_VAL_BG,
             text: sizeStr,
             textColor: theme.VAL_TEXT,
-            font: `700 ${valueFontSize(sizeStr, 24)}px "Segoe UI", Arial, sans-serif`
+            font: `700 ${valueFontSize(sizeStr, 28)}px "Segoe UI", Arial, sans-serif`
           }
         ]
       });
@@ -185,12 +185,12 @@
             radius: V.cellCornerRadius,
             fill: theme.NODE_PTR_BG,
             stroke: theme.ARRAY_CELL_STROKE,
-            lineWidth: 2,
+            lineWidth: 0,
             dotColor: refCol,
             dotR: V.dotRadius,
             topLabel: {
               text: String(cell.i),
-              offsetY: 9,
+              offsetY: 11,
               font: V.fonts.indexLabel,
               color: theme.TEXT_DARK
             }
@@ -225,10 +225,10 @@
             radius: V.cellCornerRadius,
             fill: theme.NODE_VAL_BG,
             stroke: theme.ARRAY_CELL_STROKE,
-            lineWidth: 2,
+            lineWidth: 0,
             text: valStr,
             textColor: theme.VAL_TEXT,
-            font: `700 ${valueFontSize(valStr, 24)}px "Segoe UI", Arial, sans-serif`
+            font: `700 ${valueFontSize(valStr, 28)}px "Segoe UI", Arial, sans-serif`
           });
           hitBoxes.push({ shape: 'rect', x: 0, y: w + V.objGap, w, h: w });
           totalH = w + V.objGap + w;
@@ -257,6 +257,7 @@
           cells: cellShapes
         });
       }
+      
 
       // 4. Copying ghosts
       for (const g of s.ghosts || []) {

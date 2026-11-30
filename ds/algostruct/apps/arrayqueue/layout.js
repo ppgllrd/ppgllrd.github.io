@@ -5,34 +5,42 @@
   const arrayqueue = (domains.arrayqueue = domains.arrayqueue || {});
 
   const ARRAYQUEUE_VISUAL = {
-    cell: 40,
-    cellCenter: 20,
-    cellPitch: 40,
-    objGap: 20,
-    rowHeight: 40,
-    rowStrokeOffsetY: 1.2,
+    cell: 58,
+    cellCenter: 29,
+    cellPitch: 62,
+    objGap: 30,
+
+    rowHeight: 58,
+    rowStrokeOffsetY: 58 * 0.04,
+
     structLeftX: 210,
-    structTopY: 160,
-    arrayLeftX: 300,
-    arrayTopY: 160,
-    reallocOldArrayY: 105,
+    structTopY: 170,
+
+    arrayLeftX: 350,
+    arrayTopY: 170,
+
+    reallocOldArrayY: 115,
     reallocNewArrayY: 330,
-    transientValueY: 35,
-    dotRadius: 6,
-    structFlashRadius: 22,
-    cellCornerRadius: 7,
+    transientValueY: 45,
+
+    dotRadius: 8,
+    structFlashRadius: 58 * 0.48,
+
+    cellCornerRadius: 8,
+
     stroke: {
-      normalWidth: 2.5,
-      highlightWidth: 3.5,
-      arrowHeadLength: 12
+      normalWidth: 3,
+      highlightWidth: 4,
+      arrowHeadLength: 17
     },
+
     fonts: {
-      structLabel: '18px "IBM Plex Mono", monospace',
-      ptrLabel: '18px "IBM Plex Mono", monospace',
-      indexLabel: '18px "IBM Plex Mono", monospace',
-      cellLabel: '14px "IBM Plex Mono", monospace',
-      bottomLabel: '14px "IBM Plex Mono", monospace',
-      sceneLabel: 'bold 19px "Plus Jakarta Sans", Arial, sans-serif'
+      structLabel: '25px "IBM Plex Mono", monospace',
+      ptrLabel: '26px "IBM Plex Mono", monospace',
+      indexLabel: '22px "IBM Plex Mono", monospace',
+      cellLabel: '26px "IBM Plex Mono", monospace',
+      bottomLabel: '22px "IBM Plex Mono", monospace',
+      sceneLabel: 'bold 24px "Plus Jakarta Sans", Arial, sans-serif'
     }
   };
 

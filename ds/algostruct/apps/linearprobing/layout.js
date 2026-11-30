@@ -28,7 +28,7 @@
         minY: -265,
         maxY: 225,
         hasNodes: true,
-        centerVertically: true
+        centerVertically: false
       };
     }
 
@@ -39,7 +39,7 @@
       minY: -165,
       maxY: 225,
       hasNodes: true,
-      centerVertically: true
+      centerVertically: false
     };
   }
 
@@ -77,7 +77,7 @@
         minY: Math.min(b1.minY, b2.minY),
         maxY: Math.max(b1.maxY, b2.maxY),
         hasNodes: true,
-        centerVertically: true
+        centerVertically: false
       };
     }
   };

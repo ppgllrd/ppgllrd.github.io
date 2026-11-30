@@ -16,7 +16,7 @@ const LIGHT_THEME = {
     k: '#1F2328',
     muted: '#6b7280',
     boxBorder: '#b0bec5',
-    hoverRing: '#FF6D00',
+    hoverRing: '#1565c0',
     tooltipBg: '#FFFFFF',
     tooltipBorder: '#D0D7DE'
 };
@@ -34,7 +34,7 @@ const DARK_THEME = {
     k: '#e6edf3',
     muted: '#9da7b3',
     boxBorder: '#30363d',
-    hoverRing: '#FFB300',
+    hoverRing: '#58a6ff',
     tooltipBg: '#1F2630',
     tooltipBorder: '#444C56'
 };
@@ -345,7 +345,7 @@ class SortedLinkedSetView {
                 this.poly(o, 'builder:lastar', [
                     { x: b.x + this.c / 2, y: b.y + this.c + this.c / 2 },
                     { x: Math.max(b.x + 90, l.x - 70), y: b.y + this.c + this.c / 2 },
-                    { x: l.x, y: l.y + this.c / 2 }
+                    { x: l.x, y: l.y + 2 * this.c / 3 }
                 ], K.b);
             }
         }
@@ -498,10 +498,6 @@ drawHoverTooltip(hit) {
     c.font = '600 12.5px "Segoe UI", Arial, sans-serif';
     const w = c.measureText(labelText).width + 18;
     const h = 25;
-
-    c.shadowColor = 'rgba(0,0,0,0.28)';
-    c.shadowBlur = 6;
-    c.shadowOffsetY = 2;
 
     c.fillStyle = K.tooltipBg;
     c.strokeStyle = K.tooltipBorder;

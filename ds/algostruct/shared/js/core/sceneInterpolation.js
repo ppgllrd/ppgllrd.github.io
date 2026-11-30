@@ -111,6 +111,35 @@
       }
     }
 
+    const dotA = indexById(a.dots);
+    const dotB = indexById(b.dots);
+    const dots = [];
+
+    for (const id of new Set([...dotA.keys(), ...dotB.keys()])) {
+      const x = dotA.get(id);
+      const y = dotB.get(id);
+
+      if (x && y) {
+        dots.push({
+          ...y,
+          x: lerp(x.x, y.x, t),
+          y: lerp(x.y, y.y, t),
+          r: lerp(x.r ?? y.r, y.r, t),
+          alpha: 1
+        });
+      } else if (y) {
+        dots.push({
+          ...y,
+          alpha: Math.min(1, t * 1.6)
+        });
+      } else if (x && t < 0.85) {
+        dots.push({
+          ...x,
+          alpha: Math.max(0, 1 - t * 1.4)
+        });
+      }
+    }
+
     const backConnectors = interpolateConnectorList(a.backConnectors, b.backConnectors, t);
     const connectors = interpolateConnectorList(a.connectors, b.connectors, t);
 
@@ -124,7 +153,7 @@
       records,
       pointers,
       connectors,
-      dots: b.dots,
+      dots,
       overlays,
       bounds: b.bounds || a.bounds
     };
