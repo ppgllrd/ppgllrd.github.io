@@ -362,9 +362,9 @@
                         const isHovered = this.hoveredItem && this.hoveredItem.id === node.id;
                         if (isHovered) {
                             dataBorder = COLORS.HOVER_RING;
-                            dataBorderWidth = 2.5;
+                            dataBorderWidth = 1.5;
                             ptrBorder = COLORS.HOVER_RING;
-                            ptrWidth = 2.5;
+                            ptrWidth = 1.5;
                         }
 
                         this.drawSingleNode(centerX, props.y, node.key, bg, ptrBg, ptrBorder, ptrWidth, fgPtr, dataTextColor, dataBorder, dataBorderWidth);

@@ -13,13 +13,21 @@
     defaultStatus: 'Ready. Enter a value or click Random / Skewed O(n).',
     getLegendItems(viewOpts) {
       const items = [
-        { id: 'default', label: 'Node', swatchKind: 'bstCircle', colorKey: 'DEFAULT', strokeKey: 'STROKE' },
-        { id: 'visit', label: 'Comparing / Path', swatchKind: 'bstCircle', colorKey: 'VISIT', strokeKey: 'VISIT' },
-        { id: 'pivot', label: 'Found / Pivot', swatchKind: 'bstCircle', colorKey: 'PIVOT', strokeKey: 'PIVOT' },
-        { id: 'new', label: 'Inserted Node', swatchKind: 'bstCircle', colorKey: 'NEW', strokeKey: 'NEW' },
-        { id: 'found', label: 'Found / Successor', swatchKind: 'bstCircle', colorKey: 'FOUND', strokeKey: 'FOUND' },
-        { id: 'processed', label: 'In-Order Visited', swatchKind: 'bstCircle', colorKey: 'PROCESSED', strokeKey: 'PROCESSED' },
-        { id: 'delete', label: 'Deleted Node', swatchKind: 'bstCircle', colorKey: 'DELETE', strokeKey: 'DELETE' }
+        viewOpts?.structView
+          ? { id: 'struct', label: 'Node Struct [elem|left|right]', swatchKind: 'bstStruct' }
+          : { id: 'default', label: 'Node', swatchKind: 'bstCircle', colorKey: 'DEFAULT', strokeKey: 'STROKE' },
+        { id: 'new', label: 'Inserted / Replaced', swatchKind: 'dot', color: '#43A047' },
+        { id: 'visiting', label: 'Visiting', swatchKind: 'dot', color: '#1E88E5' },
+        { id: 'found', label: 'Found', swatchKind: 'dot', color: '#00C853' },
+        { id: 'delete', label: 'Deleting', swatchKind: 'dot', color: '#E53935' },
+        { id: 'pivot', label: 'Successor (Pivot)', swatchKind: 'dot', color: '#F4511E' },
+        { id: 'processed', label: 'In-Order Visited', swatchKind: 'dot', color: '#00ACC1' },
+        { id: 'active-path', label: 'Active Path', swatchKind: 'line', color: '#FF8F00' },
+        { id: 'rep', label: 'Value Replacement', swatchKind: 'symbol', symbol: '→', color: '#D50000' },
+        viewOpts?.structView
+          ? { id: 'null-ptr', label: 'Null Pointer', swatchKind: 'ptrNull' }
+          : { id: 'null-link', label: 'Null Link', swatchKind: 'line', color: '#1976D2' }        
+
       ];
       if (viewOpts?.showDepthHeight) {
         items.push({ id: 'dh', label: 'Depth (d) / Height (h)', swatchKind: 'depthHeight' });

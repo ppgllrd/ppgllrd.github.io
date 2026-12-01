@@ -21,7 +21,7 @@
                 UPDATE_STROKE: '#EF6C00',
                 HASH_BOX_BG: '#CC99FF',
                 FLY_BG: '#FFD700',
-                HOVER_RING: '#FF6D00'
+                HOVER_RING: '#1976D2'
             };
 
             const DARK_THEME = {
@@ -29,7 +29,7 @@
                 STRUCT_KEYS_BG: '#0D4F5C',
                 STRUCT_STATS_BG: '#245832',
                 CELL_BG: '#184e5e',
-                CELL_STROKE: '#30363d',
+                CELL_STROKE: '#000000',
                 DATA_BG: '#245832',
                 TEXT_RED: '#FF8A80',
                 TEXT_MAIN: '#E6EDF3',
@@ -41,7 +41,7 @@
                 UPDATE_BG: '#FFB300',
                 UPDATE_STROKE: '#FFE082',
                 HASH_BOX_BG: '#6A1B9A',
-                HOVER_RING: '#FFB300'
+                HOVER_RING: '#58A6FF'
             };
 
             let COLORS = LIGHT_THEME;

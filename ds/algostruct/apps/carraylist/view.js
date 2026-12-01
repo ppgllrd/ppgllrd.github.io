@@ -228,7 +228,7 @@
                     const isHovered = this.hoveredCell && this.hoveredCell.id === cell.id;
 
                     if (isHovered) {
-                        this.paintRect(cell.x - 4, cell.y - 4, w + 8, w + 8, 'transparent', {
+                        this.paintRect(cell.x - 2, cell.y - 2, w + 4, w + 4, 'transparent', {
                             stroke: this.theme.RING_FOCUS,
                             lineWidth: 2.5,
                             radius: 10
