@@ -208,7 +208,7 @@
         fill: theme.BADGE_BG,
         stroke: theme.BADGE_DEPTH,
         lineWidth: 1.5,
-        text: `d${n.depth}`,
+        text: `${n.depth}`,
         textColor: theme.BADGE_DEPTH,
         font: '700 9px "Segoe UI", Arial, sans-serif'
       });
@@ -219,7 +219,7 @@
         fill: theme.BADGE_BG,
         stroke: theme.EDGE,
         lineWidth: 1.5,
-        text: `h${n.height}`,
+        text: `${n.height}`,
         textColor: theme.EDGE,
         font: '700 9px "Segoe UI", Arial, sans-serif'
       });

@@ -29,12 +29,6 @@
           : { id: 'null-link', label: 'Null Link', swatchKind: 'line', color: '#1976D2' }        
 
       ];
-      if (viewOpts?.showDepthHeight) {
-        items.push({ id: 'dh', label: 'Depth (d) / Height (h)', swatchKind: 'depthHeight' });
-      }
-      if (viewOpts?.structView) {
-        items.push({ id: 'struct', label: 'Node Struct [elem|left|right]', swatchKind: 'bstStruct' });
-      }
       return items;
     },
     helpSections: [
