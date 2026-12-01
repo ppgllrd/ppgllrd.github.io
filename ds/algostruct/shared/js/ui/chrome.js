@@ -354,8 +354,18 @@
       )
     );
 
+    const currentPage = location.pathname.split('/').pop();
+
+    const currentItem = catalog.find(
+      item => item.href === currentPage
+    );
+
     const header = el('header', { className: 'app-header' }, [
       el('a', { className: 'brand-link', href: 'index.html', title: 'AlgoStruct Studio Home', textContent: 'AlgoStruct Studio' }),
+      el('span', {
+        className: 'current-app',
+        textContent: currentItem?.shortLabel || ''
+      }),
       nav,
       el('div', { className: 'header-actions' }, [drawerBtn, themeBtn, helpBtn])
     ]);

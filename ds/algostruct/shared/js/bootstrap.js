@@ -70,19 +70,6 @@
       )
     );
 
-    const note = el('section', { className: 'hub-note' }, [
-      el('h3', { textContent: 'Zero-Build Multi-Page Architecture' }),
-      el('p', {}, [
-        'Each visualizer runs directly from its standalone HTML entry point using shared scripts in ',
-        el('code', { textContent: 'shared/' }),
-        ' and domain modules in ',
-        el('code', { textContent: 'apps/<name>/' }),
-        '. Open any ',
-        el('code', { textContent: '*.html' }),
-        ' file locally or host the repository statically on GitHub Pages without Node.js.'
-      ])
-    ]);
-
     const shell = el('div', { className: 'hub-shell' }, [
       header,
       el('main', { className: 'hub-main' }, [
@@ -93,8 +80,7 @@
               'Interactive data-structure and C-style pointer visualizers sharing a unified scene engine, step-by-step playback bar, camera navigation, and theme system.'
           })
         ]),
-        cards,
-        note
+        cards
       ])
     ]);
 
