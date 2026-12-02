@@ -150,6 +150,7 @@
       source = null,
       beforeExtra = {},
       afterExtra = {},
+      afterVisualExtra = afterExtra,
       texts
     }) {
       const push = (vals, extra, text, targetColor = false, flashTarget = false, sourceColor = true, visualOnly = false) => {
@@ -168,7 +169,7 @@
       push(beforeVals, beforeExtra, texts[0]);
       push(beforeVals, beforeExtra, texts[1], false, true);
       push(afterVals, afterExtra, texts[2], true);
-      push(afterVals, afterExtra, texts[2], false, false, false, true);
+      push(afterVals, afterVisualExtra, texts[2], false, false, false, true);
     }
 
     searchPill(label, index, y, fillKey, colorKey, hasArrow = true) {
@@ -507,6 +508,12 @@
               hideObjectIndices: [idx],
               crossObjectIds: ['oldUpdateObj']
             },
+            afterVisualExtra: {
+              size: curVals.length,
+              objBoxes: [newObjPending],
+              refArrows: [{ id: 'updArrow', from: idx, objId: 'newUpdateObj' }],
+              hideObjectIndices: [idx]
+            },
             texts: [
               `New object ${e} is ready to replace the reference in elements[${idx}].`,
               `elements[${idx}] is selected as the destination.`,
@@ -721,6 +728,12 @@
               hideObjectIndices: [idx],
               crossObjectIds: ['deleteLastObj']
             },
+            afterVisualExtra: {
+              size: curVals.length,
+              storage: [...work],
+              objBoxes: [],
+              hideObjectIndices: [idx]
+            },
             texts: [
               `null is going to be stored in elements[${idx}].`,
               `elements[${idx}] is selected as the destination.`,
@@ -927,6 +940,12 @@
             hideObjectIndices: [j],
             crossObjectIds: ['gcClearObj' + j]
           },
+          afterVisualExtra: {
+            size: old.length,
+            storage: [...work],
+            objBoxes: [],
+            hideObjectIndices: [j]
+          },
           texts: [
             `null is going to be stored in elements[${j}].`,
             `elements[${j}] is selected as the destination.`,
@@ -1016,7 +1035,7 @@
     opScene(kind, L, R, B, i, j, text, extra = {}) {
       const cell = BASE.cell;
       const o = [];
-      const addText = (id, t, x, y, font = '24px Arial', fillKey = 'dark', align = 'center') =>
+      const addText = (id, t, x, y, font = '24px "Segoe UI", Arial, sans-serif', fillKey = 'dark', align = 'center') =>
         o.push({ id, kind: 'text', text: t, x, y, font, fillKey, align });
       const addRect = (id, x, y, w, h, fillKey = 'cyanBg') =>
         o.push({ id, kind: 'rect', x, y, w, h, fillKey });
@@ -1076,7 +1095,7 @@
       };
 
       if (kind) {
-        addText('kind', kind, 50, 35, 'bold 24 px "Segoe UI", Arial, sans-serif', 'dark', 'left');
+        addText('kind', kind, 50, 35, 'bold 24px "Segoe UI", Arial, sans-serif', 'dark', 'left');
       }
 
       const resultCap = extra.resultCap ?? Math.max(4, B.length + 2);

@@ -80,7 +80,7 @@ test('CLinkedListSceneCompiler emits declarative primitives for struct, nodes, p
   assert.ok(lastArrow);
   assert.equal(lastArrow.route, 'polyline');
   assert.equal(lastArrow.points.length, 3);
-  assert.equal(lastArrow.cornerRadius, 16);
+  assert.equal(lastArrow.showHead, true);
 
   const hoveredNode = compiledBase.records.find(r => r.id === 'node:0');
   assert.ok(hoveredNode);

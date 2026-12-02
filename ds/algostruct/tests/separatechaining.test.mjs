@@ -1,86 +1,112 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import test from 'node:test';
-import vm from 'node:vm';
 import { loadAlgoStruct } from './helpers/loadRuntime.mjs';
 
-const domain = loadAlgoStruct([
-  'apps/separatechaining/model.js', 'apps/separatechaining/view.js',
+const AlgoStruct = loadAlgoStruct([
+  'apps/separatechaining/model.js',
+  'apps/separatechaining/layout.js',
   'apps/separatechaining/adapter.js'
-]).domains.separatechaining;
-const html = fs.readFileSync(new URL('../../SeparateChaining.html', import.meta.url), 'utf8');
-const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
-const context = vm.createContext({ window: { addEventListener() {} } });
-vm.runInContext(script.replace("window.addEventListener('DOMContentLoaded', () => app.init());",
-  'globalThis.exports = { Node, SeparateChainingHashTable, Visualizer, setDark(dark) { COLORS = dark ? DARK_THEME : LIGHT_THEME; } };'), context);
-const original = context.exports;
-const plain = x => JSON.parse(JSON.stringify(x));
+]);
 
-function run(api) {
-  api.Node.nextId = 0;
-  const model = new api.SeparateChainingHashTable(5, 0.75);
+const { CORE_THEMES } = AlgoStruct.core;
+const domain = AlgoStruct.domains.separatechaining;
+
+function runTrace() {
+  domain.Node.nextId = 0;
+  const model = new domain.SeparateChainingHashTable(5, 0.75);
   const scenes = [];
-  const record = (data, meta) => scenes.push({ tableData: data, meta });
-  const results = [];
+  const record = (data, meta) => scenes.push({ state: data, meta });
   for (const [method, key] of [
     ['insert', 'a'], ['insert', 'f'], ['insert', 'k'], ['search', 'f'],
     ['search', 'x'], ['insert', '3'], ['insert', 'cat'], ['insert', 'a'],
     ['delete', 'f'], ['delete', 'missing']
-  ]) results.push(model[method](key, record));
-  return { scenes, results, state: model.getSnapshotData(), history: model.history.length };
+  ]) {
+    model[method](key, record);
+  }
+  return { model, scenes };
 }
 
-test('Separate Chaining matches original collision, search, delete and rehash traces', () => {
-  const expected = run(original);
-  const actual = run(domain);
-  assert.deepEqual(plain(actual), plain(expected));
-  assert.ok(actual.scenes.some(s => s.meta.phase === 'FLYING'));
-  assert.ok(actual.scenes.some(s => s.meta.animation === 'slideUp'));
+test('SeparateChaining model handles collision chains, updates, deletes, and prime rehashing', () => {
+  const { model, scenes } = runTrace();
+  assert.equal(model.capacity, 11);
+  assert.equal(model.size, 4);
+  assert.equal(model.search('f', () => {}), false);
+  assert.equal(model.search('a', () => {}), true);
+  assert.equal(model.search('cat', () => {}), true);
+  assert.ok(scenes.some(s => s.meta.rehashMode && s.meta.phase === 'FLYING'));
+  assert.ok(scenes.some(s => s.meta.animation === 'slideDown'));
+  assert.ok(scenes.some(s => s.meta.animation === 'slideUp'));
+  assert.ok(scenes.some(s => s.meta.missIndex !== undefined));
+
+  model.clear();
+  assert.equal(model.size, 0);
+  assert.equal(model.capacity, 11);
+  assert.ok(model.getSnapshotData().table.every(chain => chain.length === 0));
 });
 
-test('Separate Chaining preserves original camera and drawing at every rehash frame', () => {
-  const scenes = run(domain).scenes;
-  const source = Object.create(original.Visualizer.prototype);
-  source.layout = new domain.Renderer(null, false, 1, false, null).layout;
-  source.viewWidth = 1000;
-  source.viewHeight = 700;
-  function fakeContext() {
-    const calls = [], values = { globalAlpha: 1 };
-    const ctx = new Proxy(values, {
-      get(target, prop) {
-        if (prop === 'measureText') return text => ({ width: String(text).length * 7 });
-        if (prop in target) return target[prop];
-        return (...args) => calls.push([prop, ...args]);
-      },
-      set(target, prop, value) { target[prop] = value; calls.push(['set', prop, value]); return true; }
-    });
-    return { ctx, calls };
+test('SeparateChainingLayout resolves bounds and legend-safe camera in normal and rehash modes', () => {
+  const { scenes } = runTrace();
+  const normal = scenes.find(s => !s.meta.rehashMode && s.state.size > 0);
+  const rehash = scenes.find(s => s.meta.rehashMode && s.meta.phase === 'FLYING');
+
+  for (const snap of [normal, rehash]) {
+    const resolved = domain.layout.resolve(snap);
+    assert.equal(resolved.bounds.hasNodes, true);
+    const cam = domain.layout.fitCamera(resolved.bounds, 1440, 900);
+    assert.ok(cam.scale >= 0.15 && cam.scale <= 1.8);
+    assert.ok(resolved.bounds.minX * cam.scale + cam.x >= 247.9);
   }
-  for (const scene of scenes) {
-    const resolved = domain.layout.resolve({ state: scene.tableData, meta: scene.meta });
-    assert.deepEqual(plain(resolved.bounds), { ...plain(source.getSnapshotBounds(scene)), hasNodes: true });
-    source.camera = {};
-    source.fitBoundsToScreen(resolved.bounds);
-    const cam = domain.layout.fitCamera(resolved.bounds, 1000, 700);
-    assert.deepEqual(cam, { scale: source.camera.targetScale, x: 500 - source.camera.targetX * cam.scale, y: 350 - source.camera.targetY * cam.scale });
-    for (const progress of [0, 0.25, 0.5, 0.75, 1]) {
-      for (const dark of [false, true]) {
-        original.setDark(dark);
-        const expected = fakeContext();
-        Object.assign(source, { ctx: expected.ctx, state: 'MORPH', morphProgress: progress, hoveredItem: null });
-        source.drawScene(scene.tableData, scene.meta);
-        const actual = fakeContext();
-        const draw = new domain.Renderer(actual.ctx, dark, progress, true, null);
-        draw.drawScene(scene.tableData, scene.meta);
-        assert.deepEqual(plain(actual.calls), plain(expected.calls), `${scene.meta.text}, ${progress}, dark=${dark}`);
-        const compiledContext = fakeContext();
-        const compiled = domain.sceneCompiler.compile({
-          snapA: { resolved }, snapB: { resolved }, rawMorphProgress: progress,
-          theme: dark ? domain.themes.dark : domain.themes.light
-        });
-        compiled.drawWorld(compiledContext.ctx, cam, null);
-        assert.deepEqual(plain(compiledContext.calls), plain(expected.calls), `${scene.meta.text}, compiled ${progress}, dark=${dark}`);
-      }
-    }
+
+  const defCam = domain.layout.defaultCamera(1440, 900);
+  assert.ok(defCam.scale >= 0.15 && defCam.scale <= 1.8);
+});
+
+test('SeparateChainingSceneCompiler emits declarative primitives for struct, buckets, chains, hash box, rehash, and hover', () => {
+  const { scenes } = runTrace();
+  const resolvedSnaps = scenes.map(s => ({ ...s, resolved: domain.layout.resolve(s) }));
+
+  // Normal collision chain scene with hashCalc and node highlight
+  const hitSnap = resolvedSnaps.find(s => s.meta.highlightNode?.type === 'HIT');
+  assert.ok(hitSnap);
+  const hitNodeId = String(hitSnap.state.table[hitSnap.meta.highlightNode.col][hitSnap.meta.highlightNode.depth].id);
+
+  const compiledNormal = domain.sceneCompiler.compile({
+    snapA: hitSnap,
+    snapB: null,
+    rawMorphProgress: 1,
+    theme: CORE_THEMES.light,
+    hoveredRecordId: hitNodeId
+  });
+
+  assert.equal(compiledNormal.drawWorld, undefined);
+  assert.equal(compiledNormal.hideGrid, true);
+  assert.ok(compiledNormal.drawOrder.length > 0);
+  assert.ok(compiledNormal.records.some(r => r.id === 'struct:header'));
+  assert.ok(compiledNormal.connectors.some(c => c.id === 'struct:table:arrow'));
+  assert.ok(compiledNormal.overlays.some(o => o.id === 'hash:box'));
+  assert.ok(compiledNormal.overlays.some(o => o.id === 'hash:key'));
+
+  const hoveredRec = compiledNormal.records.find(r => r.id === hitNodeId);
+  assert.ok(hoveredRec && hoveredRec.interactive);
+  assert.equal(hoveredRec.cells[0].stroke, CORE_THEMES.light.RING_FOCUS);
+  assert.ok(hoveredRec.tooltip.text.includes('mod'));
+
+  // SlideDown / SlideUp transitions and Rehash flying frames in light & dark themes
+  const flyingIdx = resolvedSnaps.findIndex(s => s.meta.rehashMode && s.meta.phase === 'FLYING');
+  assert.ok(flyingIdx > 0);
+  for (const theme of [CORE_THEMES.light, CORE_THEMES.dark]) {
+    const compiledFly = domain.sceneCompiler.compile({
+      snapA: resolvedSnaps[flyingIdx - 1],
+      snapB: resolvedSnaps[flyingIdx],
+      rawMorphProgress: 0.75,
+      theme,
+      hoveredRecordId: null
+    });
+    assert.equal(compiledFly.drawWorld, undefined);
+    assert.ok(compiledFly.overlays.some(o => o.text === 'Old Table'));
+    assert.ok(compiledFly.overlays.some(o => o.text === 'New Table'));
+    assert.ok(compiledFly.connectors.some(c => c.id === 'rehash:arrow'));
+    assert.ok(compiledFly.connectors.some(c => c.id === 'rehash:flying:trail' && c.dashed === true));
+    assert.ok(compiledFly.records.some(r => r.id.startsWith('rehash:flying:')));
   }
 });

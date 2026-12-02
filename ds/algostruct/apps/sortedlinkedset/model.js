@@ -1,6 +1,56 @@
 (function (root) {
-  const domain = root.AlgoStruct.domains.sortedlinkedset;
-  const { VISUAL, UNINITIALIZED } = domain;
+  const AlgoStruct = (root.AlgoStruct = root.AlgoStruct || {});
+  const domains = (AlgoStruct.domains = AlgoStruct.domains || {});
+  const domain = (domains.sortedlinkedset = domains.sortedlinkedset || {});
+  const UNINITIALIZED = '__UNINITIALIZED__';
+  const VISUAL = (() => {
+    const CELL = 60;
+    const NW = CELL * 2;
+    const GAP = CELL;
+    return Object.freeze({
+      node: Object.freeze({
+        cell: CELL,
+        width: NW,
+        step: NW + GAP,
+        elementYOffset: -90
+      }),
+      list: Object.freeze({
+        originX: 380,
+        originY: 170,
+        tempNodeYOffset: 155,
+        nullPointerXOffset: 50
+      }),
+      struct: Object.freeze({
+        x: 220,
+        y: 170
+      }),
+      stroke: Object.freeze({
+        detourOffset: 46
+      }),
+      fonts: Object.freeze({
+        value: '700 28px "Segoe UI", Arial, sans-serif',
+        structValue: '700 30px "Segoe UI", Arial, sans-serif',
+        structLabel: '25px monospace',
+        pointerLabel: '24px monospace',
+        auxPointerLabel: '22px monospace',
+        small: '22px monospace'
+      }),
+      random: Object.freeze({
+        minSize: 3,
+        sizeRange: 4,
+        minValue: 1,
+        valueRange: 25
+      }),
+      undo: Object.freeze({
+        maxHistoryEntries: 30
+      }),
+      drawing: Object.freeze({
+        crossPadding: 7
+      })
+    });
+  })();
+  domain.VISUAL = VISUAL;
+  domain.UNINITIALIZED = UNINITIALIZED;
   function relink(nodes) { nodes.forEach((n, i) => { n.next = i < nodes.length - 1 ? nodes[i + 1].id : null; }); }
 
   domain.createModel = function (state) {

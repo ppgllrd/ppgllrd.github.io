@@ -587,7 +587,7 @@
             text: o.text,
             x: o.x,
             y: o.y,
-            font: o.font || '24px Arial',
+            font: o.font || '24px "Segoe UI", Arial, sans-serif',
             color: resolveSemanticColor(o.fillKey || 'dark', theme),
             align: o.align || 'center',
             baseline: o.baseline || 'middle',

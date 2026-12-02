@@ -237,4 +237,27 @@ test('SortedArraySetModel binary search, batch insert/delete, contains, iterate 
 
   const diff = m.setOp('Difference', [1, 6, 12, 21, 30]);
   assert.deepEqual(diff.nextState.values, [2, 11, 15]);
+
+  // GC crosses appear on a single snapshot and the crossed object disappears in the next snapshot
+  for (const snapshots of [
+    new sortedarrayset.SortedArraySetModel({ values: [2, 6, 11], capacity: 4, storage: [2, 6, 11] }).insertMany([6]).snapshots,
+    new sortedarrayset.SortedArraySetModel({ values: [2, 6, 11], capacity: 4, storage: [2, 6, 11] }).deleteMany([11]).snapshots,
+    new sortedarrayset.SortedArraySetModel({ values: [2, 6, 11], capacity: 4, storage: [2, 6, 11] }).deleteMany([6]).snapshots,
+    new sortedarrayset.SortedArraySetModel({ values: [2, 6, 11], capacity: 4, storage: [2, 6, 11] }).clear().snapshots
+  ]) {
+    const gcIndices = snapshots.map((s, idx) => ((s.meta.crossObjectIds || []).length > 0 ? idx : -1)).filter(idx => idx >= 0);
+    assert.ok(gcIndices.length > 0);
+    for (const idx of gcIndices) {
+      const cur = snapshots[idx].meta;
+      const next = snapshots[idx + 1]?.meta;
+      assert.ok(next, `Missing follow-up snapshot after GC cross at ${idx}`);
+      assert.deepEqual(next.crossObjectIds || [], [], `GC cross must not repeat on snapshot ${idx + 1}`);
+      for (const crossedId of cur.crossObjectIds) {
+        assert.ok(
+          !(next.objBoxes || []).some(o => o.id === crossedId),
+          `Crossed object ${crossedId} must be removed in snapshot ${idx + 1}`
+        );
+      }
+    }
+  }
 });

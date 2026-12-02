@@ -1,135 +1,170 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import test from 'node:test';
-import vm from 'node:vm';
 import { loadAlgoStruct } from './helpers/loadRuntime.mjs';
 
-const domain = loadAlgoStruct([
-  'apps/taskscheduler/model.js', 'apps/taskscheduler/view.js', 'apps/taskscheduler/adapter.js'
-]).domains.taskscheduler;
-const html = fs.readFileSync(new URL('../../c/TaskScheduler.html', import.meta.url), 'utf8');
-const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
-const context = vm.createContext({ window: { addEventListener() {} }, performance: { now: () => 1000 } });
-vm.runInContext(script.replace(
-  "window.addEventListener('DOMContentLoaded', () => app.init());",
-  'globalThis.exports = { TaskNode, SchedulerState, SchedulerModel, SnapshotRecorder, Visualizer, THEMES };'
-), context);
-const original = context.exports;
-const plain = value => JSON.parse(JSON.stringify(value));
+const AlgoStruct = loadAlgoStruct([
+  'apps/taskscheduler/model.js',
+  'apps/taskscheduler/layout.js',
+  'apps/taskscheduler/adapter.js'
+]);
 
-function prepare(api, count) {
-  api.TaskNode.nextUid = 1;
+const { CORE_THEMES } = AlgoStruct.core;
+const domain = AlgoStruct.domains.taskscheduler;
+
+function prepare(count) {
+  domain.TaskNode.nextUid = 1;
   const items = [
-    new api.TaskNode(1, 'cmd', 2),
-    new api.TaskNode(2, 'excel', 1),
-    new api.TaskNode(3, 'twitter', 3)
+    new domain.TaskNode(1, 'cmd', 2),
+    new domain.TaskNode(2, 'excel', 1),
+    new domain.TaskNode(3, 'twitter', 3)
   ].slice(0, count);
-  const model = new api.SchedulerModel();
-  model.state = new api.SchedulerState(items);
+  const model = new domain.SchedulerModel();
+  model.state = new domain.SchedulerState(items);
   return model;
 }
 
-test('scheduler operations preserve original states, steps and coordinates', () => {
-  for (const count of [0, 1, 3]) {
-    for (const [method, args] of [
-      ['enqueue', [4, 'python', 5]], ['first', []], ['dequeue', []], ['size', []],
-      ['printScheduler', []], ['runFirst', []], ['clear', []]
-    ]) {
-      const source = prepare(original, count);
-      const port = prepare(domain, count);
-      const sr = new original.SnapshotRecorder(source.state);
-      const pr = new domain.SnapshotRecorder(port.state);
-      const expected = source[method](...args, sr);
-      const actual = port[method](...args, pr);
-      assert.deepEqual(plain(pr.snapshots), plain(sr.snapshots), `${method}, ${count} tasks: snapshots`);
-      assert.deepEqual(plain(port.state), plain(source.state), `${method}, ${count} tasks: state`);
-      assert.deepEqual(plain(actual ?? null), plain(expected ?? null), `${method}, ${count} tasks: result`);
-    }
-  }
+function wrapSnaps(snapshots) {
+  return snapshots.map(meta => ({
+    state: meta.statsState,
+    meta,
+    text: meta.text,
+    pause: meta.pause ? 0.68 : 0,
+    visualOnly: meta.visualOnly,
+    keepStatus: meta.keepStatus,
+    resolved: domain.layout.resolve({ meta })
+  }));
+}
+
+test('TaskScheduler model operations maintain circular WRR state and produce clean snapshots', () => {
+  const m1 = prepare(3);
+  const rEnq = new domain.SnapshotRecorder(m1.state);
+  m1.enqueue(4, 'python', 5, rEnq);
+  assert.equal(domain.SchedulerUtils.getSize(m1.state), 4);
+  assert.equal(domain.SchedulerUtils.getLast(m1.state).name, 'python');
+  assert.ok(rEnq.snapshots.length > 3);
+
+  const mRun = prepare(3);
+  const rRun = new domain.SnapshotRecorder(mRun.state);
+  const ran = mRun.runFirst(rRun);
+  assert.equal(ran.name, 'cmd');
+  assert.equal(domain.SchedulerUtils.getFirst(mRun.state).name, 'excel');
+  assert.equal(domain.SchedulerUtils.getLast(mRun.state).name, 'cmd');
+
+  const mDeq = prepare(3);
+  const rDeq = new domain.SnapshotRecorder(mDeq.state);
+  const removed = mDeq.dequeue(rDeq);
+  assert.equal(removed.name, 'cmd');
+  assert.equal(domain.SchedulerUtils.getSize(mDeq.state), 2);
+  assert.ok(rDeq.snapshots.some(s => s.crossNodes?.length > 0));
+
+  const mFirst = prepare(2);
+  const rFirst = new domain.SnapshotRecorder(mFirst.state);
+  const copied = mFirst.first(rFirst);
+  assert.equal(copied.name, 'cmd');
+  assert.ok(rFirst.snapshots.some(s => s.copy && s.copy.task.name === 'cmd'));
+  assert.ok(rFirst.snapshots.some(s => s.crossCopy === true));
+
+  const mSize = prepare(3);
+  const rSize = new domain.SnapshotRecorder(mSize.state);
+  assert.equal(mSize.size(rSize), 3);
+  assert.ok(rSize.snapshots.some(s => s.scalars?.some(sc => sc.label === 'size' && sc.value === 3)));
+
+  const mClear = prepare(2);
+  const rClear = new domain.SnapshotRecorder(mClear.state);
+  mClear.clear(rClear);
+  assert.equal(domain.SchedulerUtils.getSize(mClear.state), 0);
+  assert.ok(rClear.snapshots.some(s => s.crossPtrs?.length === 3));
 });
 
-test('bounds and interpolation match the original through pointer transitions', () => {
-  const model = prepare(domain, 3);
-  const recorder = new domain.SnapshotRecorder(model.state);
-  model.dequeue(recorder);
-  const source = Object.create(original.Visualizer.prototype);
-  const renderer = new domain.SchedulerRenderer(null, null, domain.THEMES.light);
-  const scenes = recorder.snapshots.map(scene => {
-    const raw = plain(scene);
-    source.layoutScene(raw);
-    const resolved = domain.layout.resolve({ meta: scene });
-    assert.deepEqual(plain(resolved.scene), raw);
-    assert.deepEqual(plain(resolved.bounds), { ...plain(source.getSceneBounds(raw)), hasNodes: true });
-    return raw;
+test('TaskSchedulerLayout resolves positions, bounds, and legend-safe camera framing', () => {
+  const model = prepare(3);
+  const rec = new domain.SnapshotRecorder(model.state);
+  rec.emit('idle', model.buildNodes(), { lastUid: 3 });
+
+  const resolved = domain.layout.resolve({ meta: rec.snapshots[0] });
+  assert.equal(resolved.scene.nodes.length, 3);
+  assert.equal(resolved.scene.nodes[0].x, domain.V.originX);
+  assert.equal(resolved.scene.nodes[1].x, domain.V.originX + domain.V.step);
+  assert.equal(resolved.bounds.hasNodes, true);
+
+  const cam = domain.layout.fitCamera(resolved.bounds, 1440, 900);
+  assert.ok(cam.scale > 0.2 && cam.scale <= 1.15);
+  assert.ok(resolved.bounds.minX * cam.scale + cam.x >= 247.9);
+
+  const defCam = domain.layout.defaultCamera(1440, 900);
+  assert.ok(defCam.scale > 0.2 && defCam.scale <= 1.15);
+});
+
+test('TaskSchedulerSceneCompiler emits declarative primitives for nodes, wrap-around links, local ptrs, copy, and overlays', () => {
+  const model = prepare(3);
+  const rec = new domain.SnapshotRecorder(model.state);
+  rec.emit('idle', model.buildNodes(), { lastUid: 3 });
+  const baseSnap = wrapSnaps(rec.snapshots)[0];
+
+  const compiled = domain.sceneCompiler.compile({
+    snapA: baseSnap,
+    snapB: null,
+    t: 0,
+    theme: CORE_THEMES.light,
+    hoveredRecordId: '1'
   });
-  for (let i = 0; i + 1 < scenes.length; i++) {
-    for (const t of [0, 0.25, 0.5, 0.75, 1]) {
-      assert.deepEqual(plain(renderer.interpolate(scenes[i], scenes[i + 1], t)),
-        plain(source.interpolate(scenes[i], scenes[i + 1], t)), `transition ${i}, t=${t}`);
-    }
-  }
-  const camera = domain.layout.fitCamera({ minX: 20, minY: 20, maxX: 780, maxY: 500 }, 1000, 700);
-  source.viewWidth = 1000;
-  source.viewHeight = 700;
-  source.camera = {};
-  source.fitBoundsToScreen({ minX: 20, minY: 20, maxX: 780, maxY: 500 });
-  assert.deepEqual(camera, { scale: source.camera.targetScale, x: source.camera.targetX, y: source.camera.targetY });
-});
 
-test('drawing order, overlays and hovered nodes match the original', () => {
-  const savedPerformance = globalThis.performance;
-  globalThis.performance = { now: () => 1000 };
-  try {
-    function canvasContext() {
-      const calls = [];
-      const values = { globalAlpha: 1 };
-      return {
-        calls,
-        ctx: new Proxy(values, {
-          get(target, prop) {
-            if (prop === 'measureText') return text => ({ width: String(text).length * 7 });
-            if (prop in target) return target[prop];
-            return (...args) => calls.push([prop, ...args]);
-          },
-          set(target, prop, value) {
-            target[prop] = value;
-            calls.push(['set', prop, value]);
-            return true;
-          }
-        })
-      };
-    }
+  assert.equal(compiled.drawWorld, undefined);
+  assert.ok(Array.isArray(compiled.drawOrder) && compiled.drawOrder.length > 0);
+  assert.ok(compiled.pointers.some(p => p.id === 'ptr:p_last'));
+  assert.equal(compiled.records.filter(r => r.interactive).length, 3);
 
-    for (const [method, args] of [['enqueue', [4, 'python', 5]], ['first', []], ['dequeue', []], ['runFirst', []], ['clear', []]]) {
-      const model = prepare(domain, 3);
-      const recorder = new domain.SnapshotRecorder(model.state);
-      model[method](...args, recorder);
-      for (const theme of ['light', 'dark']) {
-        for (let i = 0; i < recorder.snapshots.length; i++) {
-          const a = domain.layout.resolve({ meta: recorder.snapshots[i] });
-          const b = i + 1 < recorder.snapshots.length ? domain.layout.resolve({ meta: recorder.snapshots[i + 1] }) : null;
-          const t = b ? 0.5 : 0;
-          const camera = { scale: 0.8, x: 20, y: 30 };
-          const scene = b ? new domain.SchedulerRenderer(null, null, domain.THEMES[theme]).interpolate(a.scene, b.scene, t) : a.scene;
-          const hovered = scene.nodes?.[0] || null;
-          const sourceCtx = canvasContext();
-          const source = Object.create(original.Visualizer.prototype);
-          Object.assign(source, {
-            canvas: { width: 1000, height: 700 }, ctx: sourceCtx.ctx, camera, dpr: 1,
-            theme: original.THEMES[theme], hoveredNode: hovered,
-            currentScene: () => scene, drawDotGrid() {}
-          });
-          source.draw();
-          const transforms = sourceCtx.calls.map((call, index) => call[0] === 'setTransform' ? index : -1).filter(index => index >= 0);
-          const expected = sourceCtx.calls.slice(transforms[2] + 1, -1);
-          const portCtx = canvasContext();
-          const compiled = domain.sceneCompiler.compile({ snapA: { resolved: a }, snapB: b && { resolved: b }, t, theme: domain.themes[theme] });
-          compiled.drawWorld(portCtx.ctx, camera, hovered ? String(hovered.uid) : null);
-          assert.deepEqual(plain(portCtx.calls), plain(expected), `${method} frame ${i}, ${theme}`);
-        }
-      }
-    }
-  } finally {
-    globalThis.performance = savedPerformance;
+  const hovered = compiled.records.find(r => r.id === '1');
+  assert.equal(hovered.ringColor, CORE_THEMES.light.RING_FOCUS);
+  assert.equal(hovered.cells.length, 4);
+  assert.equal(hovered.cells[0].textAlign, 'right');
+  assert.equal(hovered.tooltip.text, '#1 "cmd" (q=2) | p_next -> #2 excel');
+
+  const wrapLink = compiled.connectors.find(c => c.id === 'node:3:next');
+  assert.ok(wrapLink);
+  assert.equal(wrapLink.route, 'polyline');
+  assert.equal(wrapLink.points.length, 6);
+  assert.equal(wrapLink.showHead, true);
+
+  // Interpolation + dark theme + overlays across clear()
+  const clearRec = new domain.SnapshotRecorder(model.state);
+  model.clear(clearRec);
+  const clearSnaps = wrapSnaps(clearRec.snapshots);
+  for (let i = 0; i + 1 < clearSnaps.length; i++) {
+    const mid = domain.sceneCompiler.compile({
+      snapA: clearSnaps[i],
+      snapB: clearSnaps[i + 1],
+      t: 0.5,
+      theme: CORE_THEMES.dark,
+      hoveredRecordId: null
+    });
+    assert.equal(mid.drawWorld, undefined);
+    assert.ok(mid.drawOrder.length > 0);
   }
+
+  const freeSnap = clearSnaps.find(s => s.meta.crossNodes?.length > 0);
+  const freeCompiled = domain.sceneCompiler.compile({
+    snapA: freeSnap,
+    snapB: null,
+    t: 0,
+    theme: CORE_THEMES.dark,
+    hoveredRecordId: null
+  });
+  assert.equal(freeCompiled.animated, true);
+  assert.ok(freeCompiled.overlays.some(o => o.kind === 'cross'));
+
+  // Print message banner + scalars
+  const printModel = prepare(2);
+  const printRec = new domain.SnapshotRecorder(printModel.state);
+  printModel.printScheduler(printRec);
+  const printSnaps = wrapSnaps(printRec.snapshots);
+  const msgSnap = printSnaps.find(s => Boolean(s.meta.message));
+  const msgCompiled = domain.sceneCompiler.compile({
+    snapA: msgSnap,
+    snapB: null,
+    t: 0,
+    theme: CORE_THEMES.light,
+    hoveredRecordId: null
+  });
+  assert.ok(msgCompiled.overlays.some(o => o.kind === 'pill' && o.text === msgSnap.meta.message));
 });

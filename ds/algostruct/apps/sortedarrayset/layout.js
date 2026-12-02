@@ -39,7 +39,7 @@
       indexLabel: '22px "Consolas", monospace',
       auxLabel: '22px "Consolas", monospace',
       iteratorLabel: '18px "Consolas", monospace',
-      sceneLabel: 'bold 24 px "Segoe UI", Arial, sans-serif'
+      sceneLabel: 'bold 24px "Segoe UI", Arial, sans-serif'
     }
   };
 

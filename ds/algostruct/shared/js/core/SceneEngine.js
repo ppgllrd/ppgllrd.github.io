@@ -1728,7 +1728,8 @@
         const w = rec.w ?? 0;
         const h = rec.h ?? 0;
         if (rec.ringColor) {
-          this.rect(-2, -2, w + 4, h + 4, 'transparent', 1, rec.ringColor, 2.5, 8);
+          const pad = rec.ringPadding ?? 2;
+          this.rect(-pad, -pad, w + pad * 2, h + pad * 2, 'transparent', 1, rec.ringColor, 2.5, rec.ringRadius ?? 8);
         }
         if (rec.outlineColor) {
           c.strokeStyle = rec.outlineColor;
@@ -1771,12 +1772,19 @@
           }
 
           if (cell.text !== undefined && cell.text !== null && cell.text !== '') {
+            const textAlign = cell.textAlign || 'center';
+            const textX =
+              textAlign === 'right'
+                ? cx + cell.w + (cell.textOffsetX ?? 0)
+                : textAlign === 'left'
+                  ? cx + (cell.textOffsetX ?? 0)
+                  : cx + cell.w / 2 + (cell.textOffsetX ?? 0);
             this.text(
               cell.text,
-              cx + cell.w / 2 + (cell.textOffsetX ?? 0),
+              textX,
               cy + ch / 2 + 1 + (cell.textOffsetY ?? 0),
               cell.font || '700 18px sans-serif',
-              'center',
+              textAlign,
               cell.textColor || this.theme.TEXT_DARK,
               1,
               cell.maxWidth
@@ -1913,7 +1921,7 @@
         c.save();
         if (ov.alpha !== undefined) c.globalAlpha *= ov.alpha;
         c.font = ov.font || '700 11.5px "Plus Jakarta Sans", sans-serif';
-        const w = ov.w ?? c.measureText(ov.text).width + (ov.padX ?? 14);
+        const w = ov.w ?? Math.max(ov.minW || 0, c.measureText(ov.text).width + (ov.padX ?? 14));
         const h = ov.h ?? 22;
         const px = ov.x - w / 2;
         const py = ov.y - h / 2;
@@ -1984,7 +1992,8 @@
         c.fillStyle = ov.color || this.theme.TEXT_DARK;
         c.textAlign = ov.align || 'center';
         c.textBaseline = ov.baseline || 'alphabetic';
-        c.fillText(String(ov.text), ov.x, ov.y);
+        if (ov.maxWidth != null) c.fillText(String(ov.text), ov.x, ov.y, ov.maxWidth);
+        else c.fillText(String(ov.text), ov.x, ov.y);
         c.restore();
       } else if (ov.kind === 'lFlash') {
         const p = ov.pad ?? 8;
