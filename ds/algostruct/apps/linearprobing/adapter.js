@@ -1,5 +1,6 @@
 (function (root) {
   const AlgoStruct = (root.AlgoStruct = root.AlgoStruct || {});
+  const core = (AlgoStruct.core = AlgoStruct.core || {});
   const domains = (AlgoStruct.domains = AlgoStruct.domains || {});
   const linearprobing = (domains.linearprobing = domains.linearprobing || {});
 
@@ -212,11 +213,14 @@
     });
   }
 
-  function compileArray(x, y, data, meta, morphProgress, theme, hoveredRecordId, idPrefix, records, connectors, dots, overlays) {
+  function compileArray(x, y, data, meta, morphProgress, theme, hoveredRecordId, idPrefix, records, connectors, dots, overlays, prevTable = null, prevHideFlyingDest = -1) {
     const size = linearprobing.LP_METRICS.boxSize;
     const cellGap = linearprobing.LP_METRICS.cellGap;
     const table = data.table;
     const hideFlyingDest = meta.flyingMove && morphProgress < 1 ? meta.flyingMove.toIdx : -1;
+    const interpolateNull = typeof core.shouldInterpolateNullPointerArrows === 'function'
+      ? core.shouldInterpolateNullPointerArrows()
+      : true;
 
     for (let i = 0; i < data.capacity; i++) {
       const cx = x + i * size;
@@ -278,6 +282,12 @@
       const dotX = cx + size / 2;
       const dotY = cy + size / 2;
       const occupied = table[i] !== null && table[i] !== undefined && i !== hideFlyingDest;
+      const wasOccupied = Boolean(
+        prevTable &&
+        prevTable[i] !== null &&
+        prevTable[i] !== undefined &&
+        i !== prevHideFlyingDest
+      );
 
       dots.push({
         x: dotX,
@@ -286,6 +296,22 @@
         color: meta.highlightIdx === i && meta.miss ? theme.TEXT_ON_SOLID : theme.PTR_BLUE,
         alpha: 1
       });
+
+      if (!occupied && wasOccupied && interpolateNull && morphProgress < 0.96) {
+        const boxY = dotY + linearprobing.LP_METRICS.dataOffsetY;
+        connectors.push({
+          id: `${idPrefix}:ref:${i}`,
+          route: 'straight',
+          x1: dotX,
+          y1: dotY,
+          x2: dotX,
+          y2: boxY + (dotY - boxY) * morphProgress,
+          color: theme.PTR_BLUE,
+          lineWidth: 3,
+          head: 11,
+          alpha: 1
+        });
+      }
 
       if (occupied) {
         const keyVal = table[i];
@@ -711,6 +737,10 @@
         connectors,
         dots
       );
+      const prevTable = !meta.rehashMode && playbackState === 'MORPH' && snapA?.state?.table && !snapA?.meta?.rehashMode
+        ? snapA.state.table
+        : null;
+      const prevHideFlyingDest = snapA?.meta?.flyingMove ? snapA.meta.flyingMove.toIdx : -1;
       compileArray(
         startX,
         baseY,
@@ -723,7 +753,9 @@
         records,
         connectors,
         dots,
-        overlays
+        overlays,
+        prevTable,
+        prevHideFlyingDest
       );
 
       if (meta.flyingMove && morphP < 1) {

@@ -3,7 +3,7 @@ import test from 'node:test';
 import { loadAlgoStruct } from './helpers/loadRuntime.mjs';
 
 const AlgoStruct = loadAlgoStruct([
-  'shared/js/ui/chrome.js', 'apps/separatechaining/model.js', 'apps/separatechaining/view.js',
+  'shared/js/ui/chrome.js', 'apps/separatechaining/model.js', 'apps/separatechaining/layout.js',
   'apps/separatechaining/adapter.js', 'apps/separatechaining/descriptor.js', 'apps/separatechaining/app.js'
 ]);
 

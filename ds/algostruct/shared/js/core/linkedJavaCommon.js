@@ -413,6 +413,8 @@
       return to ? { x: to.x, y: to.y + V.cell / 2 } : null;
     };
 
+    const interpolateNull = core.shouldInterpolateNullPointerArrows();
+
     const nodes = [];
     for (const id of new Set([...A.keys(), ...B.keys()])) {
       const x = A.get(id);
@@ -422,7 +424,7 @@
         let ntB = nextTip(B, y);
         if (!ntA && ntB && (x.next == null || x.next === UNINITIALIZED)) {
           ntA = { x: x.x + V.cell + 30, y: x.y + V.cell / 2 };
-        } else if (ntA && !ntB && y.next == null && t < 0.96) {
+        } else if (ntA && !ntB && y.next == null && interpolateNull && t < 0.96) {
           ntB = { x: y.x + V.cell + 30, y: y.y + V.cell / 2 };
         }
         const detA = x.detourAmount ?? (x.detourNext ? 1 : 0);
@@ -452,7 +454,7 @@
         let tipA = x.target != null && A.get(x.target) ? { x: A.get(x.target).x, y: A.get(x.target).y } : null;
         let tipB = y.target != null && B.get(y.target) ? { x: B.get(y.target).x, y: B.get(y.target).y } : null;
         if (!tipA && tipB) tipA = { x: x.x + V.ptrW / 2, y: x.y + V.ptrH / 2 };
-        else if (tipA && !tipB && t < 0.96) tipB = { x: y.x + V.ptrW / 2, y: y.y + V.ptrH / 2 };
+        else if (tipA && !tipB && y.target == null && interpolateNull && t < 0.96) tipB = { x: y.x + V.ptrW / 2, y: y.y + V.ptrH / 2 };
         ptrs.push({
           ...y,
           x: l(x.x, y.x),
@@ -469,18 +471,21 @@
 
     let pnode = null;
     if (a.pnode && b.pnode) {
-      const nA = A.get(a.pnode.target);
-      const nB = B.get(b.pnode.target);
-      const txA = nA ? nA.x : null;
-      const tyA = nA ? nA.y + V.cell / 2 : null;
-      const txB = nB ? nB.x : null;
-      const tyB = nB ? nB.y + V.cell / 2 : null;
+      const nA = a.pnode.target != null && a.pnode.target !== UNINITIALIZED ? A.get(a.pnode.target) : null;
+      const nB = b.pnode.target != null && b.pnode.target !== UNINITIALIZED ? B.get(b.pnode.target) : null;
+      let tipA = nA ? { x: nA.x, y: nA.y + V.cell / 2 } : null;
+      let tipB = nB ? { x: nB.x, y: nB.y + V.cell / 2 } : null;
+      if (!tipA && tipB && a.pnode.target == null) {
+        tipA = { x: a.pnode.x + V.ptrW / 2, y: a.pnode.y + V.ptrH / 2 };
+      } else if (tipA && !tipB && b.pnode.target == null && interpolateNull && t < 0.96) {
+        tipB = { x: b.pnode.x + V.ptrW / 2, y: b.pnode.y + V.ptrH / 2 };
+      }
       pnode = {
         ...b.pnode,
         x: l(a.pnode.x, b.pnode.x),
         y: l(a.pnode.y, b.pnode.y),
         alpha: 1,
-        ...(txA != null && txB != null ? { tipX: l(txA, txB), tipY: l(tyA, tyB) } : {})
+        ...(tipA && tipB ? { tipX: l(tipA.x, tipB.x), tipY: l(tipA.y, tipB.y) } : {})
       };
     } else if (b.pnode) {
       pnode = { ...b.pnode, alpha: Math.min(1, t * 1.6) };
@@ -499,7 +504,7 @@
           ? { x: B.get(b.iterator.target).x, y: B.get(b.iterator.target).y }
           : null;
       if (!itTipA && itTipB) itTipA = { x: a.iterator.x + 30, y: a.iterator.y + 30 };
-      else if (itTipA && !itTipB && t < 0.96) itTipB = { x: b.iterator.x + 30, y: b.iterator.y + 30 };
+      else if (itTipA && !itTipB && b.iterator.target == null && interpolateNull && t < 0.96) itTipB = { x: b.iterator.x + 30, y: b.iterator.y + 30 };
       iterator = {
         ...b.iterator,
         x: l(a.iterator.x, b.iterator.x),
@@ -519,7 +524,7 @@
       let tA = stTopPos(a, A);
       let tB = stTopPos(b, B);
       if (!tA && tB) tA = { x: V.structX + 30, y: V.structY + 30 };
-      else if (tA && !tB && t < 0.96) tB = { x: V.structX + 30, y: V.structY + 30 };
+      else if (tA && !tB && b.topId == null && interpolateNull && t < 0.96) tB = { x: V.structX + 30, y: V.structY + 30 };
       const tdA = a.topDetourAmount ?? (a.detourTop ? 1 : 0);
       const tdB = b.topDetourAmount ?? (b.detourTop ? 1 : 0);
       return {
@@ -538,7 +543,7 @@
     let fA = stFirstPos(a, A);
     let fB = stFirstPos(b, B);
     if (!fA && fB) fA = { x: V.structX + 30, y: V.structY + 30 };
-    else if (fA && !fB && t < 0.96) fB = { x: V.structX + 30, y: V.structY + 30 };
+    else if (fA && !fB && b.firstId == null && interpolateNull && t < 0.96) fB = { x: V.structX + 30, y: V.structY + 30 };
 
     const stLastPts = (s, m) => {
       if (s.lastId == null || !m.get(s.lastId)) return null;
@@ -552,7 +557,7 @@
     let lA = stLastPts(a, A);
     let lB = stLastPts(b, B);
     if (!lA && lB) lA = { mx: V.structX + 30, my: V.structY + 90, tx: V.structX + 30, ty: V.structY + 90 };
-    else if (lA && !lB && t < 0.96) lB = { mx: V.structX + 30, my: V.structY + 90, tx: V.structX + 30, ty: V.structY + 90 };
+    else if (lA && !lB && b.lastId == null && interpolateNull && t < 0.96) lB = { mx: V.structX + 30, my: V.structY + 90, tx: V.structX + 30, ty: V.structY + 90 };
 
     const fdA = a.firstDetourAmount ?? (a.detourFirst ? 1 : 0);
     const fdB = b.firstDetourAmount ?? (b.detourFirst ? 1 : 0);

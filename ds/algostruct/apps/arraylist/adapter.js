@@ -14,7 +14,11 @@
 
       const metaA = snapA?.resolved;
       const metaB = snapB?.resolved;
-      const s = metaA && metaB ? mixArrayStates(metaA, metaB, t, rawMorphProgress, V.cell, V.objGap) : metaA ?? null;
+      const s = metaA && metaB
+        ? mixArrayStates(metaA, metaB, t, rawMorphProgress, V.cell, V.objGap, {
+            structOrigin: { x: V.structLeftX + V.cellCenter, y: V.structTopY + V.cellCenter }
+          })
+        : metaA ?? null;
 
       const records = [];
       const pointers = [];
@@ -135,17 +139,19 @@
       });
 
       // 2. Arrow from elements -> array[0]
-      if (s.arrayPointer !== false) {
+      if (s.arrayPointer !== false || (s.arrayPtrTipX !== undefined && s.arrayPtrTipY !== undefined)) {
         let firstCell = s.arrayPointerId !== undefined ? (s.cells || []).find(c => c.id === s.arrayPointerId) : null;
         if (!firstCell) firstCell = (s.cells || [])[0];
-        if (firstCell) {
+        const tx = s.arrayPtrTipX ?? firstCell?.x;
+        const ty = s.arrayPtrTipY ?? (firstCell ? firstCell.y + V.cellCenter : undefined);
+        if (tx !== undefined && ty !== undefined) {
           connectors.push({
             id: 'struct:elements:arrow',
             route: 'straight',
             x1: structLeft + V.cellCenter,
             y1: structTop + V.cellCenter,
-            x2: firstCell.x,
-            y2: firstCell.y + V.cellCenter,
+            x2: tx,
+            y2: ty,
             color: elementsColor,
             lineWidth: V.stroke.normalWidth,
             head: V.stroke.arrowHeadLength
@@ -232,6 +238,19 @@
           });
           hitBoxes.push({ shape: 'rect', x: 0, y: cell + V.objGap, w: cell, h: cell });
           totalH = cell + V.objGap + cell;
+        } else if (c.arrowTipX !== undefined && c.arrowTipY !== undefined) {
+          connectors.push({
+            id: `cell:${c.id}:valArrow`,
+            route: 'straight',
+            x1: c.x + V.cellCenter,
+            y1: c.y + V.cellCenter,
+            x2: c.arrowTipX,
+            y2: c.arrowTipY,
+            color: refCol,
+            lineWidth: refLw,
+            head: V.stroke.arrowHeadLength,
+            alpha
+          });
         }
 
         const isDetachedRef = !hasVisibleValue && (s.refArrows || []).some(r => r.from === c.i);
@@ -370,7 +389,7 @@
         const r = s.refArrows[i];
         const slot = (s.cells || []).find(c => c.i === r.from);
         const obj = (s.objBoxes || []).find(o => o.id === r.objId);
-        if (!slot || !obj) continue;
+        if (!slot || (!obj && r.tipX == null)) continue;
         const tipX = r.tipX ?? obj.x + V.cellCenter;
         const tipY = r.tipY ?? obj.y + cell + V.objGap;
         const col = redObjectArrows.has(r.from)
@@ -414,15 +433,17 @@
           dotR: V.dotRadius,
           alpha: p.alpha ?? 1
         });
-        const target = (s.cells || []).find(c => c.i === p.i);
-        if (target) {
+        const target = p.i != null ? (s.cells || []).find(c => c.i === p.i) : null;
+        const tx = p.tipX ?? (target ? target.x + V.cellCenter : undefined);
+        const ty = p.tipY ?? (target ? target.y : undefined);
+        if (tx !== undefined && ty !== undefined) {
           connectors.push({
             id: `ptr:${p.id}:arrow`,
             route: 'straight',
             x1: px,
             y1: py,
-            x2: target.x + V.cellCenter,
-            y2: target.y,
+            x2: tx,
+            y2: ty,
             color: theme.PTR_BLUE,
             lineWidth: V.stroke.normalWidth,
             head: V.stroke.arrowHeadLength,

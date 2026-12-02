@@ -80,14 +80,16 @@
     return mixed;
   }
 
-  function mixRefArrows(snapA, snapB, t, cellSize, objGap) {
+  function mixRefArrows(snapA, snapB, t, cellSize, objGap, hasInlineArrow) {
     const arrowsB = snapB.refArrows || [];
-    if (!arrowsB.length) return [];
     const arrowsA = snapA.refArrows || [];
     const boxesA = snapA.objBoxes || [];
     const boxesB = snapB.objBoxes || [];
+    const interpolateNull = typeof core.shouldInterpolateNullPointerArrows === 'function'
+      ? core.shouldInterpolateNullPointerArrows()
+      : true;
 
-    return arrowsB.map(rB => {
+    const mixed = arrowsB.map(rB => {
       const rA = arrowsA.find(
         r => (r.id !== undefined && r.id === rB.id) || (r.id === undefined && rB.id === undefined && r.from === rB.from)
       );
@@ -108,29 +110,220 @@
         tipY: lerp(y1, y2, t)
       };
     });
+
+    if (interpolateNull && t < 0.96) {
+      const matchedA = new Set(
+        arrowsB
+          .map(rB =>
+            arrowsA.find(
+              r => (r.id !== undefined && r.id === rB.id) || (r.id === undefined && rB.id === undefined && r.from === rB.from)
+            )
+          )
+          .filter(Boolean)
+      );
+      for (const rA of arrowsA) {
+        if (matchedA.has(rA)) continue;
+        if (arrowsB.some(r => r.from === rA.from)) continue;
+        const slotA =
+          (snapA.cells || []).find(c => c.i === rA.from && !String(c.id).startsWith('old')) ||
+          (snapA.cells || []).find(c => c.i === rA.from);
+        const slotB =
+          (snapB.cells || []).find(c =>
+            slotA ? c.id === slotA.id : c.i === rA.from && !String(c.id).startsWith('old')
+          ) ||
+          (snapB.cells || []).find(c => c.i === rA.from && !String(c.id).startsWith('old'));
+        const objA = boxesA.find(o => o.id === rA.objId);
+        if (slotB && objA && (!hasInlineArrow || !hasInlineArrow(slotB, snapB))) {
+          mixed.push({
+            ...rA,
+            tipX: lerp(objA.x + cellSize / 2, slotB.x + cellSize / 2, t),
+            tipY: lerp(objA.y + cellSize + objGap, slotB.y + cellSize / 2, t),
+            retracting: true
+          });
+        }
+      }
+    }
+
+    return mixed;
   }
 
-  function mixArrayStates(snapA, snapB, t, rawMorphProgress, cellSize, objGap) {
+  function findCustomCircleForArrow(arrow, list) {
+    if (!arrow || !Array.isArray(list)) return null;
+    const candidates = [
+      arrow.id.replace(/:arr$/, ':dot'),
+      arrow.id.replace(/:earr$/, ':edot'),
+      arrow.id.replace(/:ra$/, ':rd'),
+      arrow.id.replace(':ref:', ':dot:')
+    ];
+    for (const cid of candidates) {
+      if (cid !== arrow.id) {
+        const hit = list.find(o => o.id === cid && o.kind === 'circle');
+        if (hit) return hit;
+      }
+    }
+    let best = null;
+    let bestDist = 2.5;
+    for (const o of list) {
+      if (o.kind !== 'circle') continue;
+      const dist = Math.hypot(o.x - arrow.x1, o.y - arrow.y1);
+      if (dist <= bestDist) {
+        bestDist = dist;
+        best = o;
+      }
+    }
+    return best;
+  }
+
+  function mixCustomObjects(aList = [], bList = [], t, depOpts, interpolateNull) {
+    const aMap = new Map(aList.map(item => [item.id, item]));
+    const bMap = new Map(bList.map(item => [item.id, item]));
+    const sourceIds = new Set(bList.map(bItem => bItem.fromId).filter(id => id !== undefined));
+    const numericKeys = ['x', 'y', 'x1', 'y1', 'x2', 'y2'];
+
+    const mixed = bList.map(bItem => {
+      const aItem = aMap.get(bItem.fromId ?? bItem.id);
+      if (!aItem) return { ...bItem };
+      const next = { ...bItem };
+      for (const k of numericKeys) {
+        if (typeof aItem[k] === 'number' && typeof bItem[k] === 'number') {
+          next[k] = lerp(aItem[k], bItem[k], t);
+        }
+      }
+      return next;
+    });
+
+    const departingLimit = depOpts.keepDepartingUntil ?? 0;
+    const bIds = new Set(bList.map(item => item.id));
+    for (const aItem of aList) {
+      if (bIds.has(aItem.id) || sourceIds.has(aItem.id)) continue;
+      if (aItem.kind === 'arrow') {
+        const srcCircleA = findCustomCircleForArrow(aItem, aList);
+        const srcCircleB = srcCircleA ? bMap.get(srcCircleA.id) : null;
+        if (srcCircleB) {
+          // Pointer dot still exists in B -> pointer was assigned null.
+          if (interpolateNull && t < 0.96) {
+            mixed.push({
+              ...aItem,
+              x1: lerp(aItem.x1, srcCircleB.x, t),
+              y1: lerp(aItem.y1, srcCircleB.y, t),
+              x2: lerp(aItem.x2, srcCircleB.x, t),
+              y2: lerp(aItem.y2, srcCircleB.y, t),
+              alpha: aItem.alpha ?? 1
+            });
+          }
+          continue;
+        }
+      }
+      if (departingLimit > 0 && t < departingLimit) {
+        const fade = depOpts.fadeDeparting ? Math.max(0, 1 - t / departingLimit) : (1 - t);
+        mixed.push({ ...aItem, alpha: (aItem.alpha ?? 1) * fade });
+      }
+    }
+
+    return mixed;
+  }
+
+  function defaultHasInlineArrow(cell, snap) {
+    if (!cell || cell.v === '?' || cell.v === null || cell.v === undefined) return false;
+    if ((snap?.hideObjectIds || []).includes(cell.id)) return false;
+    if ((snap?.hideObjectIndices || []).includes(cell.i)) return false;
+    if (cell.active === false) return false;
+    return true;
+  }
+
+  function mixArrayStates(snapA, snapB, t, rawMorphProgress, cellSize, objGap, options = {}) {
     if (!snapB) return snapA;
     const rawT = rawMorphProgress ?? t;
     const ref = rawT > 0.5 ? snapB : snapA;
+    const interpolateNull = typeof core.shouldInterpolateNullPointerArrows === 'function'
+      ? core.shouldInterpolateNullPointerArrows()
+      : true;
+    const hasInlineArrow = options.hasInlineArrow || defaultHasInlineArrow;
 
     const depOpts = { keepDepartingUntil: 0.85, fadeDeparting: true };
-    const cells = mixById(snapA.cells || [], snapB.cells || [], t, ['x', 'y'], depOpts);
+    const rawCells = mixById(snapA.cells || [], snapB.cells || [], t, ['x', 'y'], depOpts);
+    const cellsA = new Map((snapA.cells || []).map(c => [c.id, c]));
+    const cellsB = new Map((snapB.cells || []).map(c => [c.id, c]));
+    const cells = rawCells.map(cell => {
+      const aCell = cellsA.get(cell.fromId ?? cell.id);
+      const bCell = cellsB.get(cell.id);
+      if (
+        aCell &&
+        bCell &&
+        interpolateNull &&
+        t < 0.96 &&
+        hasInlineArrow(aCell, snapA) &&
+        !hasInlineArrow(bCell, snapB) &&
+        !(snapB.refArrows || []).some(r => r.from === bCell.i)
+      ) {
+        return {
+          ...cell,
+          arrowTipX: lerp(aCell.x + cellSize / 2, bCell.x + cellSize / 2, t),
+          arrowTipY: lerp(aCell.y + cellSize + objGap, bCell.y + cellSize / 2, t)
+        };
+      }
+      return cell;
+    });
+
     const ghosts = mixById(snapA.ghosts || [], snapB.ghosts || [], t, ['x', 'y'], depOpts);
-    const ptrs = mixById(snapA.ptrs || [], snapB.ptrs || [], t, ['x', 'y', 'i'], depOpts);
+    const rawPtrs = mixById(snapA.ptrs || [], snapB.ptrs || [], t, ['x', 'y', 'i'], depOpts);
+    const ptrsA = new Map((snapA.ptrs || []).map(p => [p.id, p]));
+    const ptrsB = new Map((snapB.ptrs || []).map(p => [p.id, p]));
+    const ptrs = rawPtrs.map(ptr => {
+      const aPtr = ptrsA.get(ptr.fromId ?? ptr.id);
+      const bPtr = ptrsB.get(ptr.id);
+      if (!aPtr || !bPtr) return ptr;
+      const targetA = aPtr.i != null ? (snapA.cells || []).find(c => c.i === aPtr.i) : null;
+      const targetB = bPtr.i != null ? (snapB.cells || []).find(c => c.i === bPtr.i) : null;
+      if (targetA && !targetB && bPtr.i == null && interpolateNull && t < 0.96) {
+        return {
+          ...ptr,
+          tipX: lerp(targetA.x + cellSize / 2, bPtr.x + cellSize / 2, t),
+          tipY: lerp(targetA.y, bPtr.y + cellSize / 2, t)
+        };
+      }
+      if (!targetA && targetB && aPtr.i == null) {
+        return {
+          ...ptr,
+          tipX: lerp(aPtr.x + cellSize / 2, targetB.x + cellSize / 2, t),
+          tipY: lerp(aPtr.y + cellSize / 2, targetB.y, t)
+        };
+      }
+      return ptr;
+    });
+
     const objBoxes = mixById(snapA.objBoxes || [], snapB.objBoxes || [], t, ['x', 'y'], depOpts);
     const iterators = mixById(snapA.iterators || [], snapB.iterators || [], t, ['x', 'y'], depOpts);
     const searchBoxes = mixById(snapA.searchBoxes || [], snapB.searchBoxes || [], t, ['x', 'y'], depOpts);
-    const customObjects = mixById(
+    const customObjects = mixCustomObjects(
       snapA.customObjects || [],
       snapB.customObjects || [],
       t,
-      ['x', 'y', 'x1', 'y1', 'x2', 'y2'],
-      depOpts
+      depOpts,
+      interpolateNull
     );
 
-    const refArrows = mixRefArrows(snapA, snapB, t, cellSize, objGap);
+    const refArrows = mixRefArrows(snapA, snapB, t, cellSize, objGap, hasInlineArrow);
+
+    let arrayPtrTip = {};
+    if (!snapA.skipStruct && !snapB.skipStruct && options.structOrigin && typeof core.interpolatePointerTip === 'function') {
+      const getArrayPtrTip = (snap, list) => {
+        if (!snap || snap.skipStruct || snap.arrayPointer === false) return null;
+        let c = snap.arrayPointerId !== undefined ? (list || []).find(x => x.id === snap.arrayPointerId) : null;
+        if (!c) c = (list || [])[0];
+        return c ? { x: c.x, y: c.y + cellSize / 2 } : null;
+      };
+      const tip = core.interpolatePointerTip(
+        getArrayPtrTip(snapA, snapA.cells),
+        getArrayPtrTip(snapB, snapB.cells),
+        options.structOrigin,
+        options.structOrigin,
+        t
+      );
+      if (tip) {
+        arrayPtrTip = { arrayPtrTipX: tip.x, arrayPtrTipY: tip.y };
+      }
+    }
 
     const finder =
       snapA.finder && snapB.finder
@@ -147,6 +340,8 @@
 
     return {
       ...ref,
+      arrayPointer: snapB.arrayPointer,
+      ...arrayPtrTip,
       cells,
       ghosts,
       ptrs,

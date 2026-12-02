@@ -76,6 +76,7 @@
       return {};
     };
 
+    const interpolateNull = core.shouldInterpolateNullPointerArrows();
     const ma = new Map((A.nodes || []).map(n => [n.id, n]));
     const mb = new Map((B.nodes || []).map(n => [n.id, n]));
     const ids = new Set([...ma.keys(), ...mb.keys()]);
@@ -87,9 +88,10 @@
       if (a && b) {
         let tipA = nodeTip(A, a.next, 'middle');
         let tipB = nodeTip(B, b.next, 'middle');
+        const nextStateB = resolvePointerState(b.nextState, b.next);
         if (!tipA && tipB && (a.next === null || a.next === undefined)) {
           tipA = { x: a.x + cell + cell / 2, y: a.y + cell / 2 };
-        } else if (tipA && !tipB && (b.next === null || b.next === undefined) && t < 0.96) {
+        } else if (tipA && !tipB && (b.next === null || b.next === undefined) && nextStateB !== 'uninitialized' && interpolateNull && t < 0.96) {
           tipB = { x: b.x + cell + cell / 2, y: b.y + cell / 2 };
         }
         const linkTip = interpolateTip(tipA, tipB);
@@ -115,7 +117,15 @@
 
     let pnode = null;
     if (A.pnode && B.pnode) {
-      const pnodeTip = interpolateTip(pointerTip(A, A.pnode, 'middle'), pointerTip(B, B.pnode, 'middle'));
+      let tipA = pointerTip(A, A.pnode, 'middle');
+      let tipB = pointerTip(B, B.pnode, 'middle');
+      const pnodeStateB = resolvePointerState(B.pnode.state, B.pnode.target);
+      if (!tipA && tipB && (A.pnode.target === null || A.pnode.target === undefined)) {
+        tipA = { x: A.pnode.x + VISUAL.pointerBox.centerX, y: A.pnode.y + VISUAL.pointerBox.centerY };
+      } else if (tipA && !tipB && (B.pnode.target === null || B.pnode.target === undefined) && pnodeStateB !== 'uninitialized' && interpolateNull && t < 0.96) {
+        tipB = { x: B.pnode.x + VISUAL.pointerBox.centerX, y: B.pnode.y + VISUAL.pointerBox.centerY };
+      }
+      const pnodeTip = interpolateTip(tipA, tipB);
       pnode = {
         ...B.pnode,
         x: lerp(A.pnode.x, B.pnode.x),
@@ -140,9 +150,10 @@
         if (a && b) {
           let tipA = pointerTip(A, a, 'corner');
           let tipB = pointerTip(B, b, 'corner');
+          const ptrStateB = resolvePointerState(b.state, b.target, b.targetX !== undefined && b.targetY !== undefined);
           if (!tipA && tipB && (a.target === null || a.target === undefined)) {
             tipA = { x: a.x + VISUAL.pointerBox.centerX, y: a.y + VISUAL.pointerBox.centerY };
-          } else if (tipA && !tipB && (b.target === null || b.target === undefined) && t < 0.96) {
+          } else if (tipA && !tipB && (b.target === null || b.target === undefined) && ptrStateB !== 'uninitialized' && interpolateNull && t < 0.96) {
             tipB = { x: b.x + VISUAL.pointerBox.centerX, y: b.y + VISUAL.pointerBox.centerY };
           }
           const tip = interpolateTip(tipA, tipB);
@@ -161,14 +172,16 @@
 
     let fTipA = nodeTip(A, A.firstId, 'middle') || explicitTip(A, 'first');
     let fTipB = nodeTip(B, B.firstId, 'middle') || explicitTip(B, 'first');
+    const firstStateB = resolvePointerState(B.firstState, B.firstId, B.firstTargetX !== undefined && B.firstTargetY !== undefined);
     if (!fTipA && fTipB && (A.firstId === null || A.firstId === undefined)) fTipA = { x: sx, y: syFirst };
-    else if (fTipA && !fTipB && (B.firstId === null || B.firstId === undefined) && t < 0.96) fTipB = { x: sx, y: syFirst };
+    else if (fTipA && !fTipB && (B.firstId === null || B.firstId === undefined) && firstStateB !== 'uninitialized' && interpolateNull && t < 0.96) fTipB = { x: sx, y: syFirst };
     const pFirstTip = interpolateTip(fTipA, fTipB, 'firstTip');
 
     let lTipA = nodeTip(A, A.lastId, 'last') || explicitTip(A, 'last');
     let lTipB = nodeTip(B, B.lastId, 'last') || explicitTip(B, 'last');
+    const lastStateB = resolvePointerState(B.lastState, B.lastId, B.lastTargetX !== undefined && B.lastTargetY !== undefined);
     if (!lTipA && lTipB && (A.lastId === null || A.lastId === undefined)) lTipA = { x: sx, y: syLast };
-    else if (lTipA && !lTipB && (B.lastId === null || B.lastId === undefined) && t < 0.96) lTipB = { x: sx, y: syLast };
+    else if (lTipA && !lTipB && (B.lastId === null || B.lastId === undefined) && lastStateB !== 'uninitialized' && interpolateNull && t < 0.96) lTipB = { x: sx, y: syLast };
     const pLastTip = interpolateTip(lTipA, lTipB, 'lastTip');
 
     const pfA = A.pFirstDetourAmount ?? (A.detourPFirst ? 1 : 0);

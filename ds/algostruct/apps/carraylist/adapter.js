@@ -60,17 +60,46 @@
   }
 
   function interp(A, B, t) {
+    const center = VISUAL.cell / 2;
+    const structDot = { x: VISUAL.structLeftX + center, y: VISUAL.structTopY + center };
     const tipA = getArrayTarget(A, A.cells);
     const tipB = getArrayTarget(B, B.cells);
-    const arrayPtrTip = (tipA && tipB)
-      ? { arrayPtrTipX: tipA.x + (tipB.x - tipA.x) * t, arrayPtrTipY: tipA.y + (tipB.y - tipA.y) * t }
-      : {};
+    const interpTip = core.interpolatePointerTip(tipA, tipB, structDot, structDot, t);
+    const arrayPtrTip = interpTip ? { arrayPtrTipX: interpTip.x, arrayPtrTipY: interpTip.y } : {};
+
+    const interpolateNull = core.shouldInterpolateNullPointerArrows();
+    const cellsA = A.cells || [];
+    const cellsB = B.cells || [];
+    const ptrsA = new Map((A.ptrs || []).map(p => [p.id, p]));
+    const mixedPtrs = mix(A.ptrs, B.ptrs, t).map(p => {
+      const pA = ptrsA.get(p.fromId ?? p.id);
+      if (!pA) return p;
+      const pB = (B.ptrs || []).find(q => q.id === p.id);
+      if (!pB) return p;
+      const targetA = pA.i != null ? cellsA.find(c => c.i === pA.i) : null;
+      const targetB = pB.i != null ? cellsB.find(c => c.i === pB.i) : null;
+      if (targetA && !targetB && pB.i == null && interpolateNull && t < 0.96) {
+        return {
+          ...p,
+          tipX: targetA.x + center + (pB.x + center - (targetA.x + center)) * t,
+          tipY: targetA.y - 25 + (pB.y + center - (targetA.y - 25)) * t
+        };
+      }
+      if (!targetA && targetB && pA.i == null) {
+        return {
+          ...p,
+          tipX: pA.x + center + (targetB.x + center - (pA.x + center)) * t,
+          tipY: pA.y + center + (targetB.y - 25 - (pA.y + center)) * t
+        };
+      }
+      return p;
+    });
 
     return {
       ...B,
       cells: mix(A.cells, B.cells, t),
       ghosts: mix(A.ghosts, B.ghosts, t),
-      ptrs: mix(A.ptrs, B.ptrs, t),
+      ptrs: mixedPtrs,
       ...arrayPtrTip
     };
   }
@@ -210,7 +239,7 @@
       });
 
       // 3. Array pointer arrow (`elements` -> `cells[0]` or `arrayPointerId`)
-      if (s.arrayPointer !== false) {
+      if (s.arrayPointer !== false || (s.arrayPtrTipX !== undefined && s.arrayPtrTipY !== undefined)) {
         let firstCell = null;
         if (s.arrayPointerId !== undefined) {
           firstCell = (s.cells || []).find(c => c.id === s.arrayPointerId) || null;
@@ -377,15 +406,17 @@
           alpha
         });
 
-        const target = (s.cells || []).find(c => c.i === p.i);
-        if (target) {
+        const target = p.i != null ? (s.cells || []).find(c => c.i === p.i) : null;
+        const tx = p.tipX ?? (target ? target.x + center : undefined);
+        const ty = p.tipY ?? (target ? target.y - 25 : undefined);
+        if (tx !== undefined && ty !== undefined) {
           connectors.push({
             id: `ptr:${p.id}:arrow`,
             route: 'straight',
             x1: px,
             y1: py,
-            x2: target.x + center,
-            y2: target.y - 25,
+            x2: tx,
+            y2: ty,
             color: theme.PTR_BLUE,
             lineWidth: 3,
             head: VISUAL.arrowHeadLength,

@@ -61,6 +61,7 @@
       return null;
     };
 
+    const interpolateNull = core.shouldInterpolateNullPointerArrows();
     const nodes = [];
     for (const uid of new Set([...A.keys(), ...B.keys()])) {
       const x = A.get(uid);
@@ -93,6 +94,25 @@
           };
         } else if (!ea && eb && (x.next === UNINITIALIZED || x.next == null)) {
           tipProps = { nextFadeInAlpha: Math.min(1, t * 1.4) };
+        } else if (ea && !eb && y.next == null && interpolateNull && t < 0.96) {
+          const fromOriginX = x.x + V.taskW + 3 + V.ptrCellW / 2;
+          const fromOriginY = x.y + V.nodeH / 2;
+          const outOriginBX = y.x + V.taskW + 3 + V.ptrCellW / 2;
+          const outOriginBY = y.y + V.nodeH / 2;
+          if (ea.wrap) {
+            const wrapPtsA = buildWrapAroundPoints(fromOriginX, fromOriginY, ea.x, ea.y, x.y, ea.nodeY);
+            tipProps = {
+              retractWrapPoints: wrapPtsA.map(pt => ({ x: l(pt.x, outOriginBX), y: l(pt.y, outOriginBY) })),
+              retractDangling: Boolean(ea.dangling)
+            };
+          } else {
+            tipProps = {
+              nextTipX: l(ea.x, outOriginBX),
+              nextTipY: l(ea.y, outOriginBY),
+              nextWrapOverride: false,
+              retractDangling: Boolean(ea.dangling)
+            };
+          }
         }
 
         nodes.push({ ...y, x: nx, y: ny, alpha: 1, ...tipProps });
@@ -126,7 +146,7 @@
 
         if (!tipA && tipB && (x.target == null || x.target === UNINITIALIZED)) {
           tipA = { x: x.x + V.ptrBoxW / 2, y: x.y + V.ptrBoxH / 2 };
-        } else if (tipA && !tipB && (y.target == null || y.target === UNINITIALIZED) && t < 0.96) {
+        } else if (tipA && !tipB && y.target == null && interpolateNull && t < 0.96) {
           tipB = { x: y.x + V.ptrBoxW / 2, y: y.y + V.ptrBoxH / 2 };
         }
 
@@ -174,7 +194,7 @@
 
     if (!lTipA && lTipB && a.lastUid == null) {
       lTipA = { x: la.x + V.lastBoxW / 2, y: la.y + V.lastBoxH / 2 };
-    } else if (lTipA && !lTipB && b.lastUid == null && t < 0.96) {
+    } else if (lTipA && !lTipB && b.lastUid == null && interpolateNull && t < 0.96) {
       lTipB = { x: lb.x + V.lastBoxW / 2, y: lb.y + V.lastBoxH / 2 };
     }
 
@@ -381,11 +401,32 @@
 
       // 3. Node `p_next` connectors
       for (const n of s.nodes || []) {
-        if (n.next === UNINITIALIZED || n.next == null) continue;
+        const hasRetract = Boolean(n.retractWrapPoints) || (n.nextTipX != null && n.nextTipY != null);
+        if ((n.next === UNINITIALIZED || n.next == null) && !hasRetract) continue;
         const baseAlpha = n.alpha ?? 1;
         const nx = n.x + V.taskW + 3 + V.ptrCellW / 2;
         const ny = n.y + V.nodeH / 2;
-        const col = refColor(theme, hasMark(s.redNext, n.uid), hasMark(s.greenNext, n.uid), n.danglingNext);
+        const col = refColor(theme, hasMark(s.redNext, n.uid), hasMark(s.greenNext, n.uid), n.danglingNext || n.retractDangling);
+
+        if (n.retractWrapPoints) {
+          const retractCon = {
+            id: `node:${n.uid}:next`,
+            route: 'polyline',
+            points: n.retractWrapPoints,
+            cornerRadius: 12,
+            lineCap: 'round',
+            lineJoin: 'round',
+            lineWidth: 3,
+            head: 14.5,
+            showHead: true,
+            dashed: Boolean(n.retractDangling),
+            color: col,
+            alpha: baseAlpha
+          };
+          connectors.push(retractCon);
+          drawOrder.push({ kind: 'connector', value: retractCon });
+          continue;
+        }
 
         if (n.oldWrapTip && n.oldWrapAlpha > 0.02) {
           const oldCon = {

@@ -67,6 +67,7 @@
     const mb = nodeMap(B);
     const ids = new Set([...ma.keys(), ...mb.keys()]);
     const nodes = [];
+    const interpolateNull = core.shouldInterpolateNullPointerArrows();
 
     const nextTip = (m, n) => {
       if (!n || n.next == null || n.next === UNINITIALIZED) return null;
@@ -82,7 +83,7 @@
         let tipB = nextTip(mb, b);
         if (!tipA && tipB && (a.next == null || a.next === UNINITIALIZED)) {
           tipA = { x: a.x + c + c / 2, y: a.y + c / 2 };
-        } else if (tipA && !tipB && (b.next == null || b.next === UNINITIALIZED) && t < 0.96) {
+        } else if (tipA && !tipB && b.next == null && interpolateNull && t < 0.96) {
           tipB = { x: b.x + c + c / 2, y: b.y + c / 2 };
         }
         const dA = a.detourAmount ?? (a.detourNext ? 1 : 0);
@@ -106,7 +107,7 @@
     }
 
     const firstPos = (s, m) => {
-      if (s.hideMainStruct || s.firstId == null) return null;
+      if (s.hideMainStruct || s.firstId == null || s.firstId === UNINITIALIZED) return null;
       const nd = m.get(s.firstId);
       return nd ? { x: nd.x, y: nd.y + c / 2 } : null;
     };
@@ -115,25 +116,25 @@
     const sx = VISUAL.struct.x + c / 2;
     const sy = VISUAL.struct.y + c / 2;
     if (!fA && fB && A.firstId == null && !A.hideMainStruct) fA = { x: sx, y: sy };
-    else if (fA && !fB && B.firstId == null && !B.hideMainStruct && t < 0.96) fB = { x: sx, y: sy };
+    else if (fA && !fB && B.firstId == null && !B.hideMainStruct && interpolateNull && t < 0.96) fB = { x: sx, y: sy };
     const fdA = A.firstDetourAmount ?? (A.detourFirst ? 1 : 0);
     const fdB = B.firstDetourAmount ?? (B.detourFirst ? 1 : 0);
 
     let finder = null;
     if (A.finder && B.finder) {
-      const pA = A.finder.previous != null ? ma.get(A.finder.previous) : null;
-      const pB = B.finder.previous != null ? mb.get(B.finder.previous) : null;
+      const pA = A.finder.previous != null && A.finder.previous !== UNINITIALIZED ? ma.get(A.finder.previous) : null;
+      const pB = B.finder.previous != null && B.finder.previous !== UNINITIALIZED ? mb.get(B.finder.previous) : null;
       let ptA = pA ? { x: pA.x, y: pA.y + c } : null;
       let ptB = pB ? { x: pB.x, y: pB.y + c } : null;
       if (!ptA && ptB) ptA = { x: A.finder.x + c / 2, y: A.finder.y + c / 2 };
-      else if (ptA && !ptB && t < 0.96) ptB = { x: B.finder.x + c / 2, y: B.finder.y + c / 2 };
+      else if (ptA && !ptB && B.finder.previous == null && interpolateNull && t < 0.96) ptB = { x: B.finder.x + c / 2, y: B.finder.y + c / 2 };
 
       const cA = A.finder.current !== UNINITIALIZED && A.finder.current != null ? ma.get(A.finder.current) : null;
       const cB = B.finder.current !== UNINITIALIZED && B.finder.current != null ? mb.get(B.finder.current) : null;
       let ctA = cA ? { x: cA.x, y: cA.y + c } : null;
       let ctB = cB ? { x: cB.x, y: cB.y + c } : null;
       if (!ctA && ctB) ctA = { x: A.finder.x + c / 2, y: A.finder.y + c + c / 2 };
-      else if (ctA && !ctB && t < 0.96) ctB = { x: B.finder.x + c / 2, y: B.finder.y + c + c / 2 };
+      else if (ctA && !ctB && B.finder.current == null && interpolateNull && t < 0.96) ctB = { x: B.finder.x + c / 2, y: B.finder.y + c + c / 2 };
 
       finder = {
         ...B.finder,
@@ -156,7 +157,7 @@
       let itA = tA ? { x: tA.x, y: tA.y } : null;
       let itB = tB ? { x: tB.x, y: tB.y } : null;
       if (!itA && itB) itA = { x: A.iterator.x + c / 2, y: A.iterator.y + c / 2 };
-      else if (itA && !itB && t < 0.96) itB = { x: B.iterator.x + c / 2, y: B.iterator.y + c / 2 };
+      else if (itA && !itB && B.iterator.target == null && interpolateNull && t < 0.96) itB = { x: B.iterator.x + c / 2, y: B.iterator.y + c / 2 };
       iterator = {
         ...B.iterator,
         x: lerp(A.iterator.x, B.iterator.x),
@@ -179,7 +180,7 @@
         const b = vb.get(lbl);
         if (a && b) {
           const tipFor = (v, m) => {
-            const nd = v.target != null ? m.get(v.target) : null;
+            const nd = v.target != null && v.target !== UNINITIALIZED ? m.get(v.target) : null;
             if (!nd) return null;
             return v.targetPart === 'element'
               ? { x: nd.x + c / 2, y: nd.y + ey }
@@ -188,7 +189,7 @@
           let tA = tipFor(a, ma);
           let tB = tipFor(b, mb);
           if (!tA && tB) tA = { x: a.x + c / 2, y: a.y + c / 2 };
-          else if (tA && !tB && t < 0.96) tB = { x: b.x + c / 2, y: b.y + c / 2 };
+          else if (tA && !tB && b.target == null && interpolateNull && t < 0.96) tB = { x: b.x + c / 2, y: b.y + c / 2 };
           out.push({
             ...b,
             x: lerp(a.x, b.x),
@@ -218,12 +219,12 @@
         const a = sa[i];
         const b = sb[i];
         if (a && b && a.label === b.label) {
-          const fa = a.firstId != null ? ma.get(a.firstId) : null;
-          const fb = b.firstId != null ? mb.get(b.firstId) : null;
+          const fa = a.firstId != null && a.firstId !== UNINITIALIZED ? ma.get(a.firstId) : null;
+          const fb = b.firstId != null && b.firstId !== UNINITIALIZED ? mb.get(b.firstId) : null;
           let ftA = fa ? { x: fa.x, y: fa.y + c / 2 } : null;
           let ftB = fb ? { x: fb.x, y: fb.y + c / 2 } : null;
           if (!ftA && ftB) ftA = { x: a.x + c / 2, y: a.y + c / 2 };
-          else if (ftA && !ftB && t < 0.96) ftB = { x: b.x + c / 2, y: b.y + c / 2 };
+          else if (ftA && !ftB && b.firstId == null && interpolateNull && t < 0.96) ftB = { x: b.x + c / 2, y: b.y + c / 2 };
           opSetStructs.push({
             ...b,
             x: lerp(a.x, b.x),
@@ -243,15 +244,15 @@
     if (A.builderStruct && B.builderStruct) {
       const a = A.builderStruct;
       const b = B.builderStruct;
-      const fa = a.firstId != null ? ma.get(a.firstId) : null;
-      const fb = b.firstId != null ? mb.get(b.firstId) : null;
+      const fa = a.firstId != null && a.firstId !== UNINITIALIZED ? ma.get(a.firstId) : null;
+      const fb = b.firstId != null && b.firstId !== UNINITIALIZED ? mb.get(b.firstId) : null;
       let ftA = fa ? { x: fa.x, y: fa.y + c / 2 } : null;
       let ftB = fb ? { x: fb.x, y: fb.y + c / 2 } : null;
       if (!ftA && ftB) ftA = { x: a.x + c / 2, y: a.y + c / 2 };
-      else if (ftA && !ftB && t < 0.96) ftB = { x: b.x + c / 2, y: b.y + c / 2 };
+      else if (ftA && !ftB && b.firstId == null && interpolateNull && t < 0.96) ftB = { x: b.x + c / 2, y: b.y + c / 2 };
 
       const lastPts = (bs, m) => {
-        const ln = bs.lastId != null ? m.get(bs.lastId) : null;
+        const ln = bs.lastId != null && bs.lastId !== UNINITIALIZED ? m.get(bs.lastId) : null;
         if (!ln) return null;
         return {
           mx: Math.max(bs.x + 90, ln.x - 70),
@@ -263,7 +264,7 @@
       let ltA = lastPts(a, ma);
       let ltB = lastPts(b, mb);
       if (!ltA && ltB) ltA = { mx: a.x + c / 2, my: a.y + c + c / 2, tx: a.x + c / 2, ty: a.y + c + c / 2 };
-      else if (ltA && !ltB && t < 0.96) ltB = { mx: b.x + c / 2, my: b.y + c + c / 2, tx: b.x + c / 2, ty: b.y + c + c / 2 };
+      else if (ltA && !ltB && b.lastId == null && interpolateNull && t < 0.96) ltB = { mx: b.x + c / 2, my: b.y + c + c / 2, tx: b.x + c / 2, ty: b.y + c + c / 2 };
 
       builderStruct = {
         ...b,
@@ -688,8 +689,8 @@
       }
 
       for (const n of s.nodes || []) {
-        if (n.next != null && n.next !== UNINITIALIZED) {
-          const target = nodeMap.get(n.next);
+        if ((n.next != null && n.next !== UNINITIALIZED) || (n.nextTipX != null && n.nextTipY != null)) {
+          const target = n.next != null ? nodeMap.get(n.next) : null;
           const tx = n.nextTipX ?? target?.x;
           const ty = n.nextTipY ?? (target ? target.y + c / 2 : undefined);
           if (tx != null && ty != null) {

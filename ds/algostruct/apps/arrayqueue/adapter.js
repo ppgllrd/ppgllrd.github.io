@@ -14,7 +14,17 @@
 
       const metaA = snapA?.resolved;
       const metaB = snapB?.resolved;
-      const s = metaA && metaB ? mixArrayStates(metaA, metaB, t, rawMorphProgress, V.cell, V.objGap) : metaA ?? null;
+      const hasInlineArrow = (cell, snap) => {
+        if (!cell) return false;
+        const active = cell.active !== undefined ? cell.active : arrayqueue.isActiveIndex(cell.i, snap);
+        return active && cell.v !== null && cell.v !== undefined;
+      };
+      const s = metaA && metaB
+        ? mixArrayStates(metaA, metaB, t, rawMorphProgress, V.cell, V.objGap, {
+            structOrigin: { x: V.structLeftX + V.cell / 2, y: V.structTopY + V.cell / 2 },
+            hasInlineArrow
+          })
+        : metaA ?? null;
 
       const records = [];
       const pointers = [];
@@ -120,17 +130,17 @@
       });
 
       // 2. Pointer from `elements` -> array[0]
-      if (s.arrayPointer !== false) {
+      if (s.arrayPointer !== false || (s.arrayPtrTipX !== undefined && s.arrayPtrTipY !== undefined)) {
         let firstCell = s.arrayPointerId !== undefined ? (s.cells || []).find(c => c.id === s.arrayPointerId) : null;
         if (!firstCell) firstCell = (s.cells || [])[0];
-        if (firstCell) {
+        if (firstCell || (s.arrayPtrTipX !== undefined && s.arrayPtrTipY !== undefined)) {
           connectors.push({
             id: 'struct:elements:arrow',
             route: 'straight',
             x1: sx + w / 2,
             y1: sy + w / 2,
-            x2: firstCell.x,
-            y2: firstCell.y + w / 2,
+            x2: s.arrayPtrTipX ?? firstCell.x,
+            y2: s.arrayPtrTipY ?? (firstCell.y + w / 2),
             color: theme.PTR_BLUE,
             lineWidth: V.stroke.normalWidth,
             head: V.stroke.arrowHeadLength
@@ -197,9 +207,8 @@
         const hitBoxes = [{ shape: 'rect', x: 0, y: 0, w, h: w }];
         let totalH = w;
 
-        if (hasReferencedValue || hasUnreachableValue) {
+        if (hasReferencedValue || hasUnreachableValue || (cell.arrowTipX !== undefined && cell.arrowTipY !== undefined)) {
           const vy = cell.y + w + V.objGap;
-          const valStr = String(displayedValue);
           if (hasReferencedValue) {
             connectors.push({
               id: `cell:${cell.id}:arrow`,
@@ -213,22 +222,38 @@
               head: V.stroke.arrowHeadLength,
               alpha
             });
+          } else if (cell.arrowTipX !== undefined && cell.arrowTipY !== undefined) {
+            connectors.push({
+              id: `cell:${cell.id}:arrow`,
+              route: 'straight',
+              x1: cell.x + w / 2,
+              y1: cell.y + w / 2,
+              x2: cell.arrowTipX,
+              y2: cell.arrowTipY,
+              color: refCol,
+              lineWidth: refLw,
+              head: V.stroke.arrowHeadLength,
+              alpha
+            });
           }
-          cellShapes.push({
-            offsetX: 0,
-            offsetY: w + V.objGap,
-            w,
-            h: w,
-            radius: V.cellCornerRadius,
-            fill: theme.NODE_VAL_BG,
-            stroke: theme.CELL_STROKE,
-            lineWidth: 0,
-            text: valStr,
-            textColor: theme.VAL_TEXT,
-            font: `700 ${valueFontSize(valStr, 28)}px "Segoe UI", Arial, sans-serif`
-          });
-          hitBoxes.push({ shape: 'rect', x: 0, y: w + V.objGap, w, h: w });
-          totalH = w + V.objGap + w;
+          if (hasReferencedValue || hasUnreachableValue) {
+            const valStr = String(displayedValue);
+            cellShapes.push({
+              offsetX: 0,
+              offsetY: w + V.objGap,
+              w,
+              h: w,
+              radius: V.cellCornerRadius,
+              fill: theme.NODE_VAL_BG,
+              stroke: theme.CELL_STROKE,
+              lineWidth: 0,
+              text: valStr,
+              textColor: theme.VAL_TEXT,
+              font: `700 ${valueFontSize(valStr, 28)}px "Segoe UI", Arial, sans-serif`
+            });
+            hitBoxes.push({ shape: 'rect', x: 0, y: w + V.objGap, w, h: w });
+            totalH = w + V.objGap + w;
+          }
         }
 
         records.push({
@@ -394,15 +419,17 @@
           dotR: V.dotRadius,
           alpha: p.alpha ?? 1
         });
-        const target = (s.cells || []).find(c => c.i === p.i);
-        if (target) {
+        const target = p.i != null ? (s.cells || []).find(c => c.i === p.i) : null;
+        const tx = p.tipX ?? (target ? target.x + w / 2 : undefined);
+        const ty = p.tipY ?? (target ? target.y : undefined);
+        if (tx !== undefined && ty !== undefined) {
           connectors.push({
             id: `ptr:${p.id}:arrow`,
             route: 'straight',
             x1: p.x + w / 2,
             y1: p.y + w / 2,
-            x2: target.x + w / 2,
-            y2: target.y,
+            x2: tx,
+            y2: ty,
             color: theme.PTR_BLUE,
             lineWidth: V.stroke.normalWidth,
             head: V.stroke.arrowHeadLength,

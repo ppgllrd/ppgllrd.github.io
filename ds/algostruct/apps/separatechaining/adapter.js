@@ -107,6 +107,12 @@
       const meta = snap.meta || {};
       const t = snapB ? rawMorphProgress : 1;
       const isAnimating = Boolean(snapB);
+      /*
+      const interpolateNull = typeof core.shouldInterpolateNullPointerArrows === 'function'
+        ? core.shouldInterpolateNullPointerArrows()
+        : true;      
+        */
+      const interpolateNull = false; // disable null pointer interpolation for now, as it looks weird with the flying node animation
       const hashHelper = new domain.SeparateChainingHashTable(data.capacity, data.maxLoadFactor);
 
       function pushRecord(rec) {
@@ -164,7 +170,21 @@
           const list = arrayData.table[i] || [];
           if (list.length > 0) {
             let arrowEndY = listStartY;
-            if (arrayMeta.rehashOldSlideCol === i) {
+            const isDeletingHead =
+              list.length === 1 &&
+              isAnimating &&
+              arrayMeta.animation === 'slideUp' &&
+              arrayMeta.animationCol === i &&
+              arrayMeta.animationDepth === 0;
+            let showHeadArrow = true;
+
+            if (isDeletingHead) {
+              if (interpolateNull && t < 0.96) {
+                arrowEndY = listStartY + (dotY - listStartY) * t;
+              } else {
+                showHeadArrow = false;
+              }
+            } else if (arrayMeta.rehashOldSlideCol === i) {
               const p = Math.min(t / 0.45, 1);
               arrowEndY = listStartY + (1 - easeInOut(p)) * L.nodeVerticalStep;
             } else if (arrayMeta.rehashNewSlideCol === i) {
@@ -177,17 +197,19 @@
                 arrowEndY = headY * (1 - blend) + listStartY * blend;
               }
             }
-            pushConnector({
-              id: `${prefix}:bucket:${i}:head`,
-              route: 'straight',
-              x1: dotX,
-              y1: dotY,
-              x2: dotX,
-              y2: arrowEndY,
-              color: theme.PTR_BLUE,
-              lineWidth: 3,
-              head: 11
-            });
+            if (showHeadArrow) {
+              pushConnector({
+                id: `${prefix}:bucket:${i}:head`,
+                route: 'straight',
+                x1: dotX,
+                y1: dotY,
+                x2: dotX,
+                y2: arrowEndY,
+                color: theme.PTR_BLUE,
+                lineWidth: 3,
+                head: 11
+              });
+            }
 
             const getVisualProps = k => {
               let ny = listStartY + k * L.nodeVerticalStep;
@@ -290,7 +312,21 @@
                 const ptrCenterY = props.y + L.nodeBoxH + L.nodePtrH / 2;
                 let linkAlpha = Math.min(props.alpha, nextProps.alpha);
                 let targetY = nextProps.y;
-                if (isAnimating && arrayMeta.animation === 'slideUp' && k === arrayMeta.animationDepth - 1 && k + 2 < list.length) {
+                const isDeletingLastNode =
+                  isAnimating &&
+                  arrayMeta.animation === 'slideUp' &&
+                  arrayMeta.animationCol === i &&
+                  arrayMeta.animationDepth === list.length - 1 &&
+                  k === list.length - 2;
+
+                if (isDeletingLastNode) {
+                  if (interpolateNull && t < 0.96) {
+                    targetY = nextProps.y + (ptrCenterY - nextProps.y) * t;
+                    linkAlpha = props.alpha;
+                  } else {
+                    linkAlpha = 0;
+                  }
+                } else if (isAnimating && arrayMeta.animation === 'slideUp' && k === arrayMeta.animationDepth - 1 && k + 2 < list.length) {
                   targetY = getVisualProps(k + 2).y;
                   linkAlpha = 1;
                 }

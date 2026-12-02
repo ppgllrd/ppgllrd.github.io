@@ -2,6 +2,38 @@
   const AlgoStruct = (root.AlgoStruct = root.AlgoStruct || {});
   const core = (AlgoStruct.core = AlgoStruct.core || {});
 
+  // Global flag controlling whether assigning null to an existing pointer
+  // interpolates (retracts) its existing arrow toward the pointer circle dot.
+  core.INTERPOLATE_NULL_POINTER_ARROWS = true;
+
+  function shouldInterpolateNullPointerArrows() {
+    return Boolean(core.INTERPOLATE_NULL_POINTER_ARROWS);
+  }
+
+  function setInterpolateNullPointerArrows(enabled) {
+    core.INTERPOLATE_NULL_POINTER_ARROWS = Boolean(enabled);
+    return core.INTERPOLATE_NULL_POINTER_ARROWS;
+  }
+
+  function interpolatePointerTip(tipA, tipB, dotA, dotB, t, options = {}) {
+    const cutoff = options.nullCutoff ?? 0.96;
+    const allowGrow = options.interpolateFromNull !== false;
+    const allowRetract = shouldInterpolateNullPointerArrows();
+
+    let from = tipA;
+    let to = tipB;
+    if (!from && to && allowGrow && dotA) {
+      from = dotA;
+    } else if (from && !to && allowRetract && dotB && t < cutoff) {
+      to = dotB;
+    }
+    if (!from || !to) return null;
+    return {
+      x: lerp(from.x, to.x, t),
+      y: lerp(from.y, to.y, t)
+    };
+  }
+
   function easeInOut(t) {
     return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
   }
@@ -26,10 +58,79 @@
     return new Map((arr || []).map(item => [item.id, item]));
   }
 
-  function interpolateConnectorList(listA, listB, t) {
+  function findSourceDotPair(connector, dotsA, dotsB) {
+    if (!connector || (!dotsA?.size && !dotsB?.size)) return null;
+    const startPt = Array.isArray(connector.points) && connector.points.length > 0
+      ? connector.points[0]
+      : (Number.isFinite(connector.x1) && Number.isFinite(connector.y1)
+          ? { x: connector.x1, y: connector.y1 }
+          : null);
+    if (!startPt) return null;
+
+    let srcDotA = null;
+    let bestDist = 2.5;
+    for (const d of dotsA.values()) {
+      const dist = Math.hypot(d.x - startPt.x, d.y - startPt.y);
+      if (dist <= bestDist) {
+        bestDist = dist;
+        srcDotA = d;
+      }
+    }
+    if (!srcDotA) return null;
+    const srcDotB = srcDotA.id !== undefined ? dotsB.get(srcDotA.id) || null : null;
+    return { dotA: srcDotA, dotB: srcDotB };
+  }
+
+  function buildRetractingConnector(x, targetOrigin, t) {
+    const startPt = Array.isArray(x.points) && x.points.length > 0
+      ? x.points[0]
+      : { x: x.x1, y: x.y1 };
+    const ox = lerp(startPt.x, targetOrigin.x, t);
+    const oy = lerp(startPt.y, targetOrigin.y, t);
+
+    if (x.route === 'polyline' && Array.isArray(x.points) && x.points.length > 0) {
+      return {
+        ...x,
+        points: x.points.map(pt => ({
+          ...pt,
+          x: lerp(pt.x, targetOrigin.x, t),
+          y: lerp(pt.y, targetOrigin.y, t)
+        })),
+        alpha: x.alpha ?? 1
+      };
+    }
+
+    if (x.route === 'routed') {
+      return {
+        ...x,
+        route: 'straight',
+        x1: ox,
+        y1: oy,
+        x2: lerp(x.x2, targetOrigin.x, t),
+        y2: lerp(x.y2, targetOrigin.y, t),
+        alpha: x.alpha ?? 1
+      };
+    }
+
+    if (Number.isFinite(x.x1) && Number.isFinite(x.y1) && Number.isFinite(x.x2) && Number.isFinite(x.y2)) {
+      return {
+        ...x,
+        x1: ox,
+        y1: oy,
+        x2: lerp(x.x2, targetOrigin.x, t),
+        y2: lerp(x.y2, targetOrigin.y, t),
+        alpha: x.alpha ?? 1
+      };
+    }
+
+    return null;
+  }
+
+  function interpolateConnectorList(listA, listB, t, dotsA = new Map(), dotsB = new Map()) {
     const mapA = indexById(listA);
     const mapB = indexById(listB);
     const result = [];
+    const allowRetract = shouldInterpolateNullPointerArrows();
 
     for (const id of new Set([...mapA.keys(), ...mapB.keys()])) {
       const x = mapA.get(id);
@@ -42,31 +143,19 @@
         };
 
         // Conectores definidos mediante x1, y1, x2, y2.
-        if (
-          Number.isFinite(x.x1) &&
-          Number.isFinite(y.x1)
-        ) {
+        if (Number.isFinite(x.x1) && Number.isFinite(y.x1)) {
           interpolated.x1 = lerp(x.x1, y.x1, t);
         }
 
-        if (
-          Number.isFinite(x.y1) &&
-          Number.isFinite(y.y1)
-        ) {
+        if (Number.isFinite(x.y1) && Number.isFinite(y.y1)) {
           interpolated.y1 = lerp(x.y1, y.y1, t);
         }
 
-        if (
-          Number.isFinite(x.x2) &&
-          Number.isFinite(y.x2)
-        ) {
+        if (Number.isFinite(x.x2) && Number.isFinite(y.x2)) {
           interpolated.x2 = lerp(x.x2, y.x2, t);
         }
 
-        if (
-          Number.isFinite(x.y2) &&
-          Number.isFinite(y.y2)
-        ) {
+        if (Number.isFinite(x.y2) && Number.isFinite(y.y2)) {
           interpolated.y2 = lerp(x.y2, y.y2, t);
         }
 
@@ -98,16 +187,24 @@
         } else {
           result.push({ ...y, alpha: Math.min(1, t * 1.4) });
         }
-      } else if (x && t < 0.96) {
-        if (x.route === 'straight' || x.route === 'line' || x.route === 'nullTick') {
-          result.push({
-            ...x,
-            x2: lerp(x.x2, x.x1, t),
-            y2: lerp(x.y2, x.y1, t),
-            alpha: Math.max(0, 1 - t)
-          });
-        } else {
-          result.push({ ...x, alpha: Math.max(0, 1 - t * 1.2) });
+      } else if (x) {
+        const dotPair = findSourceDotPair(x, dotsA, dotsB);
+        if (dotPair && !dotPair.dotB) {
+          // Source pointer/node itself left the scene: fade out cleanly with it.
+          if (t < 0.85) {
+            result.push({ ...x, alpha: Math.max(0, (x.alpha ?? 1) * (1 - t * 1.4)) });
+          }
+        } else if (allowRetract && t < 0.96) {
+          const targetOrigin = dotPair?.dotB || {
+            x: Array.isArray(x.points) && x.points.length > 0 ? x.points[0].x : x.x1,
+            y: Array.isArray(x.points) && x.points.length > 0 ? x.points[0].y : x.y1
+          };
+          const retracted = buildRetractingConnector(x, targetOrigin, t);
+          if (retracted) {
+            result.push(retracted);
+          } else {
+            result.push({ ...x, alpha: Math.max(0, 1 - t * 1.2) });
+          }
         }
       }
     }
@@ -183,8 +280,8 @@
       }
     }
 
-    const backConnectors = interpolateConnectorList(a.backConnectors, b.backConnectors, t);
-    const connectors = interpolateConnectorList(a.connectors, b.connectors, t);
+    const backConnectors = interpolateConnectorList(a.backConnectors, b.backConnectors, t, dotA, dotB);
+    const connectors = interpolateConnectorList(a.connectors, b.connectors, t, dotA, dotB);
 
     const overlays = (b.overlays || []).map(o =>
       o.kind === 'floatingText' ? { ...o, progress: t } : o
@@ -206,4 +303,7 @@
   core.lerp = lerp;
   core.mergeBounds = mergeBounds;
   core.interpolateScenes = interpolateScenes;
+  core.shouldInterpolateNullPointerArrows = shouldInterpolateNullPointerArrows;
+  core.setInterpolateNullPointerArrows = setInterpolateNullPointerArrows;
+  core.interpolatePointerTip = interpolatePointerTip;
 })(globalThis);
