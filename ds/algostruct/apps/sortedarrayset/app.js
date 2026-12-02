@@ -299,7 +299,7 @@
         onClick: handleClear
       });
       const randomBtn = ui.createBtn({
-        label: 'Random',
+        label: 'Build Random',
         color: 'amber',
         title: 'Generate a random sorted set sample',
         onClick: handleRandom

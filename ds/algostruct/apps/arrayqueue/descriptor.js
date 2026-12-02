@@ -41,7 +41,7 @@
           },
           {
             lead: 'Garbage collection (×):',
-            text: 'Dequeue and clear explicitly write null at freed array cells so unreachable integer objects can be reclaimed.'
+            text: 'Dequeue and clear explicitly write null at freed array cells so unreachable objects can be reclaimed.'
           }
         ]
       },

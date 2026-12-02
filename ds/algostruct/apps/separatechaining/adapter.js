@@ -107,12 +107,13 @@
       const meta = snap.meta || {};
       const t = snapB ? rawMorphProgress : 1;
       const isAnimating = Boolean(snapB);
-      /*
+
+      // disable null pointer interpolation for now, as it looks weird with the flying node animation
+      // core.setInterpolateNullPointerArrows('false');
       const interpolateNull = typeof core.shouldInterpolateNullPointerArrows === 'function'
         ? core.shouldInterpolateNullPointerArrows()
         : true;      
-        */
-      const interpolateNull = false; // disable null pointer interpolation for now, as it looks weird with the flying node animation
+
       const hashHelper = new domain.SeparateChainingHashTable(data.capacity, data.maxLoadFactor);
 
       function pushRecord(rec) {

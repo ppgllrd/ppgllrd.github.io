@@ -92,9 +92,13 @@
         minY = Math.min(minY, pos.y - hh);
         maxY = Math.max(maxY, pos.y + hh);
 
-        if (isRoot && structView) {
-          minY = Math.min(minY, pos.y - hh - 88);
-          minX = Math.min(minX, pos.x - 66);
+        if (isRoot) {
+          if (structView) {
+            minY = Math.min(minY, pos.y - hh - 88);
+          } else {
+            minY = Math.min(minY, pos.y - hh - 34);
+          }
+//          minX = Math.min(minX, pos.x - 40);
         }
       }
       walk(node.left, false);

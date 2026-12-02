@@ -42,7 +42,7 @@
           },
           {
             lead: 'Garbage collection (×):',
-            text: 'Deleting an element or calling clear nulls unused array slots so unreachable integer objects can be reclaimed.'
+            text: 'Deleting an element or calling clear nulls unused array slots so unreachable objects can be reclaimed.'
           }
         ]
       },

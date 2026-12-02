@@ -100,11 +100,16 @@
       opts.highlights instanceof Map
         ? new Map(opts.highlights)
         : new Map(opts.highlights || []);
-    return {
-      ...emptyAVLMeta(),
-      ...opts,
-      highlights
-    };
+      return {
+        ...emptyAVLMeta(),
+        ...opts,
+
+        pathIds: [...(opts.pathIds || [])],
+        unbalancedPathIds: [...(opts.unbalancedPathIds || [])],
+        arrows: [...(opts.arrows || [])],
+
+        highlights
+      };
   }
 
   class AVLTree {

@@ -122,28 +122,63 @@
   }
 
   const MaxiphobicLayout = {
-    fitGlobalOnStart: true,
-
     resolve(snapshot, viewOpts) {
       const structView = Boolean(viewOpts?.structView);
       const roots = snapshot.state?.roots || [];
       const rootDepths = snapshot.state?.rootDepths || [];
-      const layout = calculateForestLayout(roots, rootDepths, structView);
-      const bounds = getBoundsFromLayout(layout, structView, null);
-      const focusIndices = snapshot.meta?.focusIndices || null;
-      const focusBounds = focusIndices ? getBoundsFromLayout(layout, structView, focusIndices) : bounds;
-      return { layout, bounds, focusBounds, structView };
-    },
 
-    defaultCamera(viewWidth) {
-      return { scale: 1, x: viewWidth / 2, y: 65 };
+      const layout = calculateForestLayout(
+        roots,
+        rootDepths,
+        structView
+      );
+
+      const bounds = getBoundsFromLayout(
+        layout,
+        structView,
+        null
+      );
+
+      const focusIndices =
+        snapshot.meta?.focusIndices || null;
+
+      const focusBounds = focusIndices
+        ? getBoundsFromLayout(
+            layout,
+            structView,
+            focusIndices
+          )
+        : bounds;
+
+      return {
+        layout,
+        bounds,
+        focusBounds,
+        structView
+      };
     },
 
     getBounds(resolved, _viewOpts, snap) {
       const b = resolved.bounds;
-      if (!b || !b.hasNodes) return b || { minX: -200, maxX: 200, minY: 0, maxY: 300, hasNodes: false };
+
+      if (!b || !b.hasNodes) {
+        return (
+          b || {
+            minX: -200,
+            maxX: 200,
+            minY: 0,
+            maxY: 300,
+            hasNodes: false
+          }
+        );
+      }
+
       const shouldFit = Boolean(snap?.meta?.shouldFit);
-      return { ...b, centerVertically: shouldFit };
+
+      return {
+        ...b,
+        centerVertically: shouldFit
+      };
     },
 
     getFocusBounds(resolved, _viewOpts, snap) {

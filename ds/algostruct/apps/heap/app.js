@@ -240,7 +240,7 @@
         onClick: handleMinimum
       });
       const randomBtn = ui.createBtn({
-        label: 'Random',
+        label: 'Build Random',
         color: 'amber',
         title: 'Sequential Insertion O(n log n)',
         onClick: handleRandom

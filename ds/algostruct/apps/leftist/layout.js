@@ -122,18 +122,41 @@
   }
 
   const LeftistLayout = {
-    fitGlobalOnStart: true,
-
     resolve(snapshot, viewOpts) {
-      const structView = Boolean(viewOpts?.structView);
-      const roots = snapshot.state?.roots || [];
-      const rootDepths = snapshot.state?.rootDepths || [];
-      const layout = calculateForestLayout(roots, rootDepths, structView);
-      const bounds = getBoundsFromLayout(layout, structView, null);
-      const focusIndices = snapshot.meta?.focusIndices || null;
-      const focusBounds = focusIndices ? getBoundsFromLayout(layout, structView, focusIndices) : bounds;
-      return { layout, bounds, focusBounds, structView };
-    },
+        const structView = Boolean(viewOpts?.structView);
+        const roots = snapshot.state?.roots || [];
+        const rootDepths = snapshot.state?.rootDepths || [];
+
+        const layout = calculateForestLayout(
+          roots,
+          rootDepths,
+          structView
+        );
+
+        const bounds = getBoundsFromLayout(
+          layout,
+          structView,
+          null
+        );
+
+        const focusIndices =
+          snapshot.meta?.focusIndices || null;
+
+        const focusBounds = focusIndices
+          ? getBoundsFromLayout(
+              layout,
+              structView,
+              focusIndices
+            )
+          : bounds;
+
+        return {
+          layout,
+          bounds,
+          focusBounds,
+          structView
+        };
+      },
 
     defaultCamera(viewWidth) {
       return { scale: 1, x: viewWidth / 2, y: 65 };

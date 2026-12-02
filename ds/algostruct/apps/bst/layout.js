@@ -132,16 +132,18 @@
       }
     });
 
-    if (hasNodes && structView) {
-      minY -= 80;
+    if (hasNodes) {
+      if (structView) {
+        minY -= 80;
+      } else {
+        minY -= 20;
+      }
     }
 
     return { minX, maxX, minY, maxY, hasNodes };
   }
 
-  const BSTLayout = {
-    fitGlobalOnStart: true,
-
+const BSTLayout = {
     resolve(snapshot, viewOpts) {
       const structView = Boolean(viewOpts?.structView);
       const layout = calculateTreeLayout(snapshot.state, structView);
@@ -149,30 +151,21 @@
       return { layout, bounds, structView };
     },
 
-    defaultCamera(viewWidth) {
-      return { scale: 1, x: viewWidth / 2, y: 65 };
-    },
 
-    getBounds(resolved, viewOpts, snapshot) {
-      const b = resolved?.bounds;
-      if (!b || !b.hasNodes) return { minX: -200, maxX: 200, minY: 0, maxY: 300, hasNodes: false };
-      const floating = snapshot?.meta?.floating;
-      if (!floating) return b;
-      const structView = Boolean(viewOpts?.structView ?? resolved.structView);
-      const fPos = getFloatingPos(resolved, floating, structView);
-      if (!fPos) return b;
-      const r = BST_METRICS.nodeRadius * 0.86;
-      const extraRight = floating.targetVal !== undefined ? (floating.pillOnly ? 60 : 155) : r + 12;
-      const extraLeft = floating.pillOnly ? 60 : r + 12;
-      const extraTop = floating.pillOnly ? 16 : r + 8;
-      const extraBot = floating.pillOnly ? 16 : r + 8;
-      return {
-        minX: Math.min(b.minX, fPos.x - extraLeft),
-        maxX: Math.max(b.maxX, fPos.x + extraRight),
-        minY: Math.min(b.minY, fPos.y - extraTop),
-        maxY: Math.max(b.maxY, fPos.y + extraBot),
-        hasNodes: true
-      };
+    getBounds(resolved) {
+        const b = resolved?.bounds;
+
+        if (!b || !b.hasNodes) {
+          return {
+            minX: -200,
+            maxX: 200,
+            minY: 0,
+            maxY: 300,
+            hasNodes: false
+          };
+        }
+
+        return b;
     },
 
     mergeBounds(b1, b2) {

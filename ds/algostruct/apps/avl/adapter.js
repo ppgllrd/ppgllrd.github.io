@@ -677,7 +677,8 @@
 
         arrowsToDraw = snapB.meta.arrows || [];
         activeNull = (t > 0.5 ? snapB.meta.activeNull : snapA.meta.activeNull) || null;
-        pathIds = snapB.meta.pathIds || [];
+        pathIds =
+          (t > 0.5 ? snapB.meta?.pathIds : snapA.meta?.pathIds) || [];
         unbalancedPathIds = (t > 0.5 ? snapB.meta.unbalancedPathIds : snapA.meta.unbalancedPathIds) || [];
 
         if (playbackState === 'MORPH') {

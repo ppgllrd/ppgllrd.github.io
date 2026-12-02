@@ -278,7 +278,7 @@
           )
       });
       const randomBtn = ui.createBtn({
-        label: 'Random',
+        label: 'Build Random',
         color: 'amber',
         title: 'Generate a random 12-node AVL tree',
         onClick: handleRandom
@@ -302,7 +302,7 @@
         onClick: handleClear
       });
 
-      const actionButtons = [insertBtn, deleteBtn, searchBtn, demoLL, demoLR, demoRR, demoRL, demoDel, randomBtn, clearBtn];
+      const actionButtons = [insertBtn, deleteBtn, searchBtn, demoLL, demoLR, demoRR, demoRL, /* demoDel */ randomBtn, clearBtn];
 
       const row = ui.el('div', { className: 'toolbar-row' }, [
         inputCtrl.wrapper,
@@ -314,7 +314,7 @@
         demoLR,
         demoRR,
         demoRL,
-        demoDel,
+        /* demoDel */
         ui.createDivider(),
         randomBtn,
         instantCtrl.wrapper,
