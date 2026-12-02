@@ -25,12 +25,12 @@
           w: boxW,
           h: boxH,
           radius: 7,
-          fill: theme.LP_FLY_BG,
-          stroke: '#222222',
+          fill: theme.FLY_BG,
+          stroke: theme.TEXT_ON_BRIGHT,
           lineWidth: 1.5,
           insetStroke: true,
           text: str,
-          textColor: '#111111',
+          textColor: theme.TEXT_ON_BRIGHT,
           font: `700 ${fs}px "Segoe UI", Arial, sans-serif`,
           maxWidth: boxW - 6
         }
@@ -59,13 +59,13 @@
           w: w - gap,
           h: h - gap,
           radius: 6,
-          fill: theme.LP_STRUCT_KEYS_BG,
+          fill: theme.NODE_PTR_BG,
           leftLabel: {
             text: 'keys',
             offsetX: -8,
             offsetY: h / 2,
-            font: '15px monospace',
-            color: theme.LP_TEXT_MAIN,
+            font: '17px "Consolas", monospace',
+            color: theme.TEXT_DARK,
             align: 'right'
           }
         },
@@ -75,16 +75,16 @@
           w: w - gap,
           h: h - gap,
           radius: 6,
-          fill: theme.LP_STRUCT_STATS_BG,
+          fill: theme.NODE_VAL_BG,
           text: String(data.size),
-          textColor: theme.LP_TEXT_RED,
-          font: '700 20px "Segoe UI", Arial, sans-serif',
+          textColor: theme.VAL_TEXT,
+          font: '700 22px "Segoe UI", Arial, sans-serif',
           leftLabel: {
             text: 'size',
             offsetX: -8,
             offsetY: h / 2,
-            font: '15px monospace',
-            color: theme.LP_TEXT_MAIN,
+            font: '17px "Consolas", monospace',
+            color: theme.TEXT_DARK,
             align: 'right'
           }
         },
@@ -94,16 +94,16 @@
           w: w - gap,
           h: h - gap,
           radius: 6,
-          fill: theme.LP_STRUCT_STATS_BG,
+          fill: theme.NODE_VAL_BG,
           text: String(data.maxLoadFactor),
-          textColor: theme.LP_TEXT_RED,
-          font: '700 18px "Segoe UI", Arial, sans-serif',
+          textColor: theme.VAL_TEXT,
+          font: '700 20px "Segoe UI", Arial, sans-serif',
           leftLabel: {
             text: 'maxLoadFactor',
             offsetX: -8,
             offsetY: h / 2,
-            font: '14px monospace',
-            color: theme.LP_TEXT_MAIN,
+            font: '17px "Consolas", monospace',
+            color: theme.TEXT_DARK,
             align: 'right'
           }
         }
@@ -112,7 +112,7 @@
 
     const dotX = x + w / 2;
     const dotY = y + h / 2;
-    dots.push({ x: dotX, y: dotY, r: 5, color: theme.LP_DOT, alpha: 1 });
+    dots.push({ x: dotX, y: dotY, r: 5, color: theme.PTR_BLUE, alpha: 1 });
     connectors.push({
       id: 'lp:struct:keys-arrow',
       route: 'straight',
@@ -120,9 +120,9 @@
       y1: dotY,
       x2: arrowDestX,
       y2: dotY,
-      color: theme.LP_ARROW_REF,
+      color: theme.PTR_BLUE,
       lineWidth: 3,
-      head: 10,
+      head: 11,
       alpha: 1
     });
   }
@@ -144,7 +144,7 @@
       font: `700 ${keyFont}px "Segoe UI", Arial, sans-serif`,
       align: 'right',
       baseline: 'middle',
-      color: theme.LP_TEXT_RED,
+      color: theme.VAL_TEXT,
       alpha: fade
     });
 
@@ -155,9 +155,9 @@
       y1: boxY + h / 2,
       x2: boxX - 2,
       y2: boxY + h / 2,
-      color: theme.LP_ARROW_PROBE,
+      color: theme.VISIT,
       lineWidth: 3,
-      head: 8,
+      head: 11,
       alpha: fade
     });
 
@@ -177,10 +177,10 @@
           w,
           h,
           radius: 5,
-          fill: theme.LP_HASH_BOX_BG,
+          fill: theme.CHECK,
           text: 'hash',
-          textColor: theme.LP_TEXT_MAIN,
-          font: 'bold 18px monospace'
+          textColor: theme.TEXT_DARK,
+          font: 'bold 18px "Consolas", monospace'
         }
       ]
     });
@@ -192,9 +192,9 @@
       y1: boxY + h / 2,
       x2: boxX + w + 38,
       y2: boxY + h / 2,
-      color: theme.LP_ARROW_PROBE,
+      color: theme.VISIT,
       lineWidth: 3,
-      head: 8,
+      head: 11,
       alpha: fade
     });
 
@@ -207,7 +207,7 @@
       font: '700 22px "Segoe UI", Arial, sans-serif',
       align: 'left',
       baseline: 'middle',
-      color: theme.LP_TEXT_MAIN,
+      color: theme.TEXT_DARK,
       alpha: fade
     });
   }
@@ -222,26 +222,26 @@
       const cx = x + i * size;
       const cy = y;
 
-      let cellColor = theme.LP_CELL_BG;
+      let cellColor = theme.NODE_PTR_BG;
       let cellStroke = null;
       let cellStrokeW = 0;
 
       if (meta.holeIdx === i) {
-        cellColor = theme.LP_HOLE_BG;
-        cellStroke = theme.LP_HOLE_STROKE;
+        cellColor = theme.EMPTY_FILL;
+        cellStroke = theme.EMPTY_STROKE;
         cellStrokeW = 2;
       }
       if (meta.highlightIdx === i) {
         if (meta.hit) {
-          cellColor = theme.LP_HIT_CELL;
+          cellColor = theme.FOUND;
         } else if (meta.update) {
-          cellColor = theme.LP_UPDATE_BG;
-          cellStroke = theme.LP_UPDATE_STROKE;
+          cellColor = theme.UPDATE_BG;
+          cellStroke = theme.DANGLING;
           cellStrokeW = 2;
         } else if (meta.miss) {
-          cellColor = theme.LP_MISS_CELL_BG;
+          cellColor = theme.MISS_CELL_BG;
         } else if (meta.probeCheck) {
-          cellColor = theme.LP_PROBE_CHECK_BG;
+          cellColor = theme.CHECK;
         }
       }
 
@@ -268,8 +268,8 @@
             topLabel: {
               text: String(i),
               offsetY: 14,
-              font: '14px monospace',
-              color: theme.LP_TEXT_MAIN
+              font: '14px "Consolas", monospace',
+              color: theme.TEXT_DARK
             }
           }
         ]
@@ -283,7 +283,7 @@
         x: dotX,
         y: dotY,
         r: 5,
-        color: meta.highlightIdx === i && meta.miss ? '#FFFFFF' : theme.LP_DOT,
+        color: meta.highlightIdx === i && meta.miss ? theme.TEXT_ON_SOLID : theme.PTR_BLUE,
         alpha: 1
       });
 
@@ -302,41 +302,41 @@
           y1: dotY,
           x2: dotX,
           y2: boxY,
-          color: theme.LP_ARROW_REF,
+          color: theme.PTR_BLUE,
           lineWidth: 3,
-          head: 9,
+          head: 11,
           alpha: 1
         });
 
-        let dataColor = theme.LP_DATA_BG;
+        let dataColor = theme.NODE_VAL_BG;
         let dataStroke = null;
         let dataStrokeW = 1;
-        let textCol = theme.LP_TEXT_RED;
+        let textCol = theme.VAL_TEXT;
 
         if (meta.highlightIdx === i) {
           if (meta.hit) {
-            dataColor = theme.LP_HIT_CELL;
-            textCol = '#111111';
+            dataColor = theme.FOUND;
+            textCol = theme.TEXT_ON_BRIGHT;
           } else if (meta.update) {
-            dataColor = theme.LP_UPDATE_BG;
-            dataStroke = theme.LP_UPDATE_STROKE;
+            dataColor = theme.UPDATE_BG;
+            dataStroke = theme.DANGLING;
             dataStrokeW = 2.5;
-            textCol = '#111111';
+            textCol = theme.TEXT_ON_BRIGHT;
           } else if (meta.probeCheck) {
-            dataColor = theme.LP_PROBE_CHECK_BG;
-            textCol = theme.TEXT_DARK === '#E6EDF3' ? '#FFFFFF' : '#111111';
+            dataColor = theme.CHECK;
+            textCol = theme.TEXT_CONTRAST;
           }
         }
 
         const recId = `${idPrefix}:key:${i}`;
         const isHovered = hoveredRecordId === recId;
         if (isHovered) {
-          dataStroke = theme.LP_HOVER_RING;
+          dataStroke = theme.RING_FOCUS;
           dataStrokeW = 2.5;
         }
 
         const str = String(keyVal);
-        const fs = str.length <= 2 ? 19 : str.length === 3 ? 15 : str.length === 4 ? 12 : 10;
+        const fs = str.length <= 2 ? 22 : str.length === 3 ? 17 : str.length === 4 ? 14 : 10;
 
         const cells = [
           {
@@ -367,13 +367,13 @@
             w: bw,
             h: bh,
             radius: 4,
-            fill: theme.LP_DIST_BADGE_BG,
-            stroke: theme.LP_DIST_BADGE_BORDER,
+            fill: theme.DIST_BADGE_BG,
+            stroke: theme.DIST_BADGE_BORDER,
             lineWidth: 1,
             insetStroke: true,
             text: `h:${info.idx} +${dist}`,
-            textColor: theme.LP_DIST_BADGE_TEXT,
-            font: '700 9px monospace',
+            textColor: theme.DIST_BADGE_TEXT,
+            font: '700 9px "Consolas", monospace',
             maxWidth: bw - 4
           });
           hitBoxes.push({ shape: 'rect', x: boxW / 2 - bw / 2, y: boxH + 4, w: bw, h: bh });
@@ -399,7 +399,7 @@
           hitBoxes,
           tooltip: {
             text: `${info.desc} | Stored at [${i}] (dist: +${dist})`,
-            color: theme.LP_HOVER_RING,
+            color: theme.RING_FOCUS,
             anchorY: boxY - 4
           }
         });
@@ -412,7 +412,7 @@
           x: dotX,
           y: dotY,
           r: 12,
-          stroke: theme.LP_MISS_RING,
+          stroke: theme.DELETE,
           lineWidth: 3,
           alpha: 1
         });
@@ -430,9 +430,9 @@
           y1: arrowY - 30,
           x2: ax,
           y2: arrowY,
-          color: theme.LP_ARROW_PROBE,
+          color: theme.VISIT,
           lineWidth: 3,
-          head: 9,
+          head: 11,
           alpha: 1
         });
       }
@@ -453,7 +453,7 @@
             cpY: arrowY - 56,
             x2: x1 + 58,
             y2: arrowY - 10,
-            color: theme.LP_ARROW_PROBE,
+            color: theme.VISIT,
             lineWidth: 3,
             showHead: false,
             alpha: 1
@@ -467,10 +467,10 @@
             cpY: arrowY - 38,
             x2,
             y2: arrowY,
-            color: theme.LP_ARROW_PROBE,
+            color: theme.VISIT,
             lineWidth: 3,
             showHead: true,
-            head: 9,
+            head: 11,
             alpha: 1
           });
         } else {
@@ -485,10 +485,10 @@
             cpY,
             x2,
             y2: arrowY,
-            color: theme.LP_ARROW_PROBE,
+            color: theme.VISIT,
             lineWidth: 3,
             showHead: true,
-            head: 9,
+            head: 11,
             alpha: 1
           });
         }
@@ -512,10 +512,10 @@
             cpY,
             x2: tx,
             y2: sy + 2,
-            color: theme.LP_ARROW_SHIFT,
+            color: theme.DANGLING,
             lineWidth: 3,
             showHead: true,
-            head: 9,
+            head: 11,
             alpha: 1
           });
         } else {
@@ -528,7 +528,7 @@
             cpY: sy + 42,
             x2: fx - 54,
             y2: sy + 12,
-            color: theme.LP_ARROW_SHIFT,
+            color: theme.DANGLING,
             lineWidth: 3,
             showHead: false,
             alpha: 1
@@ -542,10 +542,10 @@
             cpY: sy + 36,
             x2: tx,
             y2: sy + 2,
-            color: theme.LP_ARROW_SHIFT,
+            color: theme.DANGLING,
             lineWidth: 3,
             showHead: true,
-            head: 9,
+            head: 11,
             alpha: 1
           });
         }
@@ -596,7 +596,7 @@
           font: 'bold 15px "Segoe UI", Arial, sans-serif',
           align: 'right',
           baseline: 'middle',
-          color: theme.LP_TEXT_MUTED,
+          color: theme.TEXT_MUTED,
           alpha: 1
         });
 
@@ -631,7 +631,7 @@
           y1: arrowY1,
           x2: 0,
           y2: arrowY2,
-          color: theme.LP_TEXT_MUTED,
+          color: theme.TEXT_MUTED,
           lineWidth: 3,
           head: 11,
           alpha: 1
@@ -645,7 +645,7 @@
           font: '600 12px "Segoe UI", Arial, sans-serif',
           align: 'left',
           baseline: 'middle',
-          color: theme.LP_TEXT_MUTED,
+          color: theme.TEXT_MUTED,
           alpha: 1
         });
 
@@ -658,7 +658,7 @@
           font: 'bold 15px "Segoe UI", Arial, sans-serif',
           align: 'right',
           baseline: 'middle',
-          color: theme.TEXT_DARK === '#E6EDF3' ? '#66BB6A' : '#2E7D32',
+          color: theme.POSITIVE_LABEL,
           alpha: 1
         });
 

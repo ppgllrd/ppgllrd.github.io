@@ -1,8 +1,8 @@
 (function (root) {
   const domain = root.AlgoStruct.domains.taskscheduler;
-  const { V, SchedulerRenderer, THEMES } = domain;
+  const { V, SchedulerRenderer } = domain;
   const core = root.AlgoStruct.core;
-  const renderer = new SchedulerRenderer(null, null, THEMES.light);
+  const renderer = new SchedulerRenderer(null, null, core.CORE_THEMES.light);
 
   function camera(bounds, width, height) {
     const scale = Math.min(1.15, Math.max(0.2, Math.min(
@@ -16,10 +16,7 @@
     };
   }
 
-  domain.themes = {
-    light: { ...core.CORE_THEMES.light, ...THEMES.light },
-    dark: { ...core.CORE_THEMES.dark, ...THEMES.dark }
-  };
+  domain.themes = core.CORE_THEMES;
   domain.layout = {
     fitGlobalOnStart: true,
     baseMorphSpeed: 2.5,

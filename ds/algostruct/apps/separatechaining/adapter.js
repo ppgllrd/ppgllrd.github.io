@@ -2,10 +2,7 @@
   const domain = root.AlgoStruct.domains.separatechaining;
   const core = root.AlgoStruct.core;
   const renderer = new domain.Renderer(null, false, 1, false, null);
-  domain.themes = {
-    light: { ...core.CORE_THEMES.light, chainingDark: false },
-    dark: { ...core.CORE_THEMES.dark, chainingDark: true }
-  };
+  domain.themes = core.CORE_THEMES;
   function camera(bounds, width, height) {
     const scale = Math.max(0.15, Math.min(1.8,
       width / (bounds.maxX - bounds.minX + 60),
@@ -53,7 +50,7 @@
         records, hideGrid: true,
         drawWorld(ctx, camera, hoveredId) {
           const hovered = records.find(r => r.id === hoveredId);
-          const draw = new domain.Renderer(ctx, theme.chainingDark, progress, Boolean(snapB), hovered?.payload || null);
+          const draw = new domain.Renderer(ctx, Boolean(theme?.IS_DARK), progress, Boolean(snapB), hovered?.payload || null);
           draw.drawScene(data, meta);
           if (hovered) {
             const text = `'${hovered.payload.key}' · ${hovered.payload.desc}`;

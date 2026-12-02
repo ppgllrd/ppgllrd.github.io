@@ -36,16 +36,59 @@
       const y = mapB.get(id);
 
       if (x && y) {
-        result.push({
+        const interpolated = {
           ...y,
-          x1: lerp(x.x1, y.x1, t),
-          y1: lerp(x.y1, y.y1, t),
-          x2: lerp(x.x2, y.x2, t),
-          y2: lerp(x.y2, y.y2, t),
           alpha: 1
-        });
+        };
+
+        // Conectores definidos mediante x1, y1, x2, y2.
+        if (
+          Number.isFinite(x.x1) &&
+          Number.isFinite(y.x1)
+        ) {
+          interpolated.x1 = lerp(x.x1, y.x1, t);
+        }
+
+        if (
+          Number.isFinite(x.y1) &&
+          Number.isFinite(y.y1)
+        ) {
+          interpolated.y1 = lerp(x.y1, y.y1, t);
+        }
+
+        if (
+          Number.isFinite(x.x2) &&
+          Number.isFinite(y.x2)
+        ) {
+          interpolated.x2 = lerp(x.x2, y.x2, t);
+        }
+
+        if (
+          Number.isFinite(x.y2) &&
+          Number.isFinite(y.y2)
+        ) {
+          interpolated.y2 = lerp(x.y2, y.y2, t);
+        }
+
+        if (
+          Array.isArray(x.points) &&
+          Array.isArray(y.points) &&
+          x.points.length === y.points.length
+        ) {
+          interpolated.points = y.points.map((pointY, index) => {
+            const pointX = x.points[index];
+
+            return {
+              ...pointY,
+              x: lerp(pointX.x, pointY.x, t),
+              y: lerp(pointX.y, pointY.y, t)
+            };
+          });
+        }
+
+        result.push(interpolated);
       } else if (y) {
-        if (y.route === 'straight' || y.route === 'playing' || y.route === 'line' || y.route === 'nullTick') {
+        if (y.route === 'straight' || y.route === 'line' || y.route === 'nullTick') {
           result.push({
             ...y,
             x2: lerp(y.x1, y.x2, t),
@@ -56,7 +99,7 @@
           result.push({ ...y, alpha: Math.min(1, t * 1.4) });
         }
       } else if (x && t < 0.96) {
-        if (x.route === 'straight' || x.route === 'playing' || x.route === 'line' || x.route === 'nullTick') {
+        if (x.route === 'straight' || x.route === 'line' || x.route === 'nullTick') {
           result.push({
             ...x,
             x2: lerp(x.x2, x.x1, t),

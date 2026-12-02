@@ -17,21 +17,21 @@
         structView
           ? { id: 'sample-struct', label: 'Val / Elem / H / L / R', swatchKind: 'avlStruct' }
           : { id: 'sample-circle', label: 'BF / Value / Height', swatchKind: 'avlCircle' },
-        { id: 'balanced', label: 'Balanced Node', swatchKind: 'dot', color: '#B0F9B0', borderColor: '#66BB6A' },
-        { id: 'visiting', label: 'Visiting', swatchKind: 'dot', color: '#1E88E5' },
-        { id: 'check', label: 'Checking Balance', swatchKind: 'dot', color: '#CE93D8', borderColor: '#8E24AA' },
-        { id: 'new', label: 'New / Replaced', swatchKind: 'dot', color: '#43A047' },
-        { id: 'found', label: 'Found', swatchKind: 'dot', color: '#00C853' },
-        { id: 'delete', label: 'Deleting', swatchKind: 'dot', color: '#E53935' },
-        { id: 'pivot', label: 'Pivot', swatchKind: 'dot', color: '#F4511E' },
-        { id: 'child', label: 'Child', swatchKind: 'dot', color: '#FFB300' },
-        { id: 'active-path', label: 'Active Path', swatchKind: 'line', color: '#FF8F00' },
-        { id: 'unbalanced', label: 'Unbalanced Path', swatchKind: 'line', color: '#AA00FF', thick: true },
-        { id: 'rot', label: 'Rotation', swatchKind: 'symbol', symbol: '↻', color: '#D50000' },
-        { id: 'rep', label: 'Value Replacement', swatchKind: 'symbol', symbol: '→', color: '#D50000' },
+        { id: 'balanced', label: 'Balanced Node', swatchKind: 'dot', colorKey: 'NODE_VAL_BG' },
+        { id: 'visiting', label: 'Visiting', swatchKind: 'dot', colorKey: 'VISIT' },
+        { id: 'check', label: 'Checking Balance', swatchKind: 'dot', colorKey: 'CHECK' },
+        { id: 'new', label: 'New / Replaced', swatchKind: 'dot', colorKey: 'NEW' },
+        { id: 'found', label: 'Found', swatchKind: 'dot', colorKey: 'FOUND' },
+        { id: 'delete', label: 'Deleting', swatchKind: 'dot', colorKey: 'DELETE' },
+        { id: 'pivot', label: 'Pivot', swatchKind: 'dot', colorKey: 'PIVOT' },
+        { id: 'child', label: 'Child', swatchKind: 'dot', colorKey: 'CHILD' },
+        { id: 'active-path', label: 'Active Path', swatchKind: 'line', colorKey: 'PATH_EDGE' },
+        { id: 'unbalanced', label: 'Unbalanced Path', swatchKind: 'line', colorKey: 'UNBALANCED_EDGE', thick: true },
+        { id: 'rot', label: 'Rotation', swatchKind: 'symbol', symbol: '↻', colorKey: 'RED' },
+        { id: 'rep', label: 'Value Replacement', swatchKind: 'symbol', symbol: '→', colorKey: 'RED' },
         structView
           ? { id: 'null-ptr', label: 'Null Pointer', swatchKind: 'ptrNull' }
-          : { id: 'null-link', label: 'Null Link', swatchKind: 'line', color: '#1976D2' }
+          : { id: 'null-link', label: 'Null Link', swatchKind: 'line', colorKey: 'PTR_BLUE' }
       ];
     },
     helpSections: [

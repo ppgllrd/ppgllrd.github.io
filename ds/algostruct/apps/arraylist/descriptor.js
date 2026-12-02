@@ -13,13 +13,13 @@
     helpTitle: 'ArrayList (Dynamic Array of Object References)',
     getLegendItems() {
       return [
-        { id: 'al-list', label: 'list / iterator reference', swatchKind: 'colorBox', color: '#C78CFF', borderColor: '#8D35C9' },
-        { id: 'al-ref', label: 'reference cell (elements)', swatchKind: 'colorBox', color: '#91F4F4', borderColor: '#1565C0' },
-        { id: 'al-val', label: 'object value / size / index', swatchKind: 'colorBox', color: '#B6F8B6', borderColor: '#66BB6A' },
-        { id: 'al-idle', label: 'idle reference arrow', swatchKind: 'dot', color: '#1565C0' },
-        { id: 'al-read', label: 'source / read access', swatchKind: 'dot', color: '#00B843' },
-        { id: 'al-write', label: 'modified reference / target', swatchKind: 'dot', color: '#E60000' },
-        { id: 'al-gc', label: 'unreachable object (GC)', swatchKind: 'symbol', symbol: '×', color: '#E60000' }
+        { id: 'al-list', label: 'list / iterator reference', swatchKind: 'colorBox', colorKey: 'HANDLE_BG' },
+        { id: 'al-ref', label: 'reference cell (elements)', swatchKind: 'colorBox', colorKey: 'NODE_PTR_BG' },
+        { id: 'al-val', label: 'object value / size / index', swatchKind: 'colorBox', colorKey: 'NODE_VAL_BG' },
+        { id: 'al-idle', label: 'idle reference arrow', swatchKind: 'dot', colorKey: 'PTR_BLUE' },
+        { id: 'al-read', label: 'source / read access', swatchKind: 'dot', colorKey: 'GREEN' },
+        { id: 'al-write', label: 'modified reference / target', swatchKind: 'dot', colorKey: 'RED' },
+        { id: 'al-gc', label: 'unreachable object (GC)', swatchKind: 'symbol', symbol: '×', colorKey: 'RED' }
       ];
     },
     helpSections: [

@@ -28,6 +28,10 @@
     return {
       highlights: new Map(),
       pathIds: [],
+      floating: null,
+      activeNull: null,
+      arrows: [],
+      transfer: null,
       processedIds: [],
       sequence: [],
       ...overrides
@@ -38,8 +42,28 @@
     return {
       highlights: new Map(meta.highlights || []),
       pathIds: [...(meta.pathIds || [])],
+      floating: meta.floating ? { ...meta.floating } : null,
+      activeNull: meta.activeNull ? { ...meta.activeNull } : null,
+      arrows: [...(meta.arrows || [])],
+      transfer: meta.transfer ? { ...meta.transfer } : null,
       processedIds: [...(meta.processedIds || [])],
       sequence: [...(meta.sequence || [])]
+    };
+  }
+
+  function makeMeta(opts = {}) {
+    const highlights =
+      opts.highlights instanceof Map
+        ? new Map(opts.highlights)
+        : new Map(opts.highlights || []);
+    return {
+      ...emptyBSTMeta(),
+      ...opts,
+      highlights,
+      pathIds: [...(opts.pathIds || [])],
+      arrows: [...(opts.arrows || [])],
+      processedIds: [...(opts.processedIds || [])],
+      sequence: [...(opts.sequence || [])]
     };
   }
 
@@ -54,147 +78,159 @@
       recorder.emit(this.root, {
         text,
         pause: opts.pause ?? true,
-        meta: {
-          highlights: new Map(highlights),
-          pathIds: [...pathIds],
-          processedIds: [...processedIds],
-          sequence: [...sequence]
-        }
+        meta: makeMeta({
+          highlights,
+          pathIds,
+          processedIds,
+          sequence
+        })
       });
     }
 
-    insert(value, recorder) {
-      const prefix = arguments[2] || '';
-      const pathIds = [];
-      let duplicateFound = false;
+    insert(value, recorder, prefix = '') {
+      let insertedId = null;
 
-      const _insert = (node, rootPath = []) => {
-        if (!node) {
-          const newNode = new BSTNode(value);
-          return { newNode, inserted: newNode };
-        }
+      const _insert = (node, wrap, path) => {
+        if (node) {
+          const nextPath = [...path, node.id];
+          recorder.emit(wrap(node), {
+            meta: makeMeta({
+              pathIds: nextPath,
+              floating: { val: value, targetId: node.id, targetVal: node.value }
+            }),
+            text: `${prefix}Comparing ${value} with ${node.value}...`
+          });
 
-        pathIds.push(node.id);
-        this.emitStep(
-          recorder,
-          new Map([[node.id, 'VISIT']]),
-          pathIds,
-          `${prefix}Comparing ${value} with ${node.value}`
-        );
-
-        if (value === node.value) {
-          duplicateFound = true;
-          this.emitStep(
-            recorder,
-            new Map([[node.id, 'PIVOT']]),
-            pathIds,
-            `${prefix}Value ${value} already exists (duplicates ignored)`
-          );
-          return { newNode: node, inserted: null };
-        }
-
-        if (value < node.value) {
-          if (!node.left) {
-            const newNode = new BSTNode(value);
-            const updated = node.withChildren(newNode, node.right);
-            return { newNode: updated, inserted: newNode, parentRef: node };
+          if (value < node.value) {
+            if (!node.left) {
+              recorder.emit(wrap(node), {
+                meta: makeMeta({
+                  pathIds: nextPath,
+                  floating: { val: value, targetId: node.id, side: 'L', isNullTarget: true },
+                  activeNull: { nodeId: node.id, side: 'L', colorKey: 'VISIT' }
+                }),
+                text: `${prefix}Reached null link (Left of ${node.value})`
+              });
+            }
+            const nextLeft = _insert(
+              node.left,
+              sub => (sub === node.left ? wrap(node) : wrap(new BSTNode(node.value, sub, node.right, node.id))),
+              nextPath
+            );
+            if (nextLeft === node.left) return node;
+            return new BSTNode(node.value, nextLeft, node.right, node.id);
           }
-          const res = _insert(node.left, rootPath);
-          if (duplicateFound) return { newNode: node, inserted: null };
-          return { newNode: node.withChildren(res.newNode, node.right), inserted: res.inserted };
+
+          if (value > node.value) {
+            if (!node.right) {
+              recorder.emit(wrap(node), {
+                meta: makeMeta({
+                  pathIds: nextPath,
+                  floating: { val: value, targetId: node.id, side: 'R', isNullTarget: true },
+                  activeNull: { nodeId: node.id, side: 'R', colorKey: 'VISIT' }
+                }),
+                text: `${prefix}Reached null link (Right of ${node.value})`
+              });
+            }
+            const nextRight = _insert(
+              node.right,
+              sub => (sub === node.right ? wrap(node) : wrap(new BSTNode(node.value, node.left, sub, node.id))),
+              nextPath
+            );
+            if (nextRight === node.right) return node;
+            return new BSTNode(node.value, node.left, nextRight, node.id);
+          }
+
+          recorder.emit(wrap(node), {
+            meta: makeMeta({
+              pathIds: nextPath,
+              highlights: [[node.id, 'FOUND']]
+            }),
+            pause: true,
+            text: `${prefix}Value ${value} already exists (duplicates ignored).`
+          });
+          return node;
         }
 
-        if (!node.right) {
-          const newNode = new BSTNode(value);
-          const updated = node.withChildren(node.left, newNode);
-          return { newNode: updated, inserted: newNode, parentRef: node };
-        }
-        const res = _insert(node.right, rootPath);
-        if (duplicateFound) return { newNode: node, inserted: null };
-        return { newNode: node.withChildren(node.left, res.newNode), inserted: res.inserted };
+        const nn = new BSTNode(value);
+        insertedId = nn.id;
+        return nn;
       };
 
-      if (!this.root) {
-        const created = new BSTNode(value);
-        this.root = created;
-        this.emitStep(
-          recorder,
-          new Map([[created.id, 'NEW']]),
-          [created.id],
-          `${prefix}Tree is empty; inserted ${value} as root`
-        );
-        this.emitStep(recorder, new Map(), [], `${prefix}Inserted ${value}. Ready.`, { pause: false });
-        return true;
-      }
+      const newRoot = _insert(this.root, sub => sub, []);
 
-      const replaceChild = (treeNode, targetId, replacement) => {
-        if (!treeNode) return null;
-        if (treeNode.id === targetId) return replacement;
-        const l = replaceChild(treeNode.left, targetId, replacement);
-        const r = replaceChild(treeNode.right, targetId, replacement);
-        return l !== treeNode.left || r !== treeNode.right ? treeNode.withChildren(l, r) : treeNode;
-      };
-
-      const { newNode, inserted } = _insert(this.root);
-      if (duplicateFound) {
-        this.emitStep(recorder, new Map(), [], 'Duplicate ignored. Ready.', { pause: false });
+      if (insertedId === null) {
+        recorder.emit(this.root, { meta: makeMeta(), text: `${prefix}Value ${value} already exists.` });
         return false;
       }
 
-      this.root = newNode;
-      if (inserted) {
-        this.emitStep(
-          recorder,
-          new Map([[inserted.id, 'NEW']]),
-          pathIds,
-          `${prefix}Inserted ${value} at leaf position`
-        );
-      } else {
-        void replaceChild;
-      }
-      this.emitStep(recorder, new Map(), [], `${prefix}Inserted ${value}. Ready.`, { pause: false });
+      this.root = newRoot;
+      recorder.emit(this.root, {
+        meta: makeMeta({ highlights: [[insertedId, 'NEW']] }),
+        text: `${prefix}Inserted ${value}`
+      });
+      recorder.emit(this.root, { meta: makeMeta(), text: `${prefix}Inserted ${value}. Ready.` });
       return true;
     }
 
     search(value, recorder) {
-      let cur = this.root;
-      const pathIds = [];
-      if (!cur) {
-        this.emitStep(recorder, new Map(), [], `Tree is empty; ${value} not found`);
-        this.emitStep(recorder, new Map(), [], 'Ready.', { pause: false });
+      let current = this.root;
+      let found = false;
+      const path = [];
+
+      if (!current) {
+        recorder.emit(null, { meta: makeMeta(), pause: true, text: 'Tree is empty.' });
         return false;
       }
 
-      while (cur) {
-        pathIds.push(cur.id);
-        this.emitStep(recorder, new Map([[cur.id, 'VISIT']]), pathIds, `Checking ${cur.value}`);
-        if (value === cur.value) {
-          this.emitStep(recorder, new Map([[cur.id, 'FOUND']]), pathIds, `Found ${value}!`);
-          this.emitStep(recorder, new Map(), [], `Found ${value}. Ready.`, { pause: false });
-          return true;
-        }
-        if (value < cur.value) {
-          this.emitStep(
-            recorder,
-            new Map([[cur.id, 'VISIT']]),
-            pathIds,
-            `${value} < ${cur.value} -> going left`
-          );
-          cur = cur.left;
+      while (current) {
+        path.push(current.id);
+        const isMatch = current.value === value;
+        recorder.emit(this.root, {
+          meta: makeMeta({
+            pathIds: path,
+            highlights: [[current.id, isMatch ? 'FOUND' : 'VISIT']],
+            floating: { val: value, targetId: current.id, targetVal: current.value, pillOnly: true }
+          }),
+          text: isMatch ? `Found ${value}!` : `Comparing ${value} with ${current.value}...`,
+          pause: isMatch
+        });
+
+        if (isMatch) {
+          found = true;
+          break;
+        } else if (value < current.value) {
+          if (!current.left) {
+            recorder.emit(this.root, {
+              meta: makeMeta({
+                pathIds: path,
+                activeNull: { nodeId: current.id, side: 'L', colorKey: 'DELETE' }
+              }),
+              pause: true,
+              text: `${value} not found (Left of ${current.value} is null)`
+            });
+          }
+          current = current.left;
         } else {
-          this.emitStep(
-            recorder,
-            new Map([[cur.id, 'VISIT']]),
-            pathIds,
-            `${value} > ${cur.value} -> going right`
-          );
-          cur = cur.right;
+          if (!current.right) {
+            recorder.emit(this.root, {
+              meta: makeMeta({
+                pathIds: path,
+                activeNull: { nodeId: current.id, side: 'R', colorKey: 'DELETE' }
+              }),
+              pause: true,
+              text: `${value} not found (Right of ${current.value} is null)`
+            });
+          }
+          current = current.right;
         }
       }
 
-      this.emitStep(recorder, new Map(), pathIds, `Reached null: ${value} not found`);
-      this.emitStep(recorder, new Map(), [], `${value} not found. Ready.`, { pause: false });
-      return false;
+      recorder.emit(this.root, {
+        meta: makeMeta(),
+        text: found ? `Found ${value}. Ready.` : `Value ${value} not found.`
+      });
+      return found;
     }
 
     findMin(recorder) {
@@ -308,103 +344,176 @@
     }
 
     delete(value, recorder, prefix = '') {
-      const pathIds = [];
       let found = false;
 
-      const _delete = node => {
-        if (!node) return null;
+      const _delete = (node, val, showSearch, wrap, path, fixedHighlights = []) => {
+        if (!node) return node;
 
-        pathIds.push(node.id);
-        this.emitStep(
-          recorder,
-          new Map([[node.id, 'VISIT']]),
-          pathIds,
-          `${prefix}Searching for ${value} at ${node.value}`
-        );
-
-        if (value < node.value) {
-          const nextL = _delete(node.left);
-          return nextL !== node.left ? node.withChildren(nextL, node.right) : node;
-        }
-        if (value > node.value) {
-          const nextR = _delete(node.right);
-          return nextR !== node.right ? node.withChildren(node.left, nextR) : node;
+        const nextPath = [...path, node.id];
+        if (showSearch) {
+          recorder.emit(wrap(node), {
+            meta: makeMeta({
+              pathIds: nextPath,
+              highlights: [...fixedHighlights, [node.id, 'VISIT']],
+              floating: { val, targetId: node.id, targetVal: node.value, pillOnly: true }
+            }),
+            text: `${prefix}Comparing ${val} with ${node.value}...`
+          });
         }
 
-        found = true;
+        let cur = node;
 
-        // Case 1 & 2: Leaf or 1 child
-        if (!node.left || !node.right) {
-          const replacement = node.left || node.right;
-          this.emitStep(
-            recorder,
-            new Map([[node.id, 'DELETE']]),
-            pathIds,
-            !replacement
-              ? `${prefix}Removing leaf node ${node.value}`
-              : `${prefix}Bypassing single-child node ${node.value}`
+        if (val < node.value) {
+          if (showSearch && !node.left) {
+            recorder.emit(wrap(node), {
+              meta: makeMeta({
+                pathIds: nextPath,
+                highlights: fixedHighlights,
+                activeNull: { nodeId: node.id, side: 'L', colorKey: 'DELETE' }
+              }),
+              pause: true,
+              text: `${prefix}${val} not found (Left of ${node.value} is null)`
+            });
+          }
+          const nextLeft = _delete(
+            node.left,
+            val,
+            showSearch,
+            sub => (sub === node.left ? wrap(node) : wrap(new BSTNode(node.value, sub, node.right, node.id))),
+            nextPath,
+            fixedHighlights
           );
-          return replacement;
-        }
-
-        // Case 3: 2 children -> Inorder successor (min of right subtree)
-        this.emitStep(
-          recorder,
-          new Map([[node.id, 'PIVOT']]),
-          pathIds,
-          `${prefix}Node ${node.value} has two children; finding in-order successor`
-        );
-
-        const succPath = [...pathIds];
-        let succ = node.right;
-        while (succ.left) {
-          succPath.push(succ.id);
-          this.emitStep(
-            recorder,
-            new Map([
-              [node.id, 'PIVOT'],
-              [succ.id, 'VISIT']
-            ]),
-            succPath,
-            `${prefix}Checking ${succ.value} (moving left for successor)`
+          if (!found) return node;
+          cur = new BSTNode(node.value, nextLeft, node.right, node.id);
+        } else if (val > node.value) {
+          if (showSearch && !node.right) {
+            recorder.emit(wrap(node), {
+              meta: makeMeta({
+                pathIds: nextPath,
+                highlights: fixedHighlights,
+                activeNull: { nodeId: node.id, side: 'R', colorKey: 'DELETE' }
+              }),
+              pause: true,
+              text: `${prefix}${val} not found (Right of ${node.value} is null)`
+            });
+          }
+          const nextRight = _delete(
+            node.right,
+            val,
+            showSearch,
+            sub => (sub === node.right ? wrap(node) : wrap(new BSTNode(node.value, node.left, sub, node.id))),
+            nextPath,
+            fixedHighlights
           );
-          succ = succ.left;
-        }
-        succPath.push(succ.id);
-        this.emitStep(
-          recorder,
-          new Map([
-            [node.id, 'PIVOT'],
-            [succ.id, 'FOUND']
-          ]),
-          succPath,
-          `${prefix}Found in-order successor: ${succ.value}`
-        );
+          if (!found) return node;
+          cur = new BSTNode(node.value, node.left, nextRight, node.id);
+        } else {
+          found = true;
 
-        const removeMin = n => {
-          if (!n.left) return n.right;
-          return n.withChildren(removeMin(n.left), n.right);
-        };
-        const newRight = removeMin(node.right);
-        const updated = new BSTNode(succ.value, node.left, newRight, node.id);
-        return updated;
+          if (!node.left || !node.right) {
+            recorder.emit(wrap(node), {
+              meta: makeMeta({
+                pathIds: showSearch ? nextPath : [],
+                highlights: [...fixedHighlights, [node.id, 'DELETE']]
+              }),
+              pause: true,
+              text: `${prefix}Deleting ${node.value}`
+            });
+            cur = node.left ? node.left : node.right;
+          } else {
+            const baseRoot = wrap(node);
+            let temp = node.right;
+            const succPath = [...nextPath, temp.id];
+
+            recorder.emit(baseRoot, {
+              meta: makeMeta({
+                pathIds: nextPath,
+                highlights: [[node.id, 'DELETE']]
+              }),
+              text: `${prefix}Finding inorder successor of ${node.value}...`
+            });
+
+            while (temp.left) {
+              recorder.emit(baseRoot, {
+                meta: makeMeta({
+                  pathIds: succPath,
+                  highlights: [
+                    [node.id, 'DELETE'],
+                    [temp.id, 'VISIT']
+                  ]
+                }),
+                text: `${prefix}Visiting: ${temp.value}`
+              });
+              temp = temp.left;
+              succPath.push(temp.id);
+            }
+
+            recorder.emit(baseRoot, {
+              meta: makeMeta({
+                pathIds: succPath,
+                highlights: [
+                  [node.id, 'DELETE'],
+                  [temp.id, 'PIVOT']
+                ],
+                activeNull: { nodeId: temp.id, side: 'L', colorKey: 'VISIT' }
+              }),
+              text: `${prefix}Successor ${temp.value} found (Left is null)`
+            });
+
+            recorder.emit(baseRoot, {
+              meta: makeMeta({
+                pathIds: succPath,
+                highlights: [
+                  [node.id, 'DELETE'],
+                  [temp.id, 'PIVOT']
+                ],
+                arrows: [{ from: temp.id, to: node.id }]
+              }),
+              pause: true,
+              text: `${prefix}Successor ${temp.value} replaces ${node.value}`
+            });
+
+            const replacedNode = new BSTNode(temp.value, node.left, node.right, node.id);
+            recorder.emit(wrap(replacedNode), {
+              meta: makeMeta({
+                pathIds: succPath,
+                highlights: [
+                  [node.id, 'NEW'],
+                  [temp.id, 'PIVOT']
+                ],
+                transfer: { from: temp.id, to: node.id, val: temp.value }
+              }),
+              text: `${prefix}Value replaced with ${temp.value}`
+            });
+
+            const nextRight = _delete(
+              replacedNode.right,
+              temp.value,
+              false,
+              sub =>
+                sub === replacedNode.right
+                  ? wrap(replacedNode)
+                  : wrap(new BSTNode(replacedNode.value, replacedNode.left, sub, replacedNode.id)),
+              nextPath,
+              [[node.id, 'NEW']]
+            );
+            cur = new BSTNode(replacedNode.value, replacedNode.left, nextRight, replacedNode.id);
+          }
+        }
+
+        return cur;
       };
 
-      const nextRoot = _delete(this.root);
+      const newRoot = _delete(this.root, value, true, sub => sub, []);
+
       if (!found) {
-        this.emitStep(recorder, new Map(), pathIds, `${prefix}Value ${value} not found`);
-        this.emitStep(recorder, new Map(), [], `${prefix}Ready.`, { pause: false });
+        recorder.emit(this.root, { meta: makeMeta(), text: `${prefix}Value ${value} not found.` });
         return false;
       }
 
-      this.root = nextRoot;
-      this.emitStep(
-        recorder,
-        new Map(),
-        [],
-        `${prefix}Deleted ${value}. Ready.`,
-        { pause: false }
-      );
+      this.root = newRoot;
+      recorder.emit(this.root, { meta: makeMeta(), text: `${prefix}Deleted ${value}` });
+      recorder.emit(this.root, { meta: makeMeta(), text: `${prefix}Deleted ${value}. Ready.` });
       return true;
     }
   }

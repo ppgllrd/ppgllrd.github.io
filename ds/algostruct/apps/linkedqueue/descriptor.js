@@ -10,11 +10,11 @@
     helpTitle: 'LinkedQueue',
     getLegendItems() {
       return [
-        { id: 'queue', label: 'queue reference', swatchKind: 'colorBox', color: '#C78CFF', borderColor: '#8D35C9' },
-        { id: 'node', label: 'node reference', swatchKind: 'colorBox', color: '#91F4F4', borderColor: '#1565C0' },
-        { id: 'value', label: 'element / size', swatchKind: 'colorBox', color: '#B6F8B6', borderColor: '#66BB6A' },
-        { id: 'read', label: 'reference read', swatchKind: 'dot', color: '#00B843' },
-        { id: 'write', label: 'reference write / garbage collection', swatchKind: 'dot', color: '#E60000' }
+        { id: 'queue', label: 'queue reference', swatchKind: 'colorBox', colorKey: 'HANDLE_BG' },
+        { id: 'node', label: 'node reference', swatchKind: 'colorBox', colorKey: 'NODE_PTR_BG' },
+        { id: 'value', label: 'element / size', swatchKind: 'colorBox', colorKey: 'NODE_VAL_BG' },
+        { id: 'read', label: 'reference read', swatchKind: 'dot', colorKey: 'GREEN' },
+        { id: 'write', label: 'reference write / garbage collection', swatchKind: 'dot', colorKey: 'RED' }
       ];
     },
     helpSections: [

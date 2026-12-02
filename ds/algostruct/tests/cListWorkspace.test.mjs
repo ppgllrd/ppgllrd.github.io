@@ -3,10 +3,10 @@ import test from 'node:test';
 import { loadAlgoStruct } from './helpers/loadRuntime.mjs';
 
 const AlgoStruct = loadAlgoStruct([
-  'shared/js/core/cListPort.js', 'shared/js/ui/chrome.js', 'shared/js/ui/cListWorkspace.js',
-  'apps/clinkedlist/model.js', 'apps/clinkedlist/view.js', 'apps/clinkedlist/adapter.js',
+  'shared/js/ui/chrome.js', 'shared/js/ui/cListWorkspace.js',
+  'apps/clinkedlist/model.js', 'apps/clinkedlist/layout.js', 'apps/clinkedlist/adapter.js',
   'apps/clinkedlist/descriptor.js', 'apps/clinkedlist/app.js',
-  'apps/carraylist/model.js', 'apps/carraylist/view.js', 'apps/carraylist/adapter.js',
+  'apps/carraylist/model.js', 'apps/carraylist/layout.js', 'apps/carraylist/adapter.js',
   'apps/carraylist/descriptor.js', 'apps/carraylist/app.js'
 ]);
 

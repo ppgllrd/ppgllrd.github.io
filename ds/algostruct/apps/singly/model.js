@@ -86,10 +86,10 @@
         detourThreshold: 0.001
       }),
       fonts: Object.freeze({
-        structLabel: '25px "IBM Plex Mono", monospace',
-        index: '24px "IBM Plex Mono", monospace',
-        pointerLabel: '22px "IBM Plex Mono", monospace',
-        auxPointerLabel: '21px "IBM Plex Mono", monospace'
+        structLabel: '25px "Consolas", monospace',
+        index: '24px "Consolas", monospace',
+        pointerLabel: '22px "Consolas", monospace',
+        auxPointerLabel: '21px "Consolas", monospace'
       }),
       overlay: Object.freeze({
         nodeFlashExpansion: 16,

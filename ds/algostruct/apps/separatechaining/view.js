@@ -6,7 +6,7 @@
     constructor(ctx, dark, progress, animated, hovered) {
       this.ctx = ctx; COLORS = dark ? DARK_THEME : LIGHT_THEME; this.morphProgress = progress;
       this.state = animated ? "MORPH" : "IDLE"; this.hoveredItem = hovered;
-      this.layout = { arrayCellSize: 44, nodeWidth: 38, nodeBoxH: 30, nodePtrH: 20, nodeVerticalStep: 62, leftPanelW: 100, rehashGap: 180, baseY: -90 };
+      this.layout = { arrayCellSize: 44, nodeWidth: 38, nodeBoxH: 30, nodePtrH: 20, nodeVerticalStep: 66, leftPanelW: 100, rehashGap: 180, baseY: -90 };
     }
                 getSnapshotBounds(snap) {
                     const meta = snap.meta || {};
@@ -98,7 +98,7 @@
                     ctx.textAlign = 'center';
                     ctx.fillText('Rehashing', (arrowX1 + arrowX2) / 2, baseY + L.arrayCellSize / 2 - 12);
 
-                    ctx.fillStyle = '#2E7D32';
+                    ctx.fillStyle = COLORS.POSITIVE_LABEL;
                     ctx.font = '700 16px "Segoe UI", Arial, sans-serif';
                     ctx.fillText('New Table', newTableX + (data.capacity * L.arrayCellSize) / 2, baseY - 32);
 
@@ -135,11 +135,11 @@
                             const headY = listStartY + easeSlide * L.nodeVerticalStep;
                             ctx.save();
                             ctx.globalAlpha = Math.min(1, (t - 0.65) / 0.35);
-                            this.drawArrow(currX, currY + L.nodeBoxH + L.nodePtrH / 2, destX, headY, COLORS.ARROW_REF, 8);
+                            this.drawArrow(currX, currY + L.nodeBoxH + L.nodePtrH / 2, destX, headY, COLORS.PTR_BLUE, 11);
                             ctx.restore();
                         }
 
-                        this.drawSingleNode(currX, currY, fNode.key, COLORS.FLY_BG, COLORS.FLY_BG, '#222', 2, COLORS.DOT, '#111');
+                        this.drawSingleNode(currX, currY, fNode.key, COLORS.FLY_BG, COLORS.FLY_BG, COLORS.TEXT_ON_BRIGHT, 2, COLORS.PTR_BLUE, COLORS.TEXT_ON_BRIGHT);
 
                         if (t > 0.1 && t < 0.98) {
                             ctx.save();
@@ -185,40 +185,41 @@
 
                 drawStruct(x, y, w, data, arrowDestX) {
                     const ctx = this.ctx;
-                    const h = 36;
+                    const h = 40;
 
                     ctx.textAlign = 'right';
                     ctx.textBaseline = 'middle';
-                    ctx.font = '16px monospace';
-                    ctx.fillStyle = COLORS.TEXT_MAIN;
+                    ctx.font = '16px "Consolas", monospace';
+                    ctx.fillStyle = COLORS.TEXT_DARK;
                     ctx.fillText('table', x - 8, y + h / 2);
-                    this.paintRect(x, y, w, h, COLORS.STRUCT_KEYS_BG, { stroke: COLORS.CELL_STROKE, lineWidth: 2 });
+                    this.paintRect(x, y, w, h, COLORS.NODE_PTR_BG, { stroke: COLORS.CELL_STROKE, lineWidth: 2 });
 
                     const dotX = x + w / 2, dotY = y + h / 2;
                     ctx.beginPath();
                     ctx.arc(dotX, dotY, 5, 0, Math.PI * 2);
-                    ctx.fillStyle = COLORS.DOT;
+                    ctx.fillStyle = COLORS.PTR_BLUE;
                     ctx.fill();
-                    this.drawArrow(dotX, dotY, arrowDestX, dotY, COLORS.ARROW_REF, 10);
+                    this.drawArrow(dotX, dotY, arrowDestX, dotY, COLORS.PTR_BLUE, 11);
 
                     ctx.textAlign = 'right';
-                    ctx.font = '16px monospace';
-                    ctx.fillStyle = COLORS.TEXT_MAIN;
+                    ctx.font = '16px "Consolas", monospace';
+                    ctx.fillStyle = COLORS.TEXT_DARK;
                     ctx.fillText('size', x - 8, y + h + h / 2);
-                    this.paintRect(x, y + h, w, h, COLORS.STRUCT_STATS_BG, { stroke: COLORS.CELL_STROKE, lineWidth: 2 });
+                    this.paintRect(x, y + h, w, h, COLORS.NODE_VAL_BG, { stroke: COLORS.CELL_STROKE, lineWidth: 2 });
                     ctx.textAlign = 'center';
-                    ctx.fillStyle = COLORS.TEXT_RED;
+                    ctx.fillStyle = COLORS.VAL_TEXT;
                     ctx.font = '700 20px "Segoe UI", Arial, sans-serif';
                     ctx.fillText(data.size, x + w / 2, y + h + h / 2 + 1);
 
                     ctx.textAlign = 'right';
-                    ctx.font = '14px monospace';
-                    ctx.fillStyle = COLORS.TEXT_MAIN;
+                    ctx.font = '14px "Consolas", monospace';
+                    ctx.fillStyle = COLORS.TEXT_DARK;
                     ctx.fillText('maxLoadFactor', x - 8, y + h * 2 + h / 2);
-                    this.paintRect(x, y + h * 2, w, h, COLORS.STRUCT_STATS_BG, { stroke: COLORS.CELL_STROKE, lineWidth: 2 });
+                    this.paintRect(x, y + h * 2, w, h, COLORS.NODE_VAL_BG, { stroke: COLORS.CELL_STROKE, lineWidth: 2 });
                     ctx.textAlign = 'center';
-                    ctx.fillStyle = COLORS.TEXT_RED;
-                    ctx.font = '700 17px "Segoe UI", Arial, sans-serif';
+                    ctx.fillStyle = COLORS.VAL_TEXT;
+                    const px = String(data.maxLoadFactor).length === 1 ? 20 : String(data.maxLoadFactor).length === 3 ? 20 : 18;
+                    ctx.font = `700 ${px}px "Segoe UI", Arial, sans-serif`;
                     ctx.fillText(data.maxLoadFactor, x + w / 2, y + h * 2 + h / 2 + 1);
                 }
 
@@ -234,21 +235,21 @@
                         const cx = x + i * size;
                         const cy = y;
 
-                        ctx.fillStyle = COLORS.TEXT_MAIN;
-                        ctx.font = '14px monospace';
+                        ctx.fillStyle = COLORS.TEXT_DARK;
+                        ctx.font = '14px "Consolas", monospace';
                         ctx.textAlign = 'center';
                         ctx.textBaseline = 'bottom';
                         ctx.fillText(i, cx + size / 2, cy - 6);
 
-                        let cellBg = COLORS.CELL_BG;
-                        if (meta.missIndex === i && !meta.isCleanup) cellBg = COLORS.MISS_BG;
+                        let cellBg = COLORS.NODE_PTR_BG;
+                        if (meta.missIndex === i && !meta.isCleanup) cellBg = COLORS.MISS_CELL_BG;
                         this.paintRect(cx, cy, size, size, cellBg, { stroke: COLORS.CELL_STROKE, lineWidth: 1.5 });
 
                         const dotX = cx + size / 2;
                         const dotY = cy + size / 2;
                         ctx.beginPath();
                         ctx.arc(dotX, dotY, 5, 0, Math.PI * 2);
-                        ctx.fillStyle = (meta.missIndex === i && !meta.isCleanup) ? '#fff' : COLORS.DOT;
+                        ctx.fillStyle = (meta.missIndex === i && !meta.isCleanup) ? COLORS.TEXT_ON_SOLID : COLORS.PTR_BLUE;
                         ctx.fill();
 
                         const list = table[i] || [];
@@ -269,17 +270,17 @@
                                     arrowEndY = headY * (1 - blend) + listStartY * blend;
                                 }
                             }
-                            this.drawArrow(dotX, dotY, dotX, arrowEndY, COLORS.ARROW_REF, 8);
+                            this.drawArrow(dotX, dotY, dotX, arrowEndY, COLORS.PTR_BLUE, 11);
                             this.drawLinkedListNodes(dotX, listStartY, list, i, meta, isAnimating, t);
                         } else if (meta.rehashNewSlideCol === i && t > 0.72) {
                             ctx.save();
                             ctx.globalAlpha = Math.min(1, (t - 0.72) / 0.28);
-                            this.drawArrow(dotX, dotY, dotX, listStartY, COLORS.ARROW_REF, 8);
+                            this.drawArrow(dotX, dotY, dotX, listStartY, COLORS.PTR_BLUE, 11);
                             ctx.restore();
                         }
 
                         if (meta.targetIndex === i && !meta.isCleanup) {
-                            this.drawArrow(dotX, dotY - 77, dotX, dotY - 45, COLORS.ARROW_PROBE, 8);
+                            this.drawArrow(dotX, dotY - 77, dotX, dotY - 45, COLORS.UNBALANCED_EDGE, 11);
                         }
                     }
                 }
@@ -329,41 +330,41 @@
                         ctx.save();
                         ctx.globalAlpha = props.alpha;
 
-                        let bg = COLORS.DATA_BG;
-                        let ptrBg = COLORS.CELL_BG;
-                        let fgPtr = COLORS.DOT;
+                        let bg = COLORS.NODE_VAL_BG;
+                        let ptrBg = COLORS.NODE_PTR_BG;
+                        let fgPtr = COLORS.PTR_BLUE;
                         let dataBorder = COLORS.CELL_STROKE;
                         let dataBorderWidth = 1;
                         let ptrBorder = COLORS.CELL_STROKE;
                         let ptrWidth = 1;
-                        let dataTextColor = COLORS.TEXT_RED;
+                        let dataTextColor = COLORS.VAL_TEXT;
 
                         if (!meta.isCleanup && meta.highlightNode && meta.highlightNode.col === colIndex && meta.highlightNode.depth === k) {
                             const type = meta.highlightNode.type;
                             if (type === 'HIT') {
-                                bg = COLORS.HIT_BG;
-                                dataTextColor = '#111111';
+                                bg = COLORS.FOUND;
+                                dataTextColor = COLORS.TEXT_ON_BRIGHT;
                             } else if (type === 'UPDATE') {
                                 bg = COLORS.UPDATE_BG;
-                                dataBorder = COLORS.UPDATE_STROKE;
+                                dataBorder = COLORS.DANGLING;
                                 dataBorderWidth = 2.5;
-                                dataTextColor = '#111111';
+                                dataTextColor = COLORS.TEXT_ON_BRIGHT;
                             } else if (type === 'EXAMINE') {
-                                bg = COLORS.EXAMINE_BG;
-                                dataTextColor = COLORS === DARK_THEME ? '#FFFFFF' : '#111111';
+                                bg = COLORS.CHECK;
+                                dataTextColor = COLORS.TEXT_CONTRAST;
                             } else if (type === 'MISS_PTR') {
-                                ptrBg = COLORS.MISS_BG;
-                                fgPtr = '#FFFFFF';
-                                ptrBorder = '#FFFFFF';
+                                ptrBg = COLORS.MISS_CELL_BG;
+                                fgPtr = COLORS.TEXT_ON_SOLID;
+                                ptrBorder = COLORS.TEXT_ON_SOLID;
                                 ptrWidth = 2;
                             }
                         }
 
                         const isHovered = this.hoveredItem && this.hoveredItem.id === node.id;
                         if (isHovered) {
-                            dataBorder = COLORS.HOVER_RING;
+                            dataBorder = COLORS.RING_FOCUS;
                             dataBorderWidth = 1.5;
-                            ptrBorder = COLORS.HOVER_RING;
+                            ptrBorder = COLORS.RING_FOCUS;
                             ptrWidth = 1.5;
                         }
 
@@ -380,14 +381,14 @@
                                 ctx.globalAlpha = 1;
                             }
                             if (ctx.globalAlpha > 0.05) {
-                                this.drawArrow(centerX, dotY, centerX, targetY, COLORS.ARROW_REF, 8);
+                                this.drawArrow(centerX, dotY, centerX, targetY, COLORS.PTR_BLUE, 11);
                             }
                         }
                         ctx.restore();
                     }
                 }
 
-                drawSingleNode(centerX, y, val, bgData, bgPtr, ptrBorder = '#fff', ptrWidth = 1, fgPtr = COLORS.DOT, textCol = COLORS.TEXT_RED, dataBorder = COLORS.CELL_STROKE, dataBorderWidth = 1) {
+                drawSingleNode(centerX, y, val, bgData, bgPtr, ptrBorder = COLORS.TEXT_ON_SOLID, ptrWidth = 1, fgPtr = COLORS.PTR_BLUE, textCol = COLORS.VAL_TEXT, dataBorder = COLORS.CELL_STROKE, dataBorderWidth = 1) {
                     const ctx = this.ctx;
                     const L = this.layout;
 
@@ -452,21 +453,21 @@
                     const boxX = x - w / 2, boxY = y;
                     const keyStr = String(info.key);
                     const keyFont = keyStr.length <= 2 ? 22 : keyStr.length <= 4 ? 17 : 13;
-                    ctx.fillStyle = COLORS.TEXT_RED;
+                    ctx.fillStyle = COLORS.VAL_TEXT;
                     ctx.font = `700 ${keyFont}px "Segoe UI", Arial, sans-serif`;
                     ctx.textAlign = 'right';
                     ctx.textBaseline = 'middle';
                     ctx.fillText(keyStr, boxX - 42, boxY + h / 2);
-                    this.drawArrow(boxX - 36, boxY + h / 2, boxX - 2, boxY + h / 2, COLORS.ARROW_PROBE, 8);
+                    this.drawArrow(boxX - 36, boxY + h / 2, boxX - 2, boxY + h / 2, COLORS.UNBALANCED_EDGE, 11);
 
-                    this.paintRect(boxX, boxY, w, h, COLORS.HASH_BOX_BG, { radius: 5 });
-                    ctx.fillStyle = COLORS === DARK_THEME ? '#FFFFFF' : '#111111';
-                    ctx.font = 'bold 18px monospace';
+                    this.paintRect(boxX, boxY, w, h, COLORS.CHECK, { radius: 5 });
+                    ctx.fillStyle = COLORS.TEXT_CONTRAST;
+                    ctx.font = 'bold 18px "Consolas", monospace';
                     ctx.textAlign = 'center';
                     ctx.fillText('hash', boxX + w / 2, boxY + h / 2);
 
-                    this.drawArrow(boxX + w + 2, boxY + h / 2, boxX + w + 38, boxY + h / 2, COLORS.ARROW_PROBE, 8);
-                    ctx.fillStyle = COLORS.TEXT_MAIN;
+                    this.drawArrow(boxX + w + 2, boxY + h / 2, boxX + w + 38, boxY + h / 2, COLORS.UNBALANCED_EDGE, 11);
+                    ctx.fillStyle = COLORS.TEXT_DARK;
                     ctx.font = '700 22px "Segoe UI", Arial, sans-serif';
                     ctx.textAlign = 'left';
                     ctx.fillText(info.hash, boxX + w + 44, boxY + h / 2);

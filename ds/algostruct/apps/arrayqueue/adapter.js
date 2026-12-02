@@ -50,9 +50,9 @@
         y: sy - 90,
         w,
         h: w,
-        fill: theme.LIST_BG,
+        fill: theme.HANDLE_BG,
         radius: V.cellCornerRadius,
-        dotColor: theme.LIST_ARROW,
+        dotColor: theme.HANDLE_ARROW,
         dotR: V.dotRadius
       });
 
@@ -63,7 +63,7 @@
         y1: sy - 60,
         x2: sx,
         y2: sy,
-        color: theme.LIST_ARROW,
+        color: theme.HANDLE_ARROW,
         lineWidth: V.stroke.normalWidth,
         head: V.stroke.arrowHeadLength
       });
@@ -181,7 +181,7 @@
             h: w,
             radius: V.cellCornerRadius,
             fill: theme.NODE_PTR_BG,
-            stroke: theme.ARRAY_CELL_STROKE,
+            stroke: theme.CELL_STROKE,
             lineWidth: 0,
             dotColor: refCol,
             dotR: V.dotRadius,
@@ -221,7 +221,7 @@
             h: w,
             radius: V.cellCornerRadius,
             fill: theme.NODE_VAL_BG,
-            stroke: theme.ARRAY_CELL_STROKE,
+            stroke: theme.CELL_STROKE,
             lineWidth: 0,
             text: valStr,
             textColor: theme.VAL_TEXT,
@@ -288,7 +288,7 @@
               h: w,
               radius: V.cellCornerRadius,
               fill: theme.NODE_VAL_BG,
-              stroke: theme.ARRAY_CELL_STROKE,
+              stroke: theme.CELL_STROKE,
               lineWidth: 2,
               text: valStr,
               textColor: theme.VAL_TEXT,
@@ -317,7 +317,7 @@
           const bottom = valueY + w + 38;
           const startX = rightCell.x + w + 2;
           const turnR = rightCell.x + w + 24;
-          const turnL = leftCell.x - 30;
+          const turnL = leftCell.x - 35;
           const endX = leftCell.x - 15;
           const endY = leftCell.y + w + V.objGap + w / 2;
 
@@ -332,7 +332,7 @@
               { x: turnL, y: endY },
               { x: endX, y: endY }
             ],
-            color: theme.ARRAY_QUEUE_WRAP,
+            color: theme.QUEUE_WRAP,
             lineWidth: 3,
             lineCap: 'round',
             lineJoin: 'round',
@@ -345,7 +345,7 @@
             y1: endY,
             x2: endX + 15,
             y2: endY,
-            color: theme.ARRAY_QUEUE_WRAP,
+            color: theme.QUEUE_WRAP,
             lineWidth: V.stroke.normalWidth,
             head: V.stroke.arrowHeadLength
           });

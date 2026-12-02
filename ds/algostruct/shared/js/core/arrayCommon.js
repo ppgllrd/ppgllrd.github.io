@@ -21,19 +21,19 @@
       case 'text':
         return theme.TEXT_DARK;
       case 'muted':
-        return theme.ARRAY_MUTED;
+        return theme.TEXT_MUTED;
       case 'green':
         return theme.GREEN;
       case 'greenLabel':
-        return theme.ARRAY_GREEN_LABEL;
+        return theme.POSITIVE_LABEL;
       case 'orangeLabel':
-        return theme.ARRAY_ORANGE_LABEL;
+        return theme.DANGLING;
       case 'red':
         return theme.RED;
       case 'blue':
         return theme.PTR_BLUE;
       case 'purple':
-        return theme.LIST_ARROW;
+        return theme.HANDLE_ARROW;
       case 'valText':
         return theme.VAL_TEXT;
       case 'cyanBg':
@@ -41,9 +41,9 @@
       case 'greenBg':
         return theme.NODE_VAL_BG;
       case 'purpleBg':
-        return theme.LIST_BG;
+        return theme.HANDLE_BG;
       case 'rangeBg':
-        return theme.ARRAY_RANGE_BG;
+        return theme.WARM_CELL_BG;
       default:
         return colorKey;
     }

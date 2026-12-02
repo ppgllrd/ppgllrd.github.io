@@ -2,40 +2,7 @@
   const AlgoStruct = (root.AlgoStruct = root.AlgoStruct || {});
   const domains = (AlgoStruct.domains = AlgoStruct.domains || {});
   const domain = (domains.clinkedlist = domains.clinkedlist || {});
-            const THEMES = {
-                light: {
-                    BG_DOT: 'rgba(31, 35, 40, 0.11)',
-                    PTR_BLUE: '#1565C0',
-                    GREEN: '#00B843',
-                    NODE_PTR_BG: '#91F4F4',
-                    NODE_VAL_BG: '#B6F8B6',
-                    VAL_TEXT: '#E60000',
-                    RED: '#E60000',
-                    LIST_BG: '#C78CFF',
-                    LIST_ARROW: '#8D35C9',
-                    DANGLING: '#EF6C00',
-                    TEXT_DARK: '#1F2328',
-                    PILL_BG: '#FFFFFF',
-                    PILL_BORDER: '#CBD5E1',
-                    RING_FOCUS: '#1565C0'
-                },
-                dark: {
-                    BG_DOT: 'rgba(230, 237, 243, 0.09)',
-                    PTR_BLUE: '#58A6FF',
-                    GREEN: '#4ADE80',
-                    NODE_PTR_BG: '#0D4F5C',
-                    NODE_VAL_BG: '#235334',
-                    VAL_TEXT: '#FF8A80',
-                    RED: '#FF5252',
-                    LIST_BG: '#4A236E',
-                    LIST_ARROW: '#CE93D8',
-                    DANGLING: '#FFA726',
-                    TEXT_DARK: '#E6EDF3',
-                    PILL_BG: '#1F2630',
-                    PILL_BORDER: '#444C56',
-                    RING_FOCUS: '#58A6FF'
-                }
-            };
+  const THEMES = AlgoStruct.core.CORE_THEMES;
 
             const VISUAL = (() => {
                 const CELL = 58;
@@ -70,7 +37,7 @@
                         insertPointerXOffset: 120,
                         pointerTraversalYOffset: 107,
                         pointerFallbackXOffset: 180,
-                        toDeleteXOffsetFromCurrent: 160,
+                        toDeleteXOffsetFromCurrent: 140,
                         nullPointerXOffset: 50,
                         nullPointerFallbackXOffset: 220
                     }),
@@ -88,7 +55,7 @@
                         listPointerDotOffsetY: 108 - CELL / 2,
                         listPointerArrowTargetYOffset: 8,
                         pointerDotRadius: 8,
-                        lastArrowTargetYFactor: 1.0
+                        lastArrowTargetYFactor: 0.75
                     }),
                     pointerBox: Object.freeze({
                         width: POINTER_BOX_WIDTH,
@@ -134,10 +101,10 @@
                         flashPeriodMs: 110
                     }),
                     fonts: Object.freeze({
-                        structLabel: '25px monospace',
-                        index: '24px monospace',
-                        pointerLabel: '23px monospace',
-                        auxPointerLabel: '21px monospace'
+                        structLabel: '25px "Consolas", monospace',
+                        index: '24px "Consolas", monospace',
+                        pointerLabel: '23px "Consolas", monospace',
+                        auxPointerLabel: '21px "Consolas", monospace'
                     }),
                     overlay: Object.freeze({
                         nodeFlashExpansion: 16,

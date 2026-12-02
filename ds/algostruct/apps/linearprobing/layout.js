@@ -7,10 +7,10 @@
     boxSize: 46,
     cellGap: 3,
     leftPanelW: 105,
-    structW: 72,
-    structH: 36,
-    dataBoxW: 36,
-    dataBoxH: 32,
+    structW: 62,
+    structH: 40,
+    dataBoxW: 43,
+    dataBoxH: 43,
     dataOffsetY: 56
   });
 

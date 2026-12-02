@@ -2,49 +2,9 @@
   const AlgoStruct = (root.AlgoStruct = root.AlgoStruct || {});
   const domains = (AlgoStruct.domains = AlgoStruct.domains || {});
   const domain = (domains.separatechaining = domains.separatechaining || {});
-            const LIGHT_THEME = {
-                STRUCT_KEYS_BG: '#91F4F4',
-                STRUCT_STATS_BG: '#B0F9B0',
-                CELL_BG: '#91F4F4',
-                CELL_STROKE: '#FFFFFF',
-                DATA_BG: '#B0F9B0',
-                TEXT_RED: '#E60000',
-                TEXT_MAIN: '#1F2328',
-                TEXT_MUTED: '#6B7280',
-                DOT: '#1668BD',
-                ARROW_REF: '#1668BD',
-                ARROW_PROBE: '#7F00FF',
-                EXAMINE_BG: '#CC99FF',
-                MISS_BG: '#D32F2F',
-                HIT_BG: '#00E676',
-                UPDATE_BG: '#FFCA28',
-                UPDATE_STROKE: '#EF6C00',
-                HASH_BOX_BG: '#CC99FF',
-                FLY_BG: '#FFD700',
-                HOVER_RING: '#1976D2'
-            };
-
-            const DARK_THEME = {
-                ...LIGHT_THEME,
-                STRUCT_KEYS_BG: '#0D4F5C',
-                STRUCT_STATS_BG: '#245832',
-                CELL_BG: '#184e5e',
-                CELL_STROKE: '#000000',
-                DATA_BG: '#245832',
-                TEXT_RED: '#FF8A80',
-                TEXT_MAIN: '#E6EDF3',
-                TEXT_MUTED: '#9DA7B3',
-                DOT: '#58A6FF',
-                ARROW_REF: '#58A6FF',
-                ARROW_PROBE: '#CE93D8',
-                EXAMINE_BG: '#7B1FA2',
-                UPDATE_BG: '#FFB300',
-                UPDATE_STROKE: '#FFE082',
-                HASH_BOX_BG: '#6A1B9A',
-                HOVER_RING: '#58A6FF'
-            };
-
-            let COLORS = LIGHT_THEME;
+  const LIGHT_THEME = AlgoStruct.core.CORE_THEMES.light;
+  const DARK_THEME = AlgoStruct.core.CORE_THEMES.dark;
+  let COLORS = LIGHT_THEME;
 
             function isPrime(num) {
                 if (num <= 1) return false;

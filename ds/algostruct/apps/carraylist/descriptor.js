@@ -8,11 +8,11 @@
     helpTitle: 'ArrayList (C)',
     getLegendItems() {
       return [
-        { id: 'struct', label: 'list structure', swatchKind: 'colorBox', color: '#c78cff' },
-        { id: 'active', label: 'active integer', swatchKind: 'colorBox', color: '#b6f8b6' },
-        { id: 'unused', label: 'unused storage', swatchKind: 'colorBox', color: '#fff7b3' },
-        { id: 'pointer', label: 'C pointer', swatchKind: 'colorBox', color: '#91f4f4' },
-        { id: 'write', label: 'write / move', swatchKind: 'dot', color: '#e60000' }
+        { id: 'struct', label: 'list structure', swatchKind: 'colorBox', colorKey: 'HANDLE_BG' },
+        { id: 'active', label: 'active integer', swatchKind: 'colorBox', colorKey: 'NODE_VAL_BG' },
+        { id: 'unused', label: 'unused storage', swatchKind: 'colorBox', colorKey: 'WARM_CELL_BG' },
+        { id: 'pointer', label: 'C pointer', swatchKind: 'colorBox', colorKey: 'NODE_PTR_BG' },
+        { id: 'write', label: 'write / move', swatchKind: 'dot', colorKey: 'RED' }
       ];
     },
     helpSections: [

@@ -1030,12 +1030,12 @@
         o.push({ id, kind: 'flashCircle', x, y, r });
 
       const miniStruct = (p, label, x, y, vals, cap, size) => {
-        addText(p + ':lab', label, x - 105, y - 55, '28px "IBM Plex Mono", monospace', 'dark', 'right');
+        addText(p + ':lab', label, x - 105, y - 55, '28px "Consolas", monospace', 'dark', 'right');
         addRect(p + ':ref', x - 90, y - 90, cell, cell, 'purpleBg');
         addCircle(p + ':rd', x - 61, y - 61, 8, 'purple');
         addArrow(p + ':ra', x - 61, y - 61, x, y, 'purple');
-        addText(p + ':elab', 'elements', x - 16, y + cell / 2, '28px "IBM Plex Mono", monospace', 'dark', 'right');
-        addText(p + ':slab', 'size', x - 16, y + cell + cell / 2, '28px "IBM Plex Mono", monospace', 'dark', 'right');
+        addText(p + ':elab', 'elements', x - 16, y + cell / 2, '28px "Consolas", monospace', 'dark', 'right');
+        addText(p + ':slab', 'size', x - 16, y + cell + cell / 2, '28px "Consolas", monospace', 'dark', 'right');
         addRect(p + ':elements', x, y, cell, cell, 'cyanBg');
         addRect(p + ':size', x, y + cell, cell, cell, 'greenBg');
         addCircle(p + ':edot', x + cell / 2, y + cell / 2, 8, 'blue');
@@ -1048,7 +1048,7 @@
           const cx = ax + k * BASE.cellPitch;
           const hasValue = k < vals.length;
           const v = hasValue ? vals[k] : '?';
-          addText(p + ':idx:' + k, String(k), cx + cell / 2, ay - 11, '22px "IBM Plex Mono", monospace', 'dark');
+          addText(p + ':idx:' + k, String(k), cx + cell / 2, ay - 11, '22px "Consolas", monospace', 'dark');
           addRect(p + ':cell:' + k, cx, ay, cell, cell, 'cyanBg');
           addCircle(p + ':dot:' + k, cx + cell / 2, ay + cell / 2, 8, 'blue');
           if (hasValue) {
@@ -1067,7 +1067,7 @@
       };
 
       const localElem = (id, label, x, y, tx, ty) => {
-        addText(id + ':lab', label, x - 12, y + cell / 2, '22px "IBM Plex Mono", monospace', 'dark', 'right');
+        addText(id + ':lab', label, x - 12, y + cell / 2, '22px "Consolas", monospace', 'dark', 'right');
         addRect(id + ':box', x, y, cell, cell, 'cyanBg');
         addCircle(id + ':dot', x + cell / 2, y + cell / 2, 8, 'blue');
         if (tx != null) {
@@ -1076,7 +1076,7 @@
       };
 
       if (kind) {
-        addText('kind', kind, 50, 35, 'bold 24px "Plus Jakarta Sans", Arial, sans-serif', 'dark', 'left');
+        addText('kind', kind, 50, 35, 'bold 24 px "Segoe UI", Arial, sans-serif', 'dark', 'left');
       }
 
       const resultCap = extra.resultCap ?? Math.max(4, B.length + 2);

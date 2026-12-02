@@ -50,14 +50,14 @@
           text: 'p_playList',
           offsetX: -20,
           offsetY: 45,
-          font: '26px "IBM Plex Mono", monospace'
+          font: '26px "Consolas", monospace'
         },
         cells: [
           {
             offsetX: 0,
             w: 58,
-            fill: theme.LIST_BG,
-            dotColor: theme.LIST_ARROW,
+            fill: theme.HANDLE_BG,
+            dotColor: theme.HANDLE_ARROW,
             dotR: 7.5
           }
         ]
@@ -70,7 +70,7 @@
         y1: y - 82,
         x2: x,
         y2: y + 8,
-        color: theme.LIST_ARROW,
+        color: theme.HANDLE_ARROW,
         dashed: false,
         alpha: 1
       });
@@ -101,7 +101,7 @@
           text: 'p_first',
           offsetX: -15,
           offsetY: h / 2,
-          font: '25px "IBM Plex Mono", monospace'
+          font: '25px "Consolas", monospace'
         },
         cells: [{ offsetX: 0, w: 58, fill: theme.NODE_PTR_BG }]
       });
@@ -119,7 +119,7 @@
           text: 'p_playing',
           offsetX: -15,
           offsetY: h / 2,
-          font: '25px "IBM Plex Mono", monospace'
+          font: '25px "Consolas", monospace'
         },
         cells: [{ offsetX: 0, w: 58, fill: theme.NODE_PTR_BG }]
       });
@@ -191,10 +191,10 @@
             {
               offsetX: PLAYLIST_GEOM.cell + 2,
               w: 2 * PLAYLIST_GEOM.cell - 4,
-              fill: theme.SONG_BG,
+              fill: theme.WARM_CELL_BG,
               text: hasName && !hideNameForSwap ? nameStr : '',
-              font: `700 ${fs}px "Plus Jakarta Sans", sans-serif`,
-              textColor: theme.SONG_TEXT
+              font: `700 ${fs}px "Segoe UI", Arial, sans-serif`,
+              textColor: theme.WARM_CELL_TEXT
             },
             {
               offsetX: 3 * PLAYLIST_GEOM.cell,
@@ -289,15 +289,24 @@
         const tgt = pn || pa;
         if (tgt) {
           connectors.push({
-            id: 'struct:playing',
-            route: 'playing',
-            x1: sx,
-            y1: playArrowY,
-            x2: tgt.x,
-            y2: tgt.y + PLAYLIST_GEOM.cell,
+            id: 'struct:playing:arrow',
+            route: 'polyline',
+            points: [{
+                  x: sx,
+                  y: playArrowY
+                }, {
+                  x: tgt.x - 30,
+                  y: playArrowY
+                }, {
+                  x: tgt.x,
+                  y: tgt.y + PLAYLIST_GEOM.cell * 0.75
+                }],
             color: playingCol,
-            dashed: Boolean(meta.playingDangling),
-            alpha: 1
+            lineWidth: 3,
+            head: 12,
+            showHead: true,
+            alpha: 1,
+            dashed: Boolean(meta.playingDangling)
           });
         }
       }
@@ -465,8 +474,8 @@
             x2: m.x2,
             y2: m.y,
             text: m.a,
-            font: `700 ${fs1}px "Plus Jakarta Sans", sans-serif`,
-            color: theme.SONG_TEXT
+            font: `700 ${fs1} px "Segoe UI", Arial, sans-serif`,
+            color: theme.WARM_CELL_TEXT
           },
           {
             id: 'swap:b',
@@ -476,8 +485,8 @@
             x2: m.x1,
             y2: m.y,
             text: m.b,
-            font: `700 ${fs2}px "Plus Jakarta Sans", sans-serif`,
-            color: theme.SONG_TEXT
+            font: `700 ${fs2} px "Segoe UI", Arial, sans-serif`,
+            color: theme.WARM_CELL_TEXT
           }
         );
       }

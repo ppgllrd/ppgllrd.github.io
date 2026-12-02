@@ -102,7 +102,13 @@ test('HeapUtils traversals and HeapSceneCompiler compile tree, null ticks, and c
 test('AlgoStruct catalog exposes the apps with relative HTML links', () => {
   assert.deepEqual(
     AlgoStruct.CATALOG.map(a => a.id),
-    ['avl', 'bst', 'singly', 'playlist', 'taskscheduler', 'heap', 'leftist', 'maxiphobic', 'arraylist', 'carraylist', 'arraystack', 'linkedstack', 'linkedqueue', 'linkedlist', 'clinkedlist', 'sortedlinkedset', 'arrayqueue', 'sortedarrayset', 'linearprobing', 'separatechaining']
+    [
+      'singly', 'clinkedlist', 'carraylist', 'taskscheduler', 'playlist',
+      'arraystack', 'arrayqueue', 'arraylist', 'sortedarrayset',
+      'linkedstack', 'linkedqueue', 'linkedlist', 'sortedlinkedset',
+      'heap', 'leftist', 'maxiphobic', 'bst', 'avl',
+      'separatechaining', 'linearprobing'
+    ]
   );
   for (const entry of AlgoStruct.CATALOG) {
     assert.ok(!entry.href.startsWith('/'), `Expected relative href, got ${entry.href}`);

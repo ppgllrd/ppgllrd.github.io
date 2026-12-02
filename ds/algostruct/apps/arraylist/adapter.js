@@ -40,7 +40,7 @@
       const listBoxY = structTop - V.listPointerBoxOffsetY;
       const listDotX = listBoxX + V.cellCenter;
       const listDotY = listBoxY + V.cellCenter;
-      const listColor = s.greenList ? theme.GREEN : theme.LIST_ARROW;
+      const listColor = s.greenList ? theme.GREEN : theme.HANDLE_ARROW;
 
       // 1. `list` reference pill + struct (`elements`, `size`)
       pointers.push({
@@ -56,7 +56,7 @@
         y: listBoxY,
         w: cell,
         h: cell,
-        fill: theme.LIST_BG,
+        fill: theme.HANDLE_BG,
         radius: V.cellCornerRadius,
         dotColor: listColor,
         dotR: V.dotRadius
@@ -451,9 +451,9 @@
           y: boxY,
           w: cell,
           h: cell,
-          fill: theme.LIST_BG,
+          fill: theme.HANDLE_BG,
           radius: V.cellCornerRadius,
-          dotColor: theme.LIST_ARROW,
+          dotColor: theme.HANDLE_ARROW,
           dotR: V.dotRadius,
           alpha: itAlpha
         });
@@ -465,7 +465,7 @@
           y1: boxY + V.cellCenter,
           x2: it.x,
           y2: valueY,
-          color: theme.LIST_ARROW,
+          color: theme.HANDLE_ARROW,
           lineWidth: V.stroke.normalWidth,
           head: V.stroke.arrowHeadLength,
           alpha: itAlpha

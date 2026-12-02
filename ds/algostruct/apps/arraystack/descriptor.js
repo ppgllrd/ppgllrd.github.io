@@ -13,12 +13,12 @@
     helpTitle: 'ArrayStack (Contiguous Array LIFO Stack)',
     getLegendItems() {
       return [
-        { id: 'as-stack', label: 'stack reference', swatchKind: 'colorBox', color: '#C78CFF', borderColor: '#8D35C9' },
-        { id: 'as-ref', label: 'elements[] reference slot', swatchKind: 'colorBox', color: '#91F4F4', borderColor: '#1565C0' },
-        { id: 'as-val', label: 'object value / size', swatchKind: 'colorBox', color: '#B6F8B6', borderColor: '#66BB6A' },
-        { id: 'as-idle', label: 'active reference arrow', swatchKind: 'dot', color: '#1565C0' },
-        { id: 'as-read', label: 'top() read highlight', swatchKind: 'dot', color: '#00B843' },
-        { id: 'as-gc', label: 'unreachable object (GC)', swatchKind: 'symbol', symbol: '×', color: '#E60000' }
+        { id: 'as-stack', label: 'stack reference', swatchKind: 'colorBox', colorKey: 'HANDLE_BG' },
+        { id: 'as-ref', label: 'elements[] reference slot', swatchKind: 'colorBox', colorKey: 'NODE_PTR_BG' },
+        { id: 'as-val', label: 'object value / size', swatchKind: 'colorBox', colorKey: 'NODE_VAL_BG'},
+        { id: 'as-idle', label: 'active reference arrow', swatchKind: 'dot', colorKey: 'PTR_BLUE' },
+        { id: 'as-read', label: 'top() read highlight', swatchKind: 'dot', colorKey: 'GREEN' },
+        { id: 'as-gc', label: 'unreachable object (GC)', swatchKind: 'symbol', symbol: '×', colorKey: 'RED' }
       ];
     },
     helpSections: [

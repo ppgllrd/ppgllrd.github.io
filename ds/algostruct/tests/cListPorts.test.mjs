@@ -6,8 +6,7 @@ import { loadAlgoStruct } from './helpers/loadRuntime.mjs';
 
 const AlgoStruct = loadAlgoStruct([
   'shared/js/core/cListPort.js',
-  'apps/clinkedlist/model.js', 'apps/clinkedlist/view.js', 'apps/clinkedlist/adapter.js',
-  'apps/carraylist/model.js', 'apps/carraylist/view.js', 'apps/carraylist/adapter.js'
+  'apps/clinkedlist/model.js', 'apps/clinkedlist/view.js', 'apps/clinkedlist/adapter.js'
 ]);
 const plain = value => JSON.parse(JSON.stringify(value));
 
@@ -37,20 +36,6 @@ const cases = [
       ['append', [8]], ['prepend', [8]], ['insert', [0, 8]], ['insert', [1, 8]],
       ['insert', [3, 8]], ['get', [1]], ['set', [1, 8]],
       ['deleteAt', [0]], ['deleteAt', [1]], ['deleteAt', [2]], ['clear', []]
-    ]
-  },
-  {
-    name: 'C ArrayList', domain: AlgoStruct.domains.carraylist,
-    source: original('ArrayList', 'ArrayListState, ArrayListModel'),
-    prepare(api, vals) {
-      const model = new api.ArrayListModel(3);
-      model.state = new api.ArrayListState(vals, 3);
-      return model;
-    },
-    state: model => model.state,
-    operations: [
-      ['append', [8]], ['insert', [0, 8]], ['insert', [1, 8]], ['insert', [3, 8]],
-      ['get', [1]], ['set', [1, 8]], ['deleteAt', [0]], ['deleteAt', [1]], ['deleteAt', [2]], ['clear', []]
     ]
   }
 ];

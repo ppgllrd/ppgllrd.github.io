@@ -6,18 +6,18 @@
   function getStyleForColorKey(theme, colorKey) {
     switch (colorKey) {
       case 'NEW':
-        return { fill: theme.HEAP_NEW, stroke: theme.HEAP_NEW, text: theme.HEAP_NEW_TEXT };
+        return { fill: theme.CHECK, stroke: theme.CHECK_STROKE, text: theme.CHECK_TEXT };
       case 'SELECTED':
       case 'COMPARING':
-        return { fill: theme.HEAP_COMPARING, stroke: theme.HEAP_COMPARING, text: theme.HEAP_COMPARING_TEXT };
+        return { fill: theme.SECONDARY_FILL, stroke: theme.NODE_PTR_BORDER, text: theme.SECONDARY_TEXT };
       case 'SATISFIED':
-        return { fill: theme.HEAP_SATISFIED, stroke: theme.HEAP_SATISFIED, text: theme.HEAP_SATISFIED_TEXT };
+        return { fill: theme.FOUND, stroke: theme.FOUND, text: theme.FOUND_TEXT };
       case 'HEAPIFIED':
         return { fill: theme.HEAP_HEAPIFIED, stroke: theme.HEAP_HEAPIFIED, text: theme.HEAP_HEAPIFIED_TEXT };
       case 'DELETE':
-        return { fill: theme.DELETE, stroke: theme.DELETE, text: '#FFFFFF' };
+        return { fill: theme.DELETE, stroke: theme.DELETE, text: theme.TEXT_ON_SOLID };
       default:
-        return { fill: theme.DEFAULT, stroke: theme.DEFAULT, text: theme.TEXT };
+        return { fill: theme.NODE_VAL_BG, stroke: theme.NODE_VAL_BG, text: theme.VAL_TEXT };
     }
   }
 
@@ -138,7 +138,7 @@
     const rightIdx = HeapUtils.rightIdx(idx) < totalLen ? HeapUtils.rightIdx(idx) : '∅';
     return {
       text: `Index: ${idx} | Parent: ${parentTxt} | Children: (${leftIdx}, ${rightIdx}) | Lvl: ${level}`,
-      color: theme.EDGE,
+      color: theme.PTR_BLUE,
       anchorY
     };
   }
@@ -223,7 +223,7 @@
           y1: seg.y1,
           x2: seg.x2,
           y2: seg.y2,
-          color: theme.EDGE,
+          color: theme.PTR_BLUE,
           lineWidth: 2.5,
           alpha: Math.min(parentNode.alpha, childNode.alpha)
         });
@@ -272,7 +272,7 @@
               y1: n.y + r * 0.8,
               x2: n.x - (r + spread),
               y2: n.y + r + drop,
-              color: theme.NULL_LINK,
+              color: theme.PTR_BLUE,
               lineWidth: 2.5,
               perpSize: 6,
               alpha: n.alpha
@@ -286,7 +286,7 @@
               y1: n.y + r * 0.8,
               x2: n.x + (r + spread),
               y2: n.y + r + drop,
-              color: theme.NULL_LINK,
+              color: theme.PTR_BLUE,
               lineWidth: 2.5,
               perpSize: 6,
               alpha: n.alpha
@@ -320,7 +320,7 @@
           ringColor: isHovered ? theme.RING_FOCUS : null,
           text: str,
           textColor: n.text,
-          font: `700 ${fontSize}px "Plus Jakarta Sans", "Segoe UI", sans-serif`,
+          font: `700 ${fontSize}px "Segoe UI", Arial, sans-serif`,
           badges: viewOpts.showIndices
             ? [
                 {
@@ -328,11 +328,11 @@
                   y: -r * 0.72,
                   r: 10,
                   fill: theme.BADGE_BG,
-                  stroke: isHovered ? theme.RING_FOCUS : theme.EDGE,
+                  stroke: isHovered ? theme.RING_FOCUS : theme.PTR_BLUE,
                   lineWidth: 1.2,
                   text: String(n.index),
-                  textColor: theme.EDGE,
-                  font: '700 10px "IBM Plex Mono", monospace'
+                  textColor: theme.PTR_BLUE,
+                  font: '700 10px "Consolas", monospace'
                 }
               ]
             : [],
@@ -376,7 +376,7 @@
             y1: posA.y + padR * Math.sin(angle),
             x2: posB.x - (padR + 1) * Math.cos(angle),
             y2: posB.y - (padR + 1) * Math.sin(angle),
-            color: theme.ARROW,
+            color: theme.RED,
             lineWidth: 3,
             head: 13,
             alpha: arrowSpec.alpha
@@ -411,11 +411,11 @@
             offsetX: i * boxSize,
             w: boxSize,
             h: boxSize,
-            fill: 'transparent',
+            fill: theme.TRANSPARENT,
             topLabel: {
               text: String(i),
-              color: theme.HEAP_INDEX_TEXT,
-              font: '700 12px "IBM Plex Mono", monospace',
+              color: theme.TEXT_MUTED,
+              font: '700 12px "Consolas", monospace',
               offsetY: 11,
               alpha: labelAlpha
             }
@@ -513,7 +513,7 @@
                 radius: 6,
                 text: str,
                 textColor: vis.text,
-                font: `700 ${fontSize}px "Plus Jakarta Sans", "Segoe UI", sans-serif`
+                font: `700 ${fontSize}px "Segoe UI", Arial, sans-serif`
               }
             ],
             hitBoxes: [{ shape: 'rect', x: 0, y: 0, w: boxSize, h: boxSize }],

@@ -42,12 +42,17 @@
       'nav',
       { 'aria-label': 'Data Structure Modules', className: 'app-nav' },
       catalog.map(item =>
-        el('a', { className: 'nav-pill', href: item.href, textContent: item.shortLabel })
+        el('a', {
+          className: 'nav-pill',
+          href: item.href,
+          title: item.fullTitle || item.shortLabel,
+          textContent: item.shortLabel
+        })
       )
     );
 
     const header = el('header', { className: 'app-header' }, [
-      el('a', { className: 'brand-link', href: 'index.html', textContent: 'AlgoStruct Studio' }),
+      el('a', { className: 'brand-link', href: 'index.html', title: 'AlgoStruct Studio Home', textContent: 'AlgoStruct Studio' }),
       nav,
       el('div', { className: 'header-actions' }, [themeBtn])
     ]);
@@ -56,7 +61,7 @@
       'section',
       { 'aria-label': 'Available Visualizers', className: 'hub-grid' },
       catalog.map(item =>
-        el('a', { className: 'hub-card', href: item.href }, [
+        el('a', { className: 'hub-card', href: item.href, title: `Open ${item.fullTitle || item.shortLabel}` }, [
           el('div', {}, [
             el('span', { className: 'hub-card-tag', textContent: item.href }),
             el('h2', { textContent: item.shortLabel }),

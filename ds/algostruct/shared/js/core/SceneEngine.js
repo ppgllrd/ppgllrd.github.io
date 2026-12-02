@@ -1075,7 +1075,7 @@
     drawHorizontalGuides(ctx, guides) {
       if (!guides.length) return;
       ctx.save();
-      ctx.font = '600 10px "IBM Plex Mono", monospace';
+      ctx.font = '600 10px "Consolas", monospace';
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
 
@@ -1166,7 +1166,7 @@
       c.strokeStyle = col;
       c.fillStyle = col;
       c.lineWidth = lineWidth;
-      if (dashed) c.setLineDash([7, 5]);
+      if (dashed) c.setLineDash([8, 6]);
       const a = Math.atan2(y2 - y1, x2 - x1);
       const shorten = showHead ? head * 0.88 : 0;
       c.beginPath();
@@ -1180,66 +1180,101 @@
       c.restore();
     }
 
-    drawRoutedArrow(x1, y1, x2, y2, below, col, lineWidth = 3, alpha = 1) {
+    drawRoutedArrow(
+      x1,
+      y1,
+      x2,
+      y2,
+      below,
+      col,
+      lineWidth = 3,
+      alpha = 1,
+      head = 14
+    ) {
       const c = this.ctx;
       const dir = x2 >= x1 ? 1 : -1;
       const v = below ? 1 : -1;
-      const offset = 41;
+      const offset = 30;
       const r = 14;
-      const routeY = (below ? Math.max(y1, y2) : Math.min(y1, y2)) + v * offset;
-      const startX = x1 + dir * 34;
-      const endX = x2 - dir * 34;
+
+      const routeY =
+        (below ? Math.max(y1, y2) : Math.min(y1, y2)) +
+        v * offset;
+
+      const startX = x1 + dir * 40;
+      const endX = x2 - dir * 40;
+
+      const shorten = head * 0.88;
+      const lineEndX = x2 - dir * shorten;
 
       c.save();
       c.globalAlpha *= alpha;
       c.strokeStyle = col;
-      c.fillStyle = col;
       c.lineWidth = lineWidth;
+
       c.beginPath();
       c.moveTo(x1, y1);
-      c.lineTo(startX - dir * r, y1);
-      c.quadraticCurveTo(startX, y1, startX, y1 + v * r);
-      c.lineTo(startX, routeY - v * r);
-      c.quadraticCurveTo(startX, routeY, startX + dir * r, routeY);
-      c.lineTo(endX - dir * r, routeY);
-      c.quadraticCurveTo(endX, routeY, endX, routeY - v * r);
-      c.lineTo(endX, y2 + v * r);
-      c.quadraticCurveTo(endX, y2, endX + dir * r, y2);
-      c.lineTo(x2, y2);
+
+      c.lineTo(
+        startX - dir * r,
+        y1
+      );
+
+      c.quadraticCurveTo(
+        startX,
+        y1,
+        startX,
+        y1 + v * r
+      );
+
+      c.lineTo(
+        startX,
+        routeY - v * r
+      );
+
+      c.quadraticCurveTo(
+        startX,
+        routeY,
+        startX + dir * r,
+        routeY
+      );
+
+      c.lineTo(
+        endX - dir * r,
+        routeY
+      );
+
+      c.quadraticCurveTo(
+        endX,
+        routeY,
+        endX,
+        routeY - v * r
+      );
+
+      c.lineTo(
+        endX,
+        y2 + v * r
+      );
+
+      c.quadraticCurveTo(
+        endX,
+        y2,
+        endX + dir * r,
+        y2
+      );
+
+      c.lineTo(lineEndX, y2);
+
       c.stroke();
 
-      this.drawCurvedArrowHead(x2, y2, dir > 0 ? 0 : Math.PI, col, 14);
-      c.restore();
-    }
+      this.drawCurvedArrowHead(
+        x2,
+        y2,
+        dir > 0 ? 0 : Math.PI,
+        col,
+        head
+      );
 
-    drawPlayingArrow(x1, y1, x2, y2, col, dash = false, lineWidth = 3, alpha = 1) {
-      if (x2 - x1 < 45) {
-        this.drawArrow(x1, y1, x2, y2, col, alpha, lineWidth, 14, dash, true);
-        return;
-      }
-      const c = this.ctx;
-      const r = 10;
-      const dy = y1 - y2;
-      const diag = Math.max(24, dy);
-      const bendX = x2 - diag;
-      const straightEndX = bendX - r;
-
-      c.save();
-      c.globalAlpha *= alpha;
-      c.strokeStyle = col;
-      c.fillStyle = col;
-      c.lineWidth = lineWidth;
-      if (dash) c.setLineDash([8, 6]);
-      c.beginPath();
-      c.moveTo(x1, y1);
-      c.lineTo(straightEndX, y1);
-      c.quadraticCurveTo(bendX, y1, bendX + r, y1 - r);
-      c.lineTo(x2, y2);
-      c.stroke();
-
-      c.setLineDash([]);
-      const a = Math.atan2(y2 - (y1 - r), x2 - (bendX + r));
-      this.drawCurvedArrowHead(x2, y2, a, col, 14);
       c.restore();
     }
 
@@ -1278,7 +1313,7 @@
         c.strokeStyle = con.color;
         c.lineWidth = con.lineWidth || 2.5;
         if (con.roundCap) c.lineCap = 'round';
-        if (con.dashed) c.setLineDash([5, 4]);
+        if (con.dashed) c.setLineDash([8, 6]);
         c.moveTo(con.x1, con.y1);
         c.lineTo(con.x2, con.y2);
         c.stroke();
@@ -1378,132 +1413,155 @@
           con.lineWidth || 3,
           alpha
         );
-      } else if (con.route === 'playing') {
-        this.drawPlayingArrow(
-          con.x1,
-          con.y1,
-          con.x2,
-          con.y2,
-          con.color,
-          Boolean(con.dashed),
-          con.lineWidth || 3,
-          alpha
-        );
       } else if (con.route === 'polyline') {
-        const pts = con.points || [];
-        if (pts.length < 2) return;
-        c.save();
-        c.globalAlpha *= alpha;
-        c.strokeStyle = con.color;
-        c.lineWidth = con.lineWidth || 3;
-        c.lineCap = con.lineCap || 'round';
-        c.lineJoin = con.lineJoin || 'round';
-        if (con.dashed) c.setLineDash([4, 3]);
-        c.beginPath();
-        c.moveTo(pts[0].x, pts[0].y);
-        for (let i = 1; i < pts.length; i++) c.lineTo(pts[i].x, pts[i].y);
-        c.stroke();
-        c.setLineDash([]);
-        if (con.showHead) {
-          const p1 = pts[pts.length - 2];
-          const p2 = pts[pts.length - 1];
-          const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
-          this.drawCurvedArrowHead(p2.x, p2.y, angle, con.color, con.head || 13);
-        }
-        c.restore();
-      } else if (con.route === 'roundedCorner') {
-        const pts = con.points || [];
-        if (pts.length !== 3) return;
+          const pts = con.points || [];
+          if (pts.length < 2) return;
 
-        const start = pts[0];
-        const corner = pts[1];
-        const tip = pts[2];
+          const radius = con.cornerRadius ?? 12;
+          const head = con.head || 13;
 
-        const head = con.head || 13;
-        const radius = con.cornerRadius ?? 16;
+          const previous = pts[pts.length - 2];
+          const tip = pts[pts.length - 1];
 
-        /*
-        * Dirección del último tramo, desde el ángulo hasta la punta.
-        */
-        const dx = tip.x - corner.x;
-        const dy = tip.y - corner.y;
+          const dx = tip.x - previous.x;
+          const dy = tip.y - previous.y;
+          const length = Math.hypot(dx, dy);
+
+          if (length < 0.001) return;
+
+          const ux = dx / length;
+          const uy = dy / length;
+
+          const shorten = con.showHead
+            ? Math.min(head * 0.88, length)
+            : 0;
+
+          const lineEnd = {
+            x: tip.x - ux * shorten,
+            y: tip.y - uy * shorten
+          };
+
+          c.save();
+          c.globalAlpha *= alpha;
+          c.strokeStyle = con.color;
+          c.lineWidth = con.lineWidth || 3;
+          c.lineCap = con.lineCap || 'butt';
+          c.lineJoin = con.lineJoin || 'round';
+
+          if (con.dashed) {
+            c.setLineDash([8, 6]);
+          }
+
+          c.beginPath();
+          c.moveTo(pts[0].x, pts[0].y);
+
+          for (let i = 1; i < pts.length - 1; i++) {
+            const prev = pts[i - 1];
+            const curr = pts[i];
+
+            const next =
+              i === pts.length - 2
+                ? lineEnd
+                : pts[i + 1];
+
+            const dx1 = curr.x - prev.x;
+            const dy1 = curr.y - prev.y;
+            const len1 = Math.hypot(dx1, dy1);
+
+            const dx2 = next.x - curr.x;
+            const dy2 = next.y - curr.y;
+            const len2 = Math.hypot(dx2, dy2);
+
+            if (len1 < 0.001 || len2 < 0.001) {
+              c.lineTo(curr.x, curr.y);
+              continue;
+            }
+
+            const r = Math.min(
+              radius,
+              len1 / 2,
+              len2 / 2
+            );
+
+            const x1 = curr.x - (dx1 / len1) * r;
+            const y1 = curr.y - (dy1 / len1) * r;
+
+            const x2 = curr.x + (dx2 / len2) * r;
+            const y2 = curr.y + (dy2 / len2) * r;
+
+            c.lineTo(x1, y1);
+            c.quadraticCurveTo(
+              curr.x,
+              curr.y,
+              x2,
+              y2
+            );
+          }
+
+          c.lineTo(lineEnd.x, lineEnd.y);
+          c.stroke();
+
+          if (con.showHead) {
+            const angle = Math.atan2(dy, dx);
+
+            this.drawCurvedArrowHead(
+              tip.x,
+              tip.y,
+              angle,
+              con.color,
+              head
+            );
+          }
+
+          c.restore();
+      } else if (con.route === 'quadArc') {
+        const head = con.head || 9;
+
+        const dx = con.x2 - con.cpX;
+        const dy = con.y2 - con.cpY;
         const length = Math.hypot(dx, dy);
 
         if (length < 0.001) return;
 
-        const ux = dx / length;
-        const uy = dy / length;
+        const angle = Math.atan2(dy, dx);
 
-        /*
-        * El trazo termina dentro de la cabeza, no en la punta.
-        */
         const shorten = con.showHead
-          ? Math.min(head * 0.88, length **0.5)
+          ? Math.min(head * 0.88, length)
           : 0;
 
-        const lineEnd = {x: tip.x - ux * shorten,
-          y: tip.y - uy * shorten
-        };
+        const lineEndX = con.x2 - (dx / length) * shorten;
+        const lineEndY = con.y2 - (dy / length) * shorten;
 
         c.save();
         c.globalAlpha *= alpha;
         c.strokeStyle = con.color;
         c.lineWidth = con.lineWidth || 3;
-        c.lineCap = 'round';
-        c.lineJoin = 'round';
 
-        if (con.dashed) {
-          c.setLineDash([4, 3]);
-        }
+        if (con.roundCap) c.lineCap = 'round';
+        if (con.dashed) c.setLineDash([8, 6]);
 
         c.beginPath();
-        c.moveTo(start.x, start.y);
+        c.moveTo(con.x1, con.y1);
 
-        /*
-        * Primer tramo recto, giro redondeado en corner
-        * y segundo tramo recto hasta lineEnd.
-        */
-        c.arcTo(
-          corner.x,
-          corner.y,
-          lineEnd.x,
-          lineEnd.y,
-          radius
+        c.quadraticCurveTo(
+          con.cpX,
+          con.cpY,
+          lineEndX,
+          lineEndY
         );
 
-        c.lineTo(lineEnd.x, lineEnd.y);
         c.stroke();
-        c.setLineDash([]);
 
         if (con.showHead) {
-          const angle = Math.atan2(dy, dx);
-
           this.drawCurvedArrowHead(
-            tip.x,
-            tip.y,
+            con.x2,
+            con.y2,
             angle,
             con.color,
             head
           );
         }
 
-        c.restore();
-      } else if (con.route === 'quadArc') {
-        c.save();
-        c.globalAlpha *= alpha;
-        c.strokeStyle = con.color;
-        c.lineWidth = con.lineWidth || 3;
-        if (con.roundCap) c.lineCap = 'round';
-        if (con.dashed) c.setLineDash([5, 4]);
-        c.beginPath();
-        c.moveTo(con.x1, con.y1);
-        c.quadraticCurveTo(con.cpX, con.cpY, con.x2, con.y2);
-        c.stroke();
-        c.setLineDash([]);
-        if (con.showHead) {
-          const angle = Math.atan2(con.y2 - con.cpY, con.x2 - con.cpX);
-          this.drawCurvedArrowHead(con.x2, con.y2, angle, con.color, con.head || 9);
-        }
         c.restore();
       } else if (con.route === 'doubleQuadArc') {
         const cx = con.cx ?? 0;
@@ -1565,7 +1623,7 @@
       c.globalAlpha *= a;
 
       if (ptr.labelPosition === 'left') {
-        c.font = ptr.labelFont || '600 15px "IBM Plex Mono", monospace';
+        c.font = ptr.labelFont || '600 15px "Consolas", monospace';
         c.fillStyle = ptr.labelColor || this.theme.TEXT_DARK;
         c.textAlign = 'right';
         c.textBaseline = ptr.labelBaseline || 'middle';
@@ -1575,7 +1633,7 @@
           ptr.y + (ptr.labelOffsetY ?? ptr.h / 2)
         );
       } else {
-        c.font = ptr.labelFont || '19px "IBM Plex Mono", monospace';
+        c.font = ptr.labelFont || '19px "Consolas", monospace';
         c.fillStyle = ptr.labelColor || this.theme.TEXT_DARK;
         c.textAlign = 'center';
         c.textBaseline = ptr.labelBaseline || 'middle';
@@ -1624,21 +1682,21 @@
 
         c.beginPath();
         c.arc(0, 0, r, 0, Math.PI * 2);
-        c.fillStyle = rec.fill || this.theme.DEFAULT;
+        c.fillStyle = rec.fill || this.theme.NODE_VAL_BG;
         c.fill();
-        c.strokeStyle = rec.stroke || rec.fill || this.theme.STROKE;
+        c.strokeStyle = rec.stroke || rec.fill || this.theme.NODE_VAL_STROKE;
         c.lineWidth = rec.lineWidth || 2.2;
         c.stroke();
 
         if (rec.text) {
-          c.fillStyle = rec.textColor || this.theme.TEXT;
+          c.fillStyle = rec.textColor || this.theme.VAL_TEXT;
           c.font = rec.font || '700 18px sans-serif';
           c.textAlign = 'center';
           c.textBaseline = 'middle';
           c.fillText(rec.text, 0, 1);
         }
       } else if (rec.shape === 'emptySlot') {
-        c.strokeStyle = rec.stemColor || this.theme.EDGE;
+        c.strokeStyle = rec.stemColor || this.theme.PTR_BLUE;
         c.lineWidth = 2.5;
         c.lineCap = 'round';
         c.beginPath();
@@ -1655,7 +1713,7 @@
         const pillY = 10;
 
         c.fillStyle = rec.pillFill || this.theme.PILL_BG;
-        c.strokeStyle = rec.pillStroke || this.theme.EDGE;
+        c.strokeStyle = rec.pillStroke || this.theme.PTR_BLUE;
         c.lineWidth = 1.4;
         c.beginPath();
         c.roundRect(-pillW / 2, pillY, pillW, pillH, 9);
@@ -1682,7 +1740,7 @@
             rec.leftLabel.text,
             rec.leftLabel.offsetX,
             rec.leftLabel.offsetY,
-            rec.leftLabel.font || '25px "IBM Plex Mono", monospace',
+            rec.leftLabel.font || '25px "Consolas", monospace',
             'right',
             rec.leftLabel.color || this.theme.TEXT_DARK,
             1
@@ -1739,7 +1797,7 @@
               tl.text,
               cx + cell.w / 2 + (tl.offsetX ?? 0),
               cy - (tl.offsetY ?? 13),
-              tl.font || '15px "IBM Plex Mono", monospace',
+              tl.font || '15px "Consolas", monospace',
               'center',
               tl.color || this.theme.TEXT_DARK,
               tl.alpha ?? 1,
@@ -1752,7 +1810,7 @@
               cell.bottomLabel,
               cx + cell.w / 2,
               cy + ch + 14,
-              '600 12px "IBM Plex Mono", monospace',
+              '600 12px "Consolas", monospace',
               'center',
               this.theme.LEVEL_TEXT,
               1
@@ -1773,7 +1831,7 @@
 
         if (rec.headerLabel) {
           c.save();
-          c.font = rec.headerLabel.font || '24px "IBM Plex Mono", monospace';
+          c.font = rec.headerLabel.font || '24px "Consolas", monospace';
           c.fillStyle = rec.headerLabel.color || this.theme.TEXT_DARK;
           c.textAlign = rec.headerLabel.align || 'center';
           c.textBaseline = rec.headerLabel.baseline || 'alphabetic';
@@ -1878,7 +1936,7 @@
         if (ov.alpha !== undefined) c.globalAlpha *= ov.alpha;
         c.strokeStyle = ov.color;
         c.lineWidth = ov.lineWidth || 2;
-        c.setLineDash([4, 4]);
+        c.setLineDash([8, 6]);
         c.beginPath();
         c.moveTo(ov.x1, ov.y1);
         c.lineTo(ov.x2, ov.y2);
@@ -1922,7 +1980,7 @@
       } else if (ov.kind === 'textLabel') {
         c.save();
         if (ov.alpha !== undefined) c.globalAlpha *= ov.alpha;
-        c.font = ov.font || '18px monospace';
+        c.font = ov.font || '18px "Consolas", monospace';
         c.fillStyle = ov.color || this.theme.TEXT_DARK;
         c.textAlign = ov.align || 'center';
         c.textBaseline = ov.baseline || 'alphabetic';
@@ -2044,7 +2102,7 @@
       }
 
       visible.forEach(chip => {
-        ctx.fillStyle = chip.isLast ? this.theme.PROCESSED : this.theme.DEFAULT;
+        ctx.fillStyle = chip.isLast ? this.theme.PROCESSED : this.theme.NODE_VAL_BG;
         ctx.strokeStyle = chip.isLast ? this.theme.PROCESSED : ctx.fillStyle;
         ctx.lineWidth = 1;
         ctx.beginPath();
@@ -2052,7 +2110,7 @@
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = chip.isLast ? '#FFFFFF' : this.theme.TEXT;
+        ctx.fillStyle = chip.isLast ? this.theme.TEXT_ON_SOLID : this.theme.VAL_TEXT;
         ctx.textAlign = 'center';
         ctx.fillText(chip.txt, curX + chip.w / 2, y + h / 2 + 0.5);
         curX += chip.w + chipGap;

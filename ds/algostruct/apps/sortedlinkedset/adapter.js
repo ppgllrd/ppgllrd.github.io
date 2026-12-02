@@ -1,15 +1,12 @@
 (function (root) {
   const domain = root.AlgoStruct.domains.sortedlinkedset;
   const core = root.AlgoStruct.core;
-  domain.themes = {
-    light: { ...core.CORE_THEMES.light, sortedLinkedSetDark: false },
-    dark: { ...core.CORE_THEMES.dark, sortedLinkedSetDark: true }
-  };
+  domain.themes = core.CORE_THEMES;
   domain.sceneCompiler = {
     handlesInterpolation: true,
     compile({ snapA, snapB, t, theme }) {
       if (!snapA) return { records: [], overlays: [], hideGrid: true };
-      const isDark = theme.sortedLinkedSetDark;
+      const isDark = Boolean(theme?.IS_DARK);
       const view = domain.createView(isDark);
       const renderer = domain.createRenderer(null, null, null, isDark);
       const a = renderer.normalizeScene(view.scene(snapA.resolved.snapshot));

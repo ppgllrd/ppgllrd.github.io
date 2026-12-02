@@ -1,46 +1,12 @@
+
 (function (root) {
   const AlgoStruct = (root.AlgoStruct = root.AlgoStruct || {});
   const domains = (AlgoStruct.domains = AlgoStruct.domains || {});
   const domain = (domains.sortedlinkedset = domains.sortedlinkedset || {});
 
-const LIGHT_THEME = {
-    b: '#1565c0',
-    green: '#00b843',
-    c: '#91f4f4',
-    g: '#b6f8b6',
-    r: '#e60000',
-    valueText: '#E60000',
-    p: '#c78cff',
-    v: '#8d35c9',
-    d: '#EF6C00',
-    k: '#1F2328',
-    muted: '#6b7280',
-    boxBorder: '#b0bec5',
-    hoverRing: '#1565c0',
-    tooltipBg: '#FFFFFF',
-    tooltipBorder: '#D0D7DE'
-};
-
-const DARK_THEME = {
-    b: '#58a6ff',
-    green: '#4ade80',
-    c: '#0d4f5c',
-    g: '#245832',
-    r: '#ff5252',
-    valueText: '#FF8A80',
-    p: '#6f42c1',
-    v: '#c084fc',
-    d: '#FFA726',
-    k: '#e6edf3',
-    muted: '#9da7b3',
-    boxBorder: '#30363d',
-    hoverRing: '#58a6ff',
-    tooltipBg: '#1F2630',
-    tooltipBorder: '#444C56'
-};
-
+const CORE = AlgoStruct.core.CORE_THEMES;
 const UNINITIALIZED = '__UNINITIALIZED__';
-let K = LIGHT_THEME;
+let K = CORE.light;
 
 const LAYER = Object.freeze({
     background: 0,
@@ -76,10 +42,10 @@ const VISUAL = (() => {
         fonts: {
             value: '700 28px "Segoe UI", Arial, sans-serif',
             structValue: '700 30px "Segoe UI", Arial, sans-serif',
-            structLabel: '25px monospace',
-            pointerLabel: '24px monospace',
-            auxPointerLabel: '22px monospace',
-            small: '22px monospace'
+            structLabel: '25px "Consolas", monospace',
+            pointerLabel: '24px "Consolas", monospace',
+            auxPointerLabel: '22px "Consolas", monospace',
+            small: '22px "Consolas", monospace'
         },
         random: {
             minSize: 3,
@@ -111,14 +77,14 @@ class SortedLinkedSetView {
     }
 
     refColor(s, ref, legacyGreen = false) {
-        if ((s.redRefs || []).includes(ref)) return K.r;
-        return legacyGreen || (s.greenRefs || []).includes(ref) ? K.green : K.b;
+        if ((s.redRefs || []).includes(ref)) return K.RED;
+        return legacyGreen || (s.greenRefs || []).includes(ref) ? K.GREEN : K.PTR_BLUE;
     }
 
     obj(o, x) { o.push(x); }
 
     txt(o, id, t, x, y, font = VISUAL.fonts.value, fill = null, align = 'center', base = 'middle', layer = LAYER.text) {
-        this.obj(o, { id, kind: 'text', text: t, x, y, style: { font, fill: fill || K.k, align, baseline: base }, layer });
+        this.obj(o, { id, kind: 'text', text: t, x, y, style: { font, fill: fill || K.TEXT_DARK, align, baseline: base }, layer });
     }
 
     rect(o, id, x, y, w, h, fill, hit = null, layer = LAYER.box, stroke = null) {
@@ -130,12 +96,12 @@ class SortedLinkedSetView {
     }
 
     ar(o, id, x1, y1, x2, y2, col = null, layer = LAYER.arrow) {
-        const color = col || K.b;
+        const color = col || K.PTR_BLUE;
         this.obj(o, { id, kind: 'arrow', x1, y1, x2, y2, style: { stroke: color, fill: color }, lineWidth: 3, layer });
     }
 
     poly(o, id, points, col = null, layer = LAYER.arrow) {
-        this.obj(o, { id, kind: 'polylineArrow', points, style: { stroke: col || K.b }, lineWidth: 3, layer });
+        this.obj(o, { id, kind: 'polylineArrow', points, style: { stroke: col || K.PTR_BLUE }, lineWidth: 3, layer });
     }
 
     nodeById(s, id) { return (s.nodes || []).find(n => n.id === id); }
@@ -144,7 +110,7 @@ class SortedLinkedSetView {
 
     det(o, id, x1, y1, x2, y2, col = null, a = 1) {
         const d = VISUAL.stroke.detourOffset * a, my = y1 + d;
-        this.poly(o, id, [{ x: x1, y: y1 }, { x: x1 + d, y: my }, { x: x2 - d, y: my }, { x: x2, y: y2 }], col || K.b);
+        this.poly(o, id, [{ x: x1, y: y1 }, { x: x1 + d, y: my }, { x: x2 - d, y: my }, { x: x2, y: y2 }], col || K.PTR_BLUE);
     }
 
     scene(s) {
@@ -176,10 +142,10 @@ class SortedLinkedSetView {
             cx: x + w / 2,
             topY: ey
         };
-        this.rect(o, id + ':e', x, ey, w, w, K.g, hit);
-        this.txt(o, id + ':v', n.e, x + w / 2, ey + w / 2 + 2, `700 ${valueFontSize(n.e, 28)}px "Segoe UI", Arial, sans-serif`, K.valueText);
-        this.rect(o, id + ':l', x, y, w, w, K.c, hit, LAYER.box);
-        this.rect(o, id + ':r', x + w, y, w, w, K.c, hit, LAYER.box);
+        this.rect(o, id + ':e', x, ey, w, w, K.NODE_VAL_BG, hit);
+        this.txt(o, id + ':v', n.e, x + w / 2, ey + w / 2 + 2, `700 ${valueFontSize(n.e, 28)}px "Segoe UI", Arial, sans-serif`, K.VAL_TEXT);
+        this.rect(o, id + ':l', x, y, w, w, K.NODE_PTR_BG, hit, LAYER.box);
+        this.rect(o, id + ':r', x + w, y, w, w, K.NODE_PTR_BG, hit, LAYER.box);
         const elementColor = this.refColor(s, 'element:' + n.id);
         const nextColor = this.refColor(s, 'next:' + n.id);
         const nextUninitialized = n.next === UNINITIALIZED;
@@ -192,15 +158,15 @@ class SortedLinkedSetView {
 
     struct(o, s) {
         const x = VISUAL.struct.x, y = VISUAL.struct.y, w = this.c, h = this.c;
-        this.txt(o, 'set:lab', 'set', x - 135, y - 70, VISUAL.fonts.structLabel, K.k, 'right');
-        this.rect(o, 'set:box', x - 125, y - 108, w, h, K.p);
-        this.cir(o, 'set:dot', x - 125 + w / 2, y - 108 + h / 2, 8, K.v);
-        [['first', K.c, s.firstId], ['size', K.g, s.size]].forEach((r, i) => {
+        this.txt(o, 'set:lab', 'set', x - 135, y - 70, VISUAL.fonts.structLabel, K.TEXT_DARK, 'right');
+        this.rect(o, 'set:box', x - 125, y - 108, w, h, K.HANDLE_BG);
+        this.cir(o, 'set:dot', x - 125 + w / 2, y - 108 + h / 2, 8, K.HANDLE_ARROW);
+        [['first', K.NODE_PTR_BG, s.firstId], ['size', K.NODE_VAL_BG, s.size]].forEach((r, i) => {
             const yy = y + i * h, id = 'st:' + r[0];
-            this.txt(o, id + ':lab', r[0], x - 16, yy + h / 2, VISUAL.fonts.structLabel, K.k, 'right');
+            this.txt(o, id + ':lab', r[0], x - 16, yy + h / 2, VISUAL.fonts.structLabel, K.TEXT_DARK, 'right');
             this.rect(o, id + ':box', x, yy, w, h, r[1], null, LAYER.box);
             if (r[0] === 'size') {
-                this.txt(o, id + ':val', String(r[2]), x + w / 2, yy + h / 2 + 2, `700 ${valueFontSize(r[2], 30)}px "Segoe UI", Arial, sans-serif`, K.valueText);
+                this.txt(o, id + ':val', String(r[2]), x + w / 2, yy + h / 2 + 2, `700 ${valueFontSize(r[2], 30)}px "Segoe UI", Arial, sans-serif`, K.VAL_TEXT);
             } else {
                 this.cir(o, id + ':dot', x + w / 2, yy + h / 2, 8, this.refColor(s, 'first'));
             }
@@ -209,7 +175,7 @@ class SortedLinkedSetView {
 
     structArrows(o, s) {
         const x = VISUAL.struct.x, y = VISUAL.struct.y, w = this.c, h = this.c;
-        this.ar(o, 'a:set', x - 125 + w / 2, y - 108 + h / 2, x, y + 8, K.v);
+        this.ar(o, 'a:set', x - 125 + w / 2, y - 108 + h / 2, x, y + 8, K.HANDLE_ARROW);
         const f = this.nodeById(s, s.firstId);
         if (f) {
             const a = s.firstDetourAmount ?? (s.detourFirst ? 1 : 0);
@@ -236,19 +202,19 @@ class SortedLinkedSetView {
     fieldObject(o, prefix, label, x, y, rows, ref = true) {
         const w = this.c, h = this.c;
         if (ref) {
-            this.txt(o, prefix + ':reflab', label, x - 135, y - 70, VISUAL.fonts.structLabel, K.k, 'right');
-            this.rect(o, prefix + ':ref', x - 125, y - 108, w, h, K.p);
-            this.cir(o, prefix + ':refdot', x - 125 + w / 2, y - 108 + h / 2, 8, K.v);
-            this.ar(o, prefix + ':refar', x - 125 + w / 2, y - 108 + h / 2, x, y + 8, K.v);
+            this.txt(o, prefix + ':reflab', label, x - 135, y - 70, VISUAL.fonts.structLabel, K.TEXT_DARK, 'right');
+            this.rect(o, prefix + ':ref', x - 125, y - 108, w, h, K.HANDLE_BG);
+            this.cir(o, prefix + ':refdot', x - 125 + w / 2, y - 108 + h / 2, 8, K.HANDLE_ARROW);
+            this.ar(o, prefix + ':refar', x - 125 + w / 2, y - 108 + h / 2, x, y + 8, K.HANDLE_ARROW);
         }
         rows.forEach((r, i) => {
             const yy = y + i * h, id = prefix + ':' + r.label;
-            this.txt(o, id + ':lab', r.label, x - 16, yy + h / 2, r.font || VISUAL.fonts.structLabel, K.k, 'right');
+            this.txt(o, id + ':lab', r.label, x - 16, yy + h / 2, r.font || VISUAL.fonts.structLabel, K.TEXT_DARK, 'right');
             this.rect(o, id + ':box', x, yy, w, h, r.fill, null, LAYER.box);
             if (r.type === 'value') {
-                this.txt(o, id + ':val', String(r.value), x + w / 2, yy + h / 2 + 2, r.valueFont || `700 ${valueFontSize(r.value, 30)}px "Segoe UI", Arial, sans-serif`, K.valueText);
+                this.txt(o, id + ':val', String(r.value), x + w / 2, yy + h / 2 + 2, r.valueFont || `700 ${valueFontSize(r.value, 30)}px "Segoe UI", Arial, sans-serif`, K.VAL_TEXT);
             } else if (!r.uninitialized) {
-                this.cir(o, id + ':dot', x + w / 2, yy + h / 2, 8, r.dot || K.b);
+                this.cir(o, id + ':dot', x + w / 2, yy + h / 2, 8, r.dot || K.PTR_BLUE);
             }
         });
     }
@@ -257,9 +223,9 @@ class SortedLinkedSetView {
         const f = s.finder, x = f.x, y = f.y, w = this.c, h = this.c;
         const currentInitialized = f.current !== UNINITIALIZED;
         this.fieldObject(o, 'finder', 'finder', x, y, [
-            { label: 'previous', fill: K.c, dot: this.refColor(s, 'finder:previous') },
-            { label: 'current', fill: K.c, dot: this.refColor(s, 'finder:current'), uninitialized: !currentInitialized },
-            { label: 'found', fill: K.g, type: 'value', value: f.found === null ? '?' : f.found, valueFont: 'bold 18px monospace' }
+            { label: 'previous', fill: K.NODE_PTR_BG, dot: this.refColor(s, 'finder:previous') },
+            { label: 'current', fill: K.NODE_PTR_BG, dot: this.refColor(s, 'finder:current'), uninitialized: !currentInitialized },
+            { label: 'found', fill: K.NODE_VAL_BG, type: 'value', value: f.found === null ? '?' : f.found, valueFont: 'bold 18px "Consolas", monospace' }
         ]);
         const p = this.nodeById(s, f.previous);
         const c = currentInitialized ? this.nodeById(s, f.current) : null;
@@ -272,8 +238,8 @@ class SortedLinkedSetView {
 
     auxBox(o, s, v) {
         const w = this.c, h = this.c, id = 'var:' + v.label;
-        this.txt(o, id + ':lab', v.label, v.x - 14, v.y + h / 2, VISUAL.fonts.auxPointerLabel, K.k, 'right');
-        this.rect(o, id + ':box', v.x, v.y, w, h, K.c);
+        this.txt(o, id + ':lab', v.label, v.x - 14, v.y + h / 2, VISUAL.fonts.auxPointerLabel, K.TEXT_DARK, 'right');
+        this.rect(o, id + ':box', v.x, v.y, w, h, K.NODE_PTR_BG);
         const ptrColor = this.refColor(s, 'var:' + v.label);
         this.cir(o, id + ':dot', v.x + w / 2, v.y + h / 2, 8, ptrColor);
         const t = this.nodeById(s, v.target);
@@ -293,7 +259,7 @@ class SortedLinkedSetView {
                     h: h + 4,
                     radius: 10,
                     transparentBorder: 0,
-                    style: { fill: false, stroke: K.r },
+                    style: { fill: false, stroke: K.RED },
                     lineWidth: 5,
                     layer: LAYER.overlay - 1
                 });
@@ -307,26 +273,26 @@ class SortedLinkedSetView {
     iterator(o, s) {
         const it = s.iterator, cx = it.x, cy = it.y, ix = cx - 85, iy = cy - 60, w = this.c, h = this.c;
         const itL = { box: LAYER.background + 1, arrow: LAYER.background + 2, dot: LAYER.background + 3, text: LAYER.background + 4 };
-        this.txt(o, 'it:lab', 'iterator', ix - 10, iy + 40, VISUAL.fonts.pointerLabel, K.k, 'right', 'alphabetic', itL.text);
-        this.rect(o, 'it:ref', ix, iy, w, h, K.p, null, itL.box);
-        this.cir(o, 'it:rd', ix + w / 2, iy + h / 2, 8, K.v, itL.dot);
-        this.txt(o, 'it:cl', 'current', cx + 30, cy - 10, VISUAL.fonts.pointerLabel, K.k, 'center', 'alphabetic', itL.text);
-        this.rect(o, 'it:cur', cx, cy, w, h, K.c, null, itL.box);
+        this.txt(o, 'it:lab', 'iterator', ix - 10, iy + 40, VISUAL.fonts.pointerLabel, K.TEXT_DARK, 'right', 'alphabetic', itL.text);
+        this.rect(o, 'it:ref', ix, iy, w, h, K.HANDLE_BG, null, itL.box);
+        this.cir(o, 'it:rd', ix + w / 2, iy + h / 2, 8, K.HANDLE_ARROW, itL.dot);
+        this.txt(o, 'it:cl', 'current', cx + 30, cy - 10, VISUAL.fonts.pointerLabel, K.TEXT_DARK, 'center', 'alphabetic', itL.text);
+        this.rect(o, 'it:cur', cx, cy, w, h, K.NODE_PTR_BG, null, itL.box);
         const iteratorColor = this.refColor(s, 'iterator:current');
         const initialized = it.target !== UNINITIALIZED;
         if (initialized) this.cir(o, 'it:cd', cx + w / 2, cy + h / 2, 8, iteratorColor, itL.dot);
-        this.ar(o, 'it:a1', ix + w / 2, iy + h / 2, cx, cy + h / 2, K.v, itL.arrow);
+        this.ar(o, 'it:a1', ix + w / 2, iy + h / 2, cx, cy + h / 2, K.HANDLE_ARROW, itL.arrow);
         const t = this.nodeById(s, it.target);
         if (initialized && t) this.ar(o, 'it:a2', cx + w / 2, cy + h / 2, t.x, t.y, iteratorColor, itL.arrow);
     }
 
     setOperationExtras(o, s) {
-        if (s.opLabels) s.opLabels.forEach((l, i) => this.txt(o, 'oplab:' + i, l.text, l.x, l.y, 'bold 24px Arial', K.k, 'left'));
+        if (s.opLabels) s.opLabels.forEach((l, i) => this.txt(o, 'oplab:' + i, l.text, l.x, l.y, 'bold 24px Arial', K.TEXT_DARK, 'left'));
         if (s.opSetStructs) {
             s.opSetStructs.forEach((st, i) => {
                 this.fieldObject(o, 'opset:' + i, st.label, st.x, st.y, [
-                    { label: 'first', fill: K.c, dot: this.refColor(s, 'result:first') },
-                    { label: 'size', fill: K.g, type: 'value', value: st.size }
+                    { label: 'first', fill: K.NODE_PTR_BG, dot: this.refColor(s, 'result:first') },
+                    { label: 'size', fill: K.NODE_VAL_BG, type: 'value', value: st.size }
                 ], true);
                 const f = this.nodeById(s, st.firstId);
                 if (f) this.ar(o, 'opset:' + i + ':first', st.x + this.c / 2, st.y + this.c / 2, f.x, f.y + this.c / 2, this.refColor(s, 'result:first'));
@@ -335,9 +301,9 @@ class SortedLinkedSetView {
         if (s.builderStruct) {
             const b = s.builderStruct;
             this.fieldObject(o, 'builder', 'builder', b.x, b.y, [
-                { label: 'first', fill: K.c, dot: this.refColor(s, 'builder:first') },
-                { label: 'last', fill: K.c },
-                { label: 'size', fill: K.g, type: 'value', value: b.size }
+                { label: 'first', fill: K.NODE_PTR_BG, dot: this.refColor(s, 'builder:first') },
+                { label: 'last', fill: K.NODE_PTR_BG },
+                { label: 'size', fill: K.NODE_VAL_BG, type: 'value', value: b.size }
             ], true);
             const f = this.nodeById(s, b.firstId), l = this.nodeById(s, b.lastId);
             if (f) this.ar(o, 'builder:firstar', b.x + this.c / 2, b.y + this.c / 2, f.x, f.y + this.c / 2, this.refColor(s, 'builder:first'));
@@ -346,7 +312,7 @@ class SortedLinkedSetView {
                     { x: b.x + this.c / 2, y: b.y + this.c + this.c / 2 },
                     { x: Math.max(b.x + 90, l.x - 70), y: b.y + this.c + this.c / 2 },
                     { x: l.x, y: l.y + 2 * this.c / 3 }
-                ], K.b);
+                ], K.PTR_BLUE);
             }
         }
         if (s.nextVars) s.nextVars.forEach(v => this.auxBox(o, s, v));
@@ -499,19 +465,19 @@ drawHoverTooltip(hit) {
     const w = c.measureText(labelText).width + 18;
     const h = 25;
 
-    c.fillStyle = K.tooltipBg;
-    c.strokeStyle = K.tooltipBorder;
+    c.fillStyle = K.PILL_BG;
+    c.strokeStyle = K.PILL_BORDER;
     c.lineWidth = 1;
     c.beginPath();
     c.roundRect(-w / 2, -h, w, h, 5);
     c.fill();
     c.stroke();
 
-    c.shadowColor = 'rgba(0,0,0,0)';
+    c.shadowColor = K.TRANSPARENT;
     c.shadowBlur = 0;
     c.shadowOffsetY = 0;
 
-    c.fillStyle = K.b;
+    c.fillStyle = K.PTR_BLUE;
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.fillText(labelText, 0, -h / 2);
@@ -524,8 +490,8 @@ drawObject(o) {
     c.save();
     if (o.alpha !== undefined) c.globalAlpha *= o.alpha;
     const st = o.style || {};
-    c.fillStyle = st.fill || '#fff';
-    c.strokeStyle = st.stroke || K.boxBorder;
+    c.fillStyle = st.fill || K.BADGE_BG;
+    c.strokeStyle = st.stroke || K.PILL_BORDER;
     c.lineWidth = o.lineWidth ?? st.lineWidth ?? 1;
     c.font = st.font || '24px Arial';
     c.textAlign = st.align || 'center';
@@ -535,7 +501,7 @@ drawObject(o) {
         const isHovered = this.hoveredHit && o.hit && o.hit.nodeId === this.hoveredHit.nodeId;
         this.roundOrRect(o, st);
         if (isHovered) {
-            c.strokeStyle = K.hoverRing;
+            c.strokeStyle = K.RING_FOCUS;
             c.lineWidth = 3;
             c.stroke();
         } else if (st.stroke) {
@@ -543,7 +509,7 @@ drawObject(o) {
         }
         if (o.hit) this.hitObjects.push({ x: o.x, y: o.y, w: o.w, h: o.h, hit: o.hit });
     } else if (o.kind === 'text') {
-        c.fillStyle = st.fill || K.k;
+        c.fillStyle = st.fill || K.TEXT_DARK;
         c.fillText(String(o.text), o.x, o.y);
     } else if (o.kind === 'circle') {
         c.beginPath();
@@ -556,9 +522,9 @@ drawObject(o) {
         c.lineTo(o.x2, o.y2);
         c.stroke();
     } else if (o.kind === 'arrow') {
-        this.arrow(o.x1, o.y1, o.x2, o.y2, st.stroke || st.fill || K.b, o.lineWidth ?? 3);
+        this.arrow(o.x1, o.y1, o.x2, o.y2, st.stroke || st.fill || K.PTR_BLUE, o.lineWidth ?? 3);
     } else if (o.kind === 'polylineArrow') {
-        this.polylineArrow(o.points, st.stroke || K.b, o.lineWidth ?? 3);
+        this.polylineArrow(o.points, st.stroke || K.PTR_BLUE, o.lineWidth ?? 3);
     } else if (o.kind === 'cross') {
         this.cross(o.x, o.y, o.w, o.h);
     } else if (o.kind === 'flashRect') {
@@ -587,7 +553,7 @@ roundOrRect(o, st) {
 }
 
 arrow(x1, y1, x2, y2, col = null, lw = 3) {
-    const color = col || K.b;
+    const color = col || K.PTR_BLUE;
     const c = this.ctx;
     c.save();
     c.strokeStyle = color;
@@ -604,7 +570,7 @@ arrow(x1, y1, x2, y2, col = null, lw = 3) {
 
 polylineArrow(points, col = null, lw = 3) {
     if (!points || points.length < 2) return;
-    const color = col || K.b;
+    const color = col || K.PTR_BLUE;
     const c = this.ctx;
     c.save();
     c.strokeStyle = color;
@@ -629,7 +595,7 @@ head(x1, y1, x2, y2, col = null) {
     const a = Math.atan2(y2 - y1, x2 - x1);
     const size = 17;
     c.save();
-    c.fillStyle = col || K.b;
+    c.fillStyle = col || K.PTR_BLUE;
     c.translate(x2, y2);
     c.rotate(a);
     c.beginPath();
@@ -645,7 +611,7 @@ flashRect(x, y, w, h, r = 8) {
     const c = this.ctx;
     c.save();
     c.globalAlpha = this.flashAlpha();
-    c.strokeStyle = K.r;
+    c.strokeStyle = K.RED;
     c.lineWidth = 5;
     c.beginPath();
     c.roundRect(x, y, w, h, r);
@@ -657,7 +623,7 @@ flashCircle(x, y, r) {
     const c = this.ctx;
     c.save();
     c.globalAlpha = this.flashAlpha();
-    c.strokeStyle = K.r;
+    c.strokeStyle = K.RED;
     c.lineWidth = 5;
     c.beginPath();
     c.arc(x, y, r, 0, Math.PI * 2);
@@ -669,7 +635,7 @@ cross(x, y, w, h) {
     const c = this.ctx;
     c.save();
     c.globalAlpha = this.flashAlpha();
-    c.strokeStyle = K.r;
+    c.strokeStyle = K.RED;
     c.lineWidth = 6;
     const p = VISUAL.drawing.crossPadding;
     c.beginPath();
@@ -688,7 +654,7 @@ lFlash(o) {
     const x = o.x, y = o.y, elemY = o.elemY;
     c.save();
     c.globalAlpha = this.flashAlpha();
-    c.strokeStyle = K.r;
+    c.strokeStyle = K.RED;
     c.lineWidth = 5;
     c.beginPath();
     c.moveTo(x - p + r, elemY - p);
@@ -714,14 +680,14 @@ lFlash(o) {
   domain.VISUAL = VISUAL;
   domain.UNINITIALIZED = UNINITIALIZED;
   domain.createRenderer = function (ctx, camera, hit, isDark) {
-    K = isDark ? DARK_THEME : LIGHT_THEME;
+    K = isDark ? CORE.dark : CORE.light;
     return new OriginalRenderer(ctx, camera, hit);
   };
   domain.createView = function (isDark = false) {
     const view = new SortedLinkedSetView();
     return {
       scene(snapshot) {
-        K = isDark ? DARK_THEME : LIGHT_THEME;
+        K = isDark ? CORE.dark : CORE.light;
         return view.scene(snapshot);
       }
     };

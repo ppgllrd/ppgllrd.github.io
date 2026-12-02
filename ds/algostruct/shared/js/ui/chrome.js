@@ -143,7 +143,16 @@
     }, duration);
   };
 
-  function createLegendSwatch(item) {
+  function resolveLegendColor(item, activeTheme, keyProp, directProp) {
+    if (item[keyProp] && activeTheme && activeTheme[item[keyProp]]) {
+      return activeTheme[item[keyProp]];
+    }
+    return item[directProp];
+  }
+
+  function createLegendSwatch(item, activeTheme) {
+    const color = resolveLegendColor(item, activeTheme, 'colorKey', 'color');
+    const borderColor = resolveLegendColor(item, activeTheme, 'borderColorKey', 'borderColor');
     switch (item.swatchKind) {
       case 'bstCircle':
         return el('span', { className: 'swatch-avl-circle' }, [
@@ -172,13 +181,13 @@
           el('span', { className: 'swatch-avl-struct-val', textContent: 'V' }),
           el('span', { className: 'swatch-avl-struct-arrow', textContent: '←' }),
           el('span', { className: 'swatch-avl-struct-cells' }, [
-            el('span', { className: 'swatch-avl-struct-c', style: 'background:#D69EFF' }, [
+            el('span', { className: 'swatch-avl-struct-c is-elem' }, [
               el('span', { className: 'swatch-avl-struct-dot' })
             ]),
-            el('span', { className: 'swatch-avl-struct-c', style: 'background:#9BF7FF' }, [
+            el('span', { className: 'swatch-avl-struct-c is-ptr' }, [
               el('span', { className: 'swatch-avl-struct-dot' })
             ]),
-            el('span', { className: 'swatch-avl-struct-c', style: 'background:#9BF7FF' }, [
+            el('span', { className: 'swatch-avl-struct-c is-ptr' }, [
               el('span', { className: 'swatch-avl-struct-dot' })
             ])
           ])
@@ -189,18 +198,17 @@
           el('span', { className: 'swatch-avl-struct-val', textContent: 'V' }),
           el('span', { className: 'swatch-avl-struct-arrow', textContent: '←' }),
           el('span', { className: 'swatch-avl-struct-cells' }, [
-            el('span', { className: 'swatch-avl-struct-c', style: 'background:#D69EFF' }, [
+            el('span', { className: 'swatch-avl-struct-c is-elem' }, [
               el('span', { className: 'swatch-avl-struct-dot' })
             ]),
             el('span', {
-              className: 'swatch-avl-struct-c',
-              style: 'width:10px;background:#FFF95B;color:#C60000',
+              className: 'swatch-avl-struct-c is-meta',
               textContent: item.swatchKind === 'maxiphobicStruct' ? 'W' : 'H'
             }),
-            el('span', { className: 'swatch-avl-struct-c', style: 'background:#9BF7FF' }, [
+            el('span', { className: 'swatch-avl-struct-c is-ptr' }, [
               el('span', { className: 'swatch-avl-struct-dot' })
             ]),
-            el('span', { className: 'swatch-avl-struct-c', style: 'background:#9BF7FF' }, [
+            el('span', { className: 'swatch-avl-struct-c is-ptr' }, [
               el('span', { className: 'swatch-avl-struct-dot' })
             ])
           ])
@@ -215,13 +223,13 @@
         ]);
       case 'dashedLine': {
         const dLine = el('span', { className: 'swatch-dashed-line' });
-        if (item.color) dLine.style.borderTopColor = item.color;
+        if (color) dLine.style.borderTopColor = color;
         return dLine;
       }
       case 'colorBox': {
         const box = el('span', { className: 'swatch-box' });
-        if (item.color) box.style.backgroundColor = item.color;
-        if (item.borderColor) box.style.borderColor = item.borderColor;
+        if (color) box.style.backgroundColor = color;
+        if (borderColor) box.style.borderColor = borderColor;
         return box;
       }
       case 'ptrBox':
@@ -232,18 +240,18 @@
         return el('span', { className: 'swatch-ptr', textContent: '→' });
       case 'dot': {
         const dot = el('span', { className: 'swatch-dot' });
-        if (item.color) dot.style.backgroundColor = item.color;
-        if (item.borderColor) dot.style.border = `1px solid ${item.borderColor}`;
+        if (color) dot.style.backgroundColor = color;
+        if (borderColor) dot.style.border = `1px solid ${borderColor}`;
         return dot;
       }
       case 'line': {
         const line = el('span', { className: `swatch-line${item.thick ? ' thick' : ''}` });
-        if (item.color) line.style.backgroundColor = item.color;
+        if (color) line.style.backgroundColor = color;
         return line;
       }
       case 'symbol': {
         const sym = el('span', { className: 'swatch-symbol', textContent: item.symbol || '' });
-        if (item.color) sym.style.color = item.color;
+        if (color) sym.style.color = color;
         return sym;
       }
       default:
@@ -348,6 +356,7 @@
         el('a', {
           className: 'nav-pill',
           href: item.href,
+          title: item.fullTitle || item.shortLabel,
           'aria-current': item.id === descriptor.id ? 'page' : null,
           textContent: item.shortLabel
         })
@@ -639,6 +648,12 @@
       stepFwdBtn.disabled = !hasSteps || atEnd;
       skipBtn.disabled = !hasSteps || atEnd;
       pauseBtn.textContent = pb.state === 'STEP_WAIT' ? 'Next' : pb.isPaused ? 'Resume' : 'Pause';
+      pauseBtn.title =
+        pb.state === 'STEP_WAIT'
+          ? 'Advance to next step (Space)'
+          : pb.isPaused
+            ? 'Resume animation (Space)'
+            : 'Pause animation (Space)';
       pauseBtn.className = `btn btn-pause ${pb.state === 'STEP_WAIT' ? 'btn-teal' : 'btn-slate'}`;
 
       stepModeCheckbox.checked = snap.stepMode;
@@ -656,15 +671,17 @@
       domainMetaEl.textContent = stats.metaText;
 
       // Legend items
-      const legendItems = descriptor.getLegendItems(snap.viewOpts);
-      const legendKey = legendItems.map(i => `${i.id}:${i.swatchKind}`).join('|');
+      const activeThemes = appPlugin.themes || AlgoStruct.core.CORE_THEMES;
+      const activeTheme = snap.isDark ? activeThemes.dark : activeThemes.light;
+      const legendItems = descriptor.getLegendItems(snap.viewOpts, activeTheme);
+      const legendKey = `${snap.isDark ? 'D' : 'L'}|${legendItems.map(i => `${i.id}:${i.swatchKind}:${i.colorKey || i.color || ''}:${i.borderColorKey || i.borderColor || ''}`).join('|')}`;
       if (legendKey !== lastLegendKey) {
         lastLegendKey = legendKey;
         legendList.innerHTML = '';
         for (const item of legendItems) {
           legendList.appendChild(
             el('div', { className: 'legend-row' }, [
-              createLegendSwatch(item),
+              createLegendSwatch(item, activeTheme),
               el('span', { className: 'legend-label', textContent: item.label })
             ])
           );

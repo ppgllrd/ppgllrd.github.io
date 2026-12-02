@@ -10,11 +10,11 @@
     helpTitle: 'TaskScheduler',
     getLegendItems() {
       return [
-        { id: 'task', label: 'task fields', swatchKind: 'colorBox', color: '#fff59d' },
-        { id: 'pointer', label: 'pointer field', swatchKind: 'colorBox', color: '#91f4f4' },
-        { id: 'scalar', label: 'scalar value', swatchKind: 'colorBox', color: '#b6f8b6' },
-        { id: 'read', label: 'pointer read', swatchKind: 'dot', color: '#00b843' },
-        { id: 'write', label: 'pointer write / free', swatchKind: 'dot', color: '#e60000' }
+        { id: 'task', label: 'task fields', swatchKind: 'colorBox', colorKey: 'WARM_CELL_BG' },
+        { id: 'pointer', label: 'pointer field', swatchKind: 'colorBox', colorKey: 'NODE_PTR_BG' },
+        { id: 'scalar', label: 'scalar value', swatchKind: 'colorBox', colorKey: 'NODE_VAL_BG' },
+        { id: 'read', label: 'pointer read', swatchKind: 'dot', colorKey: 'GREEN' },
+        { id: 'write', label: 'pointer write / free', swatchKind: 'dot', colorKey: 'RED' }
       ];
     },
     helpSections: [

@@ -216,23 +216,28 @@
     return edgeSet;
   }
 
+  function resolveColorKey(theme, colorKey) {
+    if (!colorKey || colorKey === 'DEFAULT') return theme.NODE_VAL_BG;
+    return theme[colorKey] || theme.NODE_VAL_BG;
+  }
+
   function buildTooltip(node, theme, hh) {
     const bf = node.bf;
     let bfText = 'Balanced (0)';
-    let color = theme.BF_BALANCED;
+    let color = theme.POSITIVE_LABEL;
 
     if (bf > 1) {
       bfText = `Left Heavy (+${bf}) - Unbalanced`;
-      color = theme.BF_UNBALANCED;
+      color = theme.DELETE;
     } else if (bf === 1) {
       bfText = 'Left Heavy (+1)';
-      color = theme.BF_TILT;
+      color = theme.DANGLING;
     } else if (bf < -1) {
       bfText = `Right Heavy (${bf}) - Unbalanced`;
-      color = theme.BF_UNBALANCED;
+      color = theme.DELETE;
     } else if (bf === -1) {
       bfText = 'Right Heavy (-1)';
-      color = theme.BF_TILT;
+      color = theme.DANGLING;
     }
 
     return {
@@ -245,9 +250,9 @@
   function compileCircleRecord(n, theme, showBalanceFactor, isHovered, alpha) {
     const { AVL_METRICS } = avl;
     const r = AVL_METRICS.nodeRadius;
-    const fill = theme[n.colorKey] || theme.DEFAULT;
-    let textColor = '#FFFFFF';
-    if (n.colorKey === 'DEFAULT') textColor = theme.TEXT;
+    const fill = resolveColorKey(theme, n.colorKey);
+    let textColor = theme.TEXT_ON_SOLID;
+    if (!n.colorKey || n.colorKey === 'DEFAULT') textColor = theme.VAL_TEXT;
     else if (n.colorKey === 'CHECK') textColor = theme.CHECK_TEXT;
     else if (n.colorKey === 'CHILD') textColor = theme.CHILD_TEXT;
     else if (n.colorKey === 'FOUND') textColor = theme.FOUND_TEXT;
@@ -261,17 +266,17 @@
         y: -r * 0.72,
         r: 10,
         fill: theme.BADGE_BG,
-        stroke: theme.EDGE,
+        stroke: theme.PTR_BLUE,
         lineWidth: 1.2,
         text: String(n.height),
-        textColor: theme.EDGE,
-        font: '700 10px "Plus Jakarta Sans", sans-serif'
+        textColor: theme.PTR_BLUE,
+        font: '700 10px "Segoe UI", Arial, sans-serif'
       }
     ];
 
     if (showBalanceFactor) {
       const bfColor =
-        Math.abs(n.bf) > 1 ? theme.BF_UNBALANCED : n.bf === 0 ? theme.BF_BALANCED : theme.BF_TILT;
+        Math.abs(n.bf) > 1 ? theme.DELETE : n.bf === 0 ? theme.POSITIVE_LABEL : theme.DANGLING;
       badges.push({
         x: -r * 0.72,
         y: -r * 0.72,
@@ -281,7 +286,7 @@
         lineWidth: 1.3,
         text: n.bf > 0 ? `+${n.bf}` : `${n.bf}`,
         textColor: bfColor,
-        font: '700 9.5px "Plus Jakarta Sans", sans-serif'
+        font: '700 9.5px "Segoe UI", Arial, sans-serif'
       });
     }
 
@@ -302,7 +307,7 @@
       ringColor: isHovered ? theme.RING_FOCUS : null,
       text: str,
       textColor,
-      font: `700 ${fontSize}px "Plus Jakarta Sans", sans-serif`,
+      font: `700 ${fontSize}px "Segoe UI", Arial, sans-serif`,
       badges,
       hitBoxes: [{ shape: 'circle', offsetX: 0, offsetY: 0, r }],
       tooltip: buildTooltip(n, theme, r)
@@ -340,15 +345,15 @@
     const xLeft = xHeight + hW + gap;
     const xRight = xLeft + ptrW + gap;
 
-    const isHighlighted = n.colorKey !== 'DEFAULT';
-    let valFill = theme.STRUCT_VAL_BG;
-    let valTextCol = theme.STRUCT_VAL_TEXT;
+    const isHighlighted = Boolean(n.colorKey && n.colorKey !== 'DEFAULT');
+    let valFill = theme.NODE_VAL_BG;
+    let valTextCol = theme.VAL_TEXT;
     if (isHighlighted) {
-      valFill = theme[n.colorKey] || theme.DEFAULT;
+      valFill = resolveColorKey(theme, n.colorKey);
       if (n.colorKey === 'CHECK') valTextCol = theme.CHECK_TEXT;
       else if (n.colorKey === 'CHILD') valTextCol = theme.CHILD_TEXT;
       else if (n.colorKey === 'FOUND') valTextCol = theme.FOUND_TEXT;
-      else valTextCol = '#FFFFFF';
+      else valTextCol = theme.TEXT_ON_SOLID;
     }
 
     const str = String(n.value);
@@ -364,7 +369,7 @@
         radius: 4,
         text: str,
         textColor: valTextCol,
-        font: `600 ${valFontSize}px "Plus Jakarta Sans", sans-serif`
+        font: `600 ${valFontSize}px "Segoe UI", Arial, sans-serif`
       },
       {
         offsetX: xElem + hw,
@@ -380,10 +385,10 @@
         w: hW,
         h,
         radius: 4,
-        fill: theme.STRUCT_HEIGHT_BG,
+        fill: theme.STRUCT_META_BG,
         text: String(n.height),
-        textColor: theme.STRUCT_HEIGHT_TEXT,
-        font: '600 18px "Plus Jakarta Sans", sans-serif'
+        textColor: theme.STRUCT_META_TEXT,
+        font: '600 18px "Segoe UI", Arial, sans-serif'
       },
       {
         offsetX: xLeft + hw,
@@ -391,7 +396,7 @@
         w: ptrW,
         h,
         radius: 4,
-        fill: theme.STRUCT_PTR_BG
+        fill: theme.NODE_PTR_BG
       },
       {
         offsetX: xRight + hw,
@@ -399,7 +404,7 @@
         w: ptrW,
         h,
         radius: 4,
-        fill: theme.STRUCT_PTR_BG
+        fill: theme.NODE_PTR_BG
       }
     ];
 
@@ -416,7 +421,7 @@
         y1: dotWorldY,
         x2: tipWorldX,
         y2: dotWorldY,
-        color: theme.STRUCT_ARROW,
+        color: theme.PTR_BLUE,
         alpha,
         lineWidth: 2.2 * sc,
         head: 10 * sc
@@ -425,14 +430,14 @@
         x: dotWorldX,
         y: dotWorldY,
         r: 4.2 * sc,
-        color: theme.STRUCT_ARROW,
+        color: theme.PTR_BLUE,
         alpha
       });
 
       const handleNullCell = (cellCenterOffsetX, side, hasChild) => {
         const isActiveNull = Boolean(!hasChild && activeNull && activeNull.side === side);
         if (!hasChild && (showNulls || isActiveNull)) {
-          const dotCol = isActiveNull && activeNull ? theme[activeNull.colorKey] : theme.STRUCT_ARROW;
+          const dotCol = isActiveNull && activeNull ? resolveColorKey(theme, activeNull.colorKey) : theme.PTR_BLUE;
           const cx = n.x + cellCenterOffsetX * sc;
           dots.push({
             x: cx,
@@ -456,7 +461,7 @@
               lineWidth: 1.4,
               text: 'null',
               textColor: dotCol,
-              font: '700 9.5px "IBM Plex Mono", monospace',
+              font: '700 9.5px "Consolas", monospace',
               alpha
             });
           }
@@ -470,7 +475,7 @@
     const badges = [];
     if (showBalanceFactor) {
       const bfColor =
-        Math.abs(n.bf) > 1 ? theme.BF_UNBALANCED : n.bf === 0 ? theme.BF_BALANCED : theme.BF_TILT;
+        Math.abs(n.bf) > 1 ? theme.DELETE : n.bf === 0 ? theme.POSITIVE_LABEL : theme.DANGLING;
       badges.push({
         x: w + 2,
         y: -2,
@@ -480,7 +485,7 @@
         lineWidth: 1.3,
         text: n.bf > 0 ? `+${n.bf}` : `${n.bf}`,
         textColor: bfColor,
-        font: '700 9.5px "Plus Jakarta Sans", sans-serif'
+        font: '700 9.5px "Segoe UI", Arial, sans-serif'
       });
     }
 
@@ -551,7 +556,7 @@
       x: x1,
       y: y1,
       r: 4.2 * pScale,
-      color: theme.STRUCT_ARROW,
+      color: theme.PTR_BLUE,
       alpha: edgeAlpha
     });
   }
@@ -580,14 +585,14 @@
             id: 'ptr:root',
             label: 'root',
             labelPosition: 'left',
-            labelColor: theme.STRUCT_ROOT_TEXT,
-            labelFont: '600 15px "IBM Plex Mono", monospace',
+            labelColor: theme.TEXT_DARK,
+            labelFont: '600 15px "Consolas", monospace',
             x: -AVL_METRICS.structPtrW / 2,
             y: 50,
             w: AVL_METRICS.structPtrW,
             h: AVL_METRICS.structH,
-            fill: theme.STRUCT_ROOT_BG,
-            dotColor: theme.STRUCT_ARROW,
+            fill: theme.NODE_PTR_BG,
+            dotColor: theme.PTR_BLUE,
             dotR: 4.2,
             alpha: 1
           });
@@ -754,13 +759,13 @@
           id: 'ptr:root',
           label: 'root',
           labelPosition: 'left',
-          labelColor: theme.STRUCT_ROOT_TEXT,
-          labelFont: '600 15px "IBM Plex Mono", monospace',
+          labelColor: theme.TEXT_DARK,
+          labelFont: '600 15px "Consolas", monospace',
           x: rx - AVL_METRICS.structPtrW / 2,
           y: ry - AVL_METRICS.structH / 2,
           w: AVL_METRICS.structPtrW,
           h: AVL_METRICS.structH,
-          fill: theme.STRUCT_ROOT_BG,
+          fill: theme.NODE_PTR_BG,
           showDot: false,
           alpha: rootAlpha
         });
@@ -773,7 +778,7 @@
             y1: ry,
             x2: rootNode.x,
             y2: rootNode.y - (AVL_METRICS.structH / 2) * rootNode.scale - 3,
-            color: theme.STRUCT_ARROW,
+            color: theme.PTR_BLUE,
             alpha: rootAlpha,
             lineWidth: 2.5,
             head: 13
@@ -784,7 +789,7 @@
           x: rx,
           y: ry,
           r: 4.2,
-          color: theme.STRUCT_ARROW,
+          color: theme.PTR_BLUE,
           alpha: rootAlpha
         });
 
@@ -805,7 +810,7 @@
           const pNode = nodeMap.get(n.parentId);
           let edgeAlpha = n.edgeAlpha !== undefined ? n.edgeAlpha : pNode ? Math.min(n.alpha, pNode.alpha) : n.alpha;
           if (dimGroupIds && (!dimGroupIds.has(n.id) || !dimGroupIds.has(n.parentId))) edgeAlpha *= 0.25;
-          compileStructEdge(n, pNode, theme.STRUCT_ARROW, 2.5, edgeAlpha, theme, connectors, dots);
+          compileStructEdge(n, pNode, theme.PTR_BLUE, 2.5, edgeAlpha, theme, connectors, dots);
         });
 
         if (pathEdgeSet.size > 0) {
@@ -860,7 +865,7 @@
             id: `edge:${edgeKey}`,
             route: 'line',
             ...seg,
-            color: theme.EDGE,
+            color: theme.PTR_BLUE,
             lineWidth: 2.5,
             alpha: edgeAlpha
           });
@@ -909,9 +914,9 @@
         const compileNullSide = (n, side, baseAlpha) => {
           const isActive = Boolean(activeNull && activeNull.nodeId === n.id && activeNull.side === side);
           if (!showNulls && !isActive) return;
-          const col = isActive && activeNull ? theme[activeNull.colorKey] : theme.NULL_LINK;
-          const spread = isActive ? 10 : 8;
-          const drop = isActive ? 12 : 15;
+          const col = isActive && activeNull ? resolveColorKey(theme, activeNull.colorKey) : theme.PTR_BLUE;
+          const spread = isActive ? 8 : 8;
+          const drop = isActive ? 15 : 15;
           const dir = side === 'L' ? -1 : 1;
           const x1 = n.x + r * 0.5 * dir;
           const y1 = n.y + r * 0.8;
@@ -945,7 +950,7 @@
               lineWidth: 1.4,
               text: 'null',
               textColor: col,
-              font: '700 9.5px "IBM Plex Mono", monospace',
+              font: '700 9.5px "Consolas", monospace',
               alpha: baseAlpha
             });
           }
@@ -1009,7 +1014,7 @@
             cp1Y,
             cp2X,
             cp2Y,
-            color: theme.ARROW,
+            color: theme.RED,
             lineWidth: 4.5,
             head: 15,
             alpha: rotationSpec.alpha
@@ -1044,7 +1049,7 @@
             y1: startY,
             x2: endX,
             y2: endY,
-            color: theme.ARROW,
+            color: theme.RED,
             lineWidth: 3,
             head: 15,
             alpha: 1
@@ -1064,7 +1069,7 @@
             y1: startY,
             x2: endX,
             y2: endY,
-            color: theme.ARROW,
+            color: theme.RED,
             lineWidth: 3,
             dashed: true,
             showHead: false,
@@ -1082,11 +1087,11 @@
             padX: 14,
             radius: 12,
             fill: theme.PIVOT,
-            stroke: '#FFFFFF',
+            stroke: theme.TEXT_ON_SOLID,
             lineWidth: 2,
             text: String(transferInfo.val),
-            textColor: '#FFFFFF',
-            font: '700 13px "Plus Jakarta Sans", sans-serif',
+            textColor: theme.TEXT_ON_SOLID,
+            font: '700 13px "Segoe UI", Arial, sans-serif',
             alpha: 1
           });
         }
@@ -1127,8 +1132,8 @@
             stroke: theme.NEW,
             lineWidth: 3,
             text: str,
-            textColor: '#FFFFFF',
-            font: `700 ${fontSize}px "Plus Jakarta Sans", sans-serif`,
+            textColor: theme.TEXT_ON_SOLID,
+            font: `700 ${fontSize}px "Segoe UI", Arial, sans-serif`,
             badges: []
           });
         }
@@ -1160,7 +1165,7 @@
             lineWidth: 1.5,
             text,
             textColor: theme.PILL_TEXT,
-            font: '700 11.5px "Plus Jakarta Sans", sans-serif',
+            font: '700 11.5px "Segoe UI", Arial, sans-serif',
             alpha
           });
         }

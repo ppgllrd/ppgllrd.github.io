@@ -6,7 +6,7 @@
       id: 'singly',
       href: 'singly.html',
       shortLabel: 'Singly Linked List (C)',
-      fullTitle: 'Singly Linked List · · Linked List and Pointers',
+      fullTitle: 'Singly Linked List · Linked List and Pointers',
       subtitle: 'C linked-list structure with single pointer to first node'
     },
     {
@@ -62,7 +62,7 @@
       href: 'sortedarrayset.html',
       shortLabel: 'SortedArraySet',
       fullTitle: 'SortedArraySet · Sorted Reference Array & Binary Search',
-      subtitle: 'Sorted unique elements with binary-search Finder, shifting inserts/deletes GC lifecycle & capacity doubling'
+      subtitle: 'Sorted unique elements with binary-search Finder, shifting inserts/deletes, GC lifecycle & capacity doubling'
     },
     {
       id: 'linkedstack',
@@ -104,7 +104,7 @@
       href: 'leftist.html',
       shortLabel: 'Leftist Heap',
       fullTitle: 'Weight-Biased Leftist Min-Heap · Crane / Tarjan Mergeable Heap',
-      subtitle: 'Right-spine recursive merge with weight-biased child swaps and pairwise O (n)build'
+      subtitle: 'Right-spine recursive merge with weight-biased child swaps and pairwise O(n) build'
     },
     {
       id: 'maxiphobic',

@@ -2,8 +2,8 @@
   const core = root.AlgoStruct.core;
 
   core.configureCList = function configureCList(domain, isArray) {
-    const { Renderer, VISUAL, THEMES } = domain;
-    const renderer = new Renderer(null, null, THEMES.light);
+    const { Renderer, VISUAL } = domain;
+    const renderer = new Renderer(null, null, core.CORE_THEMES.light);
     const maxScale = isArray ? 1.22 : 1.25;
     function camera(bounds, width, height) {
       const scale = Math.min(maxScale, Math.max(0.2, Math.min(
@@ -17,10 +17,7 @@
       };
     }
 
-    domain.themes = {
-      light: { ...core.CORE_THEMES.light, ...THEMES.light },
-      dark: { ...core.CORE_THEMES.dark, ...THEMES.dark }
-    };
+    domain.themes = core.CORE_THEMES;
     domain.layout = {
       baseMorphSpeed: 2.5,
       fitGlobalOnStart: true,

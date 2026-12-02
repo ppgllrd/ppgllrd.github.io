@@ -376,7 +376,7 @@
         drawLastPointerBox(s, lastBox) {
           const x = lastBox.x;
           const y = lastBox.y;
-          this.text('p_last', x - 14, y + V.lastBoxH / 2, '21px monospace', 'right', this.theme.TEXT_DARK);
+          this.text('p_last', x - 14, y + V.lastBoxH / 2, '21px "Consolas", monospace', 'right', this.theme.TEXT_DARK);
           this.rect(x, y, V.lastBoxW, V.lastBoxH, this.theme.NODE_PTR_BG);
           const col = this.refColor(s.redLast, s.greenLast, s.lastDangling);
           this.dot(x + V.lastBoxW / 2, y + V.lastBoxH / 2, col);
@@ -424,18 +424,18 @@
 
           ['id', 'name', 'quantum'].forEach((k, i) => {
             const ry = y + i * row;
-            this.rect(x, ry, V.taskW, row - 2, this.theme.TASK_BG, a);
-            this.text(k, x + 9, ry + (row - 2) / 2, '15px monospace', 'left', this.theme.TEXT_DARK, a);
+            this.rect(x, ry, V.taskW, row - 2, this.theme.WARM_CELL_BG, a);
+            this.text(k, x + 9, ry + (row - 2) / 2, '15px "Consolas", monospace', 'left', this.theme.TEXT_DARK, a);
             const valStr = String(n[k]);
             const fs = k === 'name'
               ? (valStr.length > 14 ? 12 : valStr.length > 10 ? 14 : 17)
               : 17;
-            this.text(valStr, x + V.taskW - 10, ry + (row - 2) / 2, `700 ${fs}px "Segoe UI", Arial, sans-serif`, 'right', this.theme.TASK_TEXT, a);
+            this.text(valStr, x + V.taskW - 10, ry + (row - 2) / 2, `700 ${fs}px "Segoe UI", Arial, sans-serif`, 'right', this.theme.WARM_CELL_TEXT, a);
           });
 
           const ptrX = x + V.taskW + 3;
           this.rect(ptrX, y, V.ptrCellW, V.nodeH, this.theme.NODE_PTR_BG, a);
-          this.text('p_next', ptrX + V.ptrCellW / 2, y - 14, '15px monospace', 'center', this.theme.TEXT_DARK, a);
+          this.text('p_next', ptrX + V.ptrCellW / 2, y - 14, '15px "Consolas", monospace', 'center', this.theme.TEXT_DARK, a);
 
           if (n.next !== UNINITIALIZED) {
             const col = this.refColor(this.hasMark(s.redNext, n.uid), this.hasMark(s.greenNext, n.uid), n.danglingNext);
@@ -507,7 +507,7 @@
           const cx = p.x + V.ptrBoxW / 2;
           const cy = p.y + V.ptrBoxH / 2;
 
-          this.text(p.label, p.x - 12, cy, '19px monospace', 'right', this.theme.TEXT_DARK, alpha);
+          this.text(p.label, p.x - 12, cy, '19px "Consolas", monospace', 'right', this.theme.TEXT_DARK, alpha);
           this.rect(p.x, p.y, V.ptrBoxW, V.ptrBoxH, this.theme.NODE_PTR_BG, alpha);
 
           const isUninit = p.target === UNINITIALIZED;
@@ -532,9 +532,9 @@
           const w = sc.width ?? 58;
           const h = sc.height ?? 58;
           const alpha = sc.alpha ?? 1;
-          this.text(sc.label, sc.x + w / 2, sc.y - 16, '18px monospace', 'center', this.theme.TEXT_DARK, alpha);
-          this.rect(sc.x, sc.y, w, h, this.theme.SCALAR_BG, alpha);
-          this.text(sc.value, sc.x + w / 2, sc.y + h / 2, '700 24px "Segoe UI", Arial, sans-serif', 'center', this.theme.SCALAR_TEXT, alpha);
+          this.text(sc.label, sc.x + w / 2, sc.y - 16, '18px "Consolas", monospace', 'center', this.theme.TEXT_DARK, alpha);
+          this.rect(sc.x, sc.y, w, h, this.theme.NODE_VAL_BG, alpha);
+          this.text(sc.value, sc.x + w / 2, sc.y + h / 2, '700 24px "Segoe UI", Arial, sans-serif', 'center', this.theme.VAL_TEXT, alpha);
         }
 
         drawCopyTask(p) {
@@ -543,20 +543,20 @@
           const taskY = p.taskY ?? (p.y - 45);
           const row = V.nodeH / 3;
 
-          this.text(p.label || 'p_task', p.x - 14, p.y + V.ptrBoxH / 2, '20px monospace', 'right', this.theme.TEXT_DARK, alpha);
+          this.text(p.label || 'p_task', p.x - 14, p.y + V.ptrBoxH / 2, '20px "Consolas", monospace', 'right', this.theme.TEXT_DARK, alpha);
           this.rect(p.x, p.y, V.ptrBoxW, V.ptrBoxH, this.theme.NODE_PTR_BG, alpha);
           this.dot(p.x + V.ptrBoxW / 2, p.y + V.ptrBoxH / 2, this.theme.PTR_BLUE, alpha);
           this.arrow(p.x + V.ptrBoxW / 2, p.y + V.ptrBoxH / 2, taskX, taskY + V.nodeH / 2, this.theme.PTR_BLUE, false, alpha);
 
           ['id', 'name', 'quantum'].forEach((k, i) => {
             const ry = taskY + i * row;
-            this.rect(taskX, ry, V.taskW, row - 2, this.theme.TASK_BG, alpha);
-            this.text(k, taskX + 9, ry + (row - 2) / 2, '15px monospace', 'left', this.theme.TEXT_DARK, alpha);
+            this.rect(taskX, ry, V.taskW, row - 2, this.theme.WARM_CELL_BG, alpha);
+            this.text(k, taskX + 9, ry + (row - 2) / 2, '15px "Consolas", monospace', 'left', this.theme.TEXT_DARK, alpha);
             const valStr = String(p.task[k]);
             const fs = k === 'name'
               ? (valStr.length > 14 ? 12 : valStr.length > 10 ? 14 : 17)
               : 17;
-            this.text(valStr, taskX + V.taskW - 10, ry + (row - 2) / 2, `700 ${fs}px "Segoe UI", Arial, sans-serif`, 'right', this.theme.TASK_TEXT, alpha);
+            this.text(valStr, taskX + V.taskW - 10, ry + (row - 2) / 2, `700 ${fs}px "Segoe UI", Arial, sans-serif`, 'right', this.theme.WARM_CELL_TEXT, alpha);
           });
         }
 

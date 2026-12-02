@@ -13,14 +13,14 @@
     helpTitle: 'Singly Linked List (C-Style Memory & Pointers)',
     getLegendItems() {
       return [
-        { id: 'sll-val', label: 'element / size', swatchKind: 'colorBox', color: '#B6F8B6', borderColor: '#66BB6A' },
+        { id: 'sll-val', label: 'element / size', swatchKind: 'colorBox', colorKey: 'NODE_VAL_BG' },
         { id: 'sll-uninit', label: 'uninitialized pointer', swatchKind: 'ptrBox' },
         { id: 'sll-null', label: 'null pointer (no arrow)', swatchKind: 'ptrNull' },
         { id: 'sll-init', label: 'initialized pointer', swatchKind: 'ptrArrow' },
-        { id: 'sll-idle', label: 'idle / normal reference', swatchKind: 'dot', color: '#1565C0' },
-        { id: 'sll-read', label: 'read / traversal / source', swatchKind: 'dot', color: '#00B843' },
-        { id: 'sll-write', label: 'write / modified target', swatchKind: 'dot', color: '#E60000' },
-        { id: 'sll-dangling', label: 'dangling pointer', swatchKind: 'dot', color: '#EF6C00' }
+        { id: 'sll-idle', label: 'idle / normal reference', swatchKind: 'dot', colorKey: 'PTR_BLUE' },
+        { id: 'sll-read', label: 'read / traversal / source', swatchKind: 'dot', colorKey: 'GREEN' },
+        { id: 'sll-write', label: 'write / modified target', swatchKind: 'dot', colorKey: 'RED' },
+        { id: 'sll-dangling', label: 'dangling pointer', swatchKind: 'dot', colorKey: 'DANGLING' }
       ];
     },
     helpSections: [

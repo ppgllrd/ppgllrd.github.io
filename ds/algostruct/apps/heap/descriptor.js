@@ -14,15 +14,15 @@
     getLegendItems() {
       return [
         { id: 'value-index', label: 'Value / Array Index', swatchKind: 'heapCircle' },
-        { id: 'standard', label: 'Standard Node', swatchKind: 'dot', color: '#B0F9B0', borderColor: '#66BB6A' },
-        { id: 'new', label: 'Insert / Move / Min', swatchKind: 'dot', color: '#CE93D8', borderColor: '#8E24AA' },
-        { id: 'comparing', label: 'Comparing', swatchKind: 'dot', color: '#80DEEA', borderColor: '#0097A7' },
-        { id: 'satisfied', label: 'Order Satisfied', swatchKind: 'dot', color: '#00C853' },
-        { id: 'heapified', label: 'Heapified Subtree', swatchKind: 'dot', color: '#FFF176', borderColor: '#FBC02D' },
-        { id: 'delete', label: 'Delete Root', swatchKind: 'dot', color: '#E53935' },
-        { id: 'active-edge', label: 'Active Comparison', swatchKind: 'line', color: '#FF8F00' },
-        { id: 'move-arrow', label: 'Move to Root', swatchKind: 'symbol', symbol: '→', color: '#D50000' },
-        { id: 'link', label: 'Link / Null Link', swatchKind: 'line', color: '#1976D2' }
+        { id: 'standard', label: 'Standard Node', swatchKind: 'dot', colorKey: 'NODE_VAL_BG' },
+        { id: 'new', label: 'Insert / Move / Min', swatchKind: 'dot', colorKey: 'CHECK' },
+        { id: 'comparing', label: 'Comparing', swatchKind: 'dot', colorKey: 'SECONDARY_FILL' },
+        { id: 'satisfied', label: 'Order Satisfied', swatchKind: 'dot', colorKey: 'FOUND' },
+        { id: 'heapified', label: 'Heapified Subtree', swatchKind: 'dot', colorKey: 'HEAP_HEAPIFIED' },
+        { id: 'delete', label: 'Delete Root', swatchKind: 'dot', colorKey: 'DELETE' },
+        { id: 'active-edge', label: 'Active Comparison', swatchKind: 'line', colorKey: 'PATH_EDGE' },
+        { id: 'move-arrow', label: 'Move to Root', swatchKind: 'symbol', symbol: '→', colorKey: 'RED' },
+        { id: 'link', label: 'Link / Null Link', swatchKind: 'line', colorKey: 'PTR_BLUE' }
       ];
     },
     helpSections: [

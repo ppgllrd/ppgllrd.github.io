@@ -13,15 +13,15 @@
     helpTitle: 'Linear Probing Hash Table · Operations & Controls',
     getLegendItems() {
       return [
-        { id: 'slot-arr', label: 'Array Slot (keys[i])', swatchKind: 'colorBox', color: '#A6F2FA', borderColor: '#2B3A42' },
-        { id: 'data-box', label: 'Stored Key', swatchKind: 'colorBox', color: '#B6F7B6', borderColor: '#2B3A42' },
-        { id: 'probe-arc', label: 'Linear Probe Step', swatchKind: 'line', color: '#1E88E5' },
-        { id: 'checking', label: 'Collision / Checking', swatchKind: 'dot', color: '#BA68C8' },
-        { id: 'hit', label: 'Hit / Inserted', swatchKind: 'dot', color: '#00E676' },
-        { id: 'update', label: 'Updated Existing Key', swatchKind: 'dot', color: '#FFD54F', borderColor: '#EF6C00' },
-        { id: 'miss', label: 'Empty Null / Miss', swatchKind: 'dot', color: '#E53935' },
-        { id: 'hole', label: 'Deleted Slot Hole', swatchKind: 'colorBox', color: '#FFCCBC', borderColor: '#D84315' },
-        { id: 'shift', label: 'Backward Shift', swatchKind: 'line', color: '#FF6D00' },
+        { id: 'slot-arr', label: 'Array Slot (keys[i])', swatchKind: 'colorBox', colorKey: 'NODE_PTR_BG' },
+        { id: 'data-box', label: 'Stored Key', swatchKind: 'colorBox', colorKey: 'NODE_VAL_BG' },
+        { id: 'probe-arc', label: 'Linear Probe Step', swatchKind: 'line', colorKey: 'VISIT' },
+        { id: 'checking', label: 'Collision / Checking', swatchKind: 'dot', colorKey: 'CHECK' },
+        { id: 'hit', label: 'Hit / Inserted', swatchKind: 'dot', colorKey: 'FOUND' },
+        { id: 'update', label: 'Updated Existing Key', swatchKind: 'dot', colorKey: 'UPDATE_BG' },
+        { id: 'miss', label: 'Empty Null / Miss', swatchKind: 'dot', colorKey: 'DELETE' },
+        { id: 'hole', label: 'Deleted Slot Hole', swatchKind: 'colorBox', colorKey: 'MISS_CELL_BG' },
+        { id: 'shift', label: 'Backward Shift', swatchKind: 'line', colorKey: 'DANGLING' },
         { id: 'dist-badge', label: 'Home Hash & Offset', swatchKind: 'hashBadge' }
       ];
     },

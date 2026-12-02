@@ -520,7 +520,7 @@
         }),
         this.snapshot(`The reference at index ${idx} is selected directly.`, this.values, this.capacity, {
           size: this.values.length,
-          labels: [{ text: `elements[${idx}]`, x: labelX, y: labelY, font: '18px monospace', color: 'dark' }],
+          labels: [{ text: `elements[${idx}]`, x: labelX, y: labelY, font: '18px "Consolas", monospace', color: 'dark' }],
           greenObjectArrows: [idx],
           pause: true
         }),
@@ -550,7 +550,7 @@
       upd[idx] = e;
       const labelX = BASE.arrayLeftX + idx * BASE.cellPitch + BASE.cell / 2;
       const labelY = BASE.arrayTopY - 50;
-      const accessLabel = [{ text: `elements[${idx}]`, x: labelX, y: labelY, font: '18px monospace', color: 'dark' }];
+      const accessLabel = [{ text: `elements[${idx}]`, x: labelX, y: labelY, font: '18px "Consolas", monospace', color: 'dark' }];
 
       const snaps = [
         this.snapshot('The algorithm starts from the current ArrayList state.', old, this.capacity, {

@@ -222,12 +222,18 @@
         const maxLF = parseFloat(lfCtrl.select.value) || 0.5;
         const ht = new linearprobing.LinearProbingHashTable(newCap, maxLF);
         const nextState = ht.getSnapshotData();
-        if (prevState.size > 0 || prevState.capacity !== newCap) {
-          engine.pushHistory(prevState);
-          engine.resetView(nextState, `Table reconfigured (Capacity = ${newCap}, Max α = ${maxLF}).`, `Capacity -> ${newCap}`);
-        } else {
-          engine.resetView(nextState, `Table capacity set to ${newCap}.`);
-        }
+        const shouldRecord = prevState.size > 0 || prevState.capacity !== newCap;
+        const status = shouldRecord
+          ? `Table reconfigured (Capacity = ${newCap}, Max α = ${maxLF}).`
+          : `Table capacity set to ${newCap}.`;
+        const rec = new core.TraceRecorder(nextState, linearprobing.emptyLPMeta(), status);
+        engine.runOperation(rec.snapshots, {
+          nextState,
+          instant: true,
+          recordHistory: shouldRecord,
+          prevStateForHistory: shouldRecord ? prevState : undefined,
+          logText: shouldRecord ? `Capacity -> ${newCap}` : undefined
+        });
       };
 
       const handleLoadFactorChange = newLF => {
@@ -249,23 +255,33 @@
         } else {
           ht.maxLoadFactor = newLF;
           const nextState = ht.getSnapshotData();
-          engine.resetView(nextState, `Max Load Factor set to ${newLF}.`);
+          const status = `Max Load Factor set to ${newLF}.`;
+          const rec = new core.TraceRecorder(nextState, linearprobing.emptyLPMeta(), status);
+          engine.runOperation(rec.snapshots, {
+            nextState,
+            instant: true,
+            recordHistory: false
+          });
         }
       };
 
       const handleClear = () => {
         if (engine.isBusy()) return;
         const prevState = linearprobing.cloneTableState(getState());
-        const baseCap = parseInt(capCtrl.select.value, 10) || 11;
-        const maxLF = parseFloat(lfCtrl.select.value) || 0.5;
+        const baseCap = prevState.capacity; // parseInt(capCtrl.select.value, 10) || 11;
+        const maxLF = prevState.maxLoadFactor; // parseFloat(lfCtrl.select.value) || 0.5;
         const ht = new linearprobing.LinearProbingHashTable(baseCap, maxLF);
         const nextState = ht.getSnapshotData();
-        if (prevState.size > 0 || prevState.capacity !== baseCap) {
-          engine.pushHistory(prevState);
-          engine.resetView(nextState, 'Table cleared. Ready.', 'Cleared hash table');
-        } else {
-          engine.resetView(nextState, 'Table cleared. Ready.');
-        }
+        const shouldRecord = prevState.size > 0 || prevState.capacity !== baseCap;
+        const status = `Table cleared (Cap=${baseCap}, Max α=${maxLF}). Ready.`;
+        const rec = new core.TraceRecorder(nextState, linearprobing.emptyLPMeta(), status);
+        engine.runOperation(rec.snapshots, {
+          nextState,
+          instant: true,
+          recordHistory: shouldRecord,
+          prevStateForHistory: shouldRecord ? prevState : undefined,
+          logText: shouldRecord ? 'Cleared hash table' : undefined
+        });
       };
 
       const insertBtn = ui.createBtn({

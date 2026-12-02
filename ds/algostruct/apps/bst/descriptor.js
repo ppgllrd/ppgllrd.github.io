@@ -15,19 +15,18 @@
       const items = [
         viewOpts?.structView
           ? { id: 'struct', label: 'Node Struct [elem|left|right]', swatchKind: 'bstStruct' }
-          : { id: 'default', label: 'Node', swatchKind: 'bstCircle', colorKey: 'DEFAULT', strokeKey: 'STROKE' },
-        { id: 'new', label: 'Inserted / Replaced', swatchKind: 'dot', color: '#43A047' },
-        { id: 'visiting', label: 'Visiting', swatchKind: 'dot', color: '#1E88E5' },
-        { id: 'found', label: 'Found', swatchKind: 'dot', color: '#00C853' },
-        { id: 'delete', label: 'Deleting', swatchKind: 'dot', color: '#E53935' },
-        { id: 'pivot', label: 'Successor (Pivot)', swatchKind: 'dot', color: '#F4511E' },
-        { id: 'processed', label: 'In-Order Visited', swatchKind: 'dot', color: '#00ACC1' },
-        { id: 'active-path', label: 'Active Path', swatchKind: 'line', color: '#FF8F00' },
-        { id: 'rep', label: 'Value Replacement', swatchKind: 'symbol', symbol: '→', color: '#D50000' },
+          : { id: 'default', label: 'Node', swatchKind: 'bstCircle' },
+        { id: 'new', label: 'Inserted / Replaced', swatchKind: 'dot', colorKey: 'NEW' },
+        { id: 'visiting', label: 'Visiting', swatchKind: 'dot', colorKey: 'VISIT' },
+        { id: 'found', label: 'Found', swatchKind: 'dot', colorKey: 'FOUND' },
+        { id: 'delete', label: 'Deleting', swatchKind: 'dot', colorKey: 'DELETE' },
+        { id: 'pivot', label: 'Successor (Pivot)', swatchKind: 'dot', colorKey: 'PIVOT' },
+        { id: 'processed', label: 'In-Order Visited', swatchKind: 'dot', colorKey: 'PROCESSED' },
+        { id: 'active-path', label: 'Active Path', swatchKind: 'line', colorKey: 'PATH_EDGE' },
+        { id: 'rep', label: 'Value Replacement', swatchKind: 'symbol', symbol: '→', colorKey: 'RED' },
         viewOpts?.structView
           ? { id: 'null-ptr', label: 'Null Pointer', swatchKind: 'ptrNull' }
-          : { id: 'null-link', label: 'Null Link', swatchKind: 'line', color: '#1976D2' }        
-
+          : { id: 'null-link', label: 'Null Link', swatchKind: 'line', colorKey: 'PTR_BLUE' }
       ];
       return items;
     },

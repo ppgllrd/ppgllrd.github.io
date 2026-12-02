@@ -16,7 +16,7 @@
     structLeftX: 210,
     structTopY: 170,
 
-    arrayLeftX: 300,
+    arrayLeftX: 325,
     arrayTopY: 170,
 
     reallocOldArrayY: 115,
@@ -35,12 +35,12 @@
     },
 
     fonts: {
-      structLabel: '25px "IBM Plex Mono", monospace',
-      ptrLabel: '26px "IBM Plex Mono", monospace',
-      indexLabel: '22px "IBM Plex Mono", monospace',
-      cellLabel: '26px "IBM Plex Mono", monospace',
-      bottomLabel: '22px "IBM Plex Mono", monospace',
-      sceneLabel: 'bold 24px "Plus Jakarta Sans", Arial, sans-serif'
+      structLabel: '25px "Consolas", monospace',
+      ptrLabel: '26px "Consolas", monospace',
+      indexLabel: '22px "Consolas", monospace',
+      cellLabel: '26px "Consolas", monospace',
+      bottomLabel: '22px "Consolas", monospace',
+      sceneLabel: 'bold 24 px "Segoe UI", Arial, sans-serif'
     }
   };
 

@@ -38,6 +38,39 @@
     return Math.max(BST_METRICS.structValMinW, String(val).length * 10 + 14);
   }
 
+  function getFloatingPos(resolved, floating, structView) {
+    if (!floating) return null;
+    const targetPos = resolved.layout.get(floating.targetId);
+    if (!targetPos) return null;
+    const hh = halfH(structView);
+
+    if (floating.pillOnly) {
+      return {
+        x: targetPos.x,
+        y: targetPos.y - hh - 18,
+        targetX: targetPos.x,
+        targetY: targetPos.y
+      };
+    }
+
+    if (floating.isNullTarget) {
+      const dir = floating.side === 'L' ? -1 : 1;
+      return {
+        x: targetPos.x + dir * (structView ? 64 : 44),
+        y: targetPos.y + (structView ? 92 : 88),
+        targetX: targetPos.x,
+        targetY: targetPos.y
+      };
+    }
+
+    return {
+      x: targetPos.x,
+      y: targetPos.y - (structView ? hh + 46 : BST_METRICS.nodeRadius * 2.15),
+      targetX: targetPos.x,
+      targetY: targetPos.y
+    };
+  }
+
   function calculateTreeLayout(rootNode, structView) {
     const layout = new Map();
     if (!rootNode) return layout;
@@ -120,10 +153,26 @@
       return { scale: 1, x: viewWidth / 2, y: 65 };
     },
 
-    getBounds(resolved) {
+    getBounds(resolved, viewOpts, snapshot) {
       const b = resolved?.bounds;
       if (!b || !b.hasNodes) return { minX: -200, maxX: 200, minY: 0, maxY: 300, hasNodes: false };
-      return b;
+      const floating = snapshot?.meta?.floating;
+      if (!floating) return b;
+      const structView = Boolean(viewOpts?.structView ?? resolved.structView);
+      const fPos = getFloatingPos(resolved, floating, structView);
+      if (!fPos) return b;
+      const r = BST_METRICS.nodeRadius * 0.86;
+      const extraRight = floating.targetVal !== undefined ? (floating.pillOnly ? 60 : 155) : r + 12;
+      const extraLeft = floating.pillOnly ? 60 : r + 12;
+      const extraTop = floating.pillOnly ? 16 : r + 8;
+      const extraBot = floating.pillOnly ? 16 : r + 8;
+      return {
+        minX: Math.min(b.minX, fPos.x - extraLeft),
+        maxX: Math.max(b.maxX, fPos.x + extraRight),
+        minY: Math.min(b.minY, fPos.y - extraTop),
+        maxY: Math.max(b.maxY, fPos.y + extraBot),
+        hasNodes: true
+      };
     },
 
     mergeBounds(b1, b2) {
@@ -165,5 +214,6 @@
   bst.levelHeight = levelHeight;
   bst.topOffset = topOffset;
   bst.getValBoxWidth = getValBoxWidth;
+  bst.getFloatingPos = getFloatingPos;
   bst.BSTLayout = BSTLayout;
 })(globalThis);

@@ -13,15 +13,15 @@
     helpTitle: 'Doubly Linked PlayList',
     getLegendItems() {
       return [
-        { id: 'song', label: 'songName', swatchKind: 'colorBox', color: '#FFF59D', borderColor: '#D4B106' },
-        { id: 'plist', label: 'pointer to PlayList', swatchKind: 'colorBox', color: '#C78CFF', borderColor: '#8D35C9' },
+        { id: 'song', label: 'songName', swatchKind: 'colorBox', colorKey: 'WARM_CELL_BG' },
+        { id: 'plist', label: 'pointer to PlayList', swatchKind: 'colorBox', colorKey: 'HANDLE_BG' },
         { id: 'uninit', label: 'uninitialized pointer', swatchKind: 'ptrBox' },
         { id: 'null', label: 'null pointer (no arrow)', swatchKind: 'ptrNull' },
         { id: 'init', label: 'initialized pointer', swatchKind: 'ptrArrow' },
-        { id: 'idle', label: 'idle / normal reference', swatchKind: 'dot', color: '#1565C0' },
-        { id: 'read', label: 'read / traversal / source', swatchKind: 'dot', color: '#00B843' },
-        { id: 'write', label: 'write / modified target', swatchKind: 'dot', color: '#E60000' },
-        { id: 'dangling', label: 'dangling pointer', swatchKind: 'dot', color: '#EF6C00' }
+        { id: 'idle', label: 'idle / normal reference', swatchKind: 'dot', colorKey: 'PTR_BLUE' },
+        { id: 'read', label: 'read / traversal / source', swatchKind: 'dot', colorKey: 'GREEN' },
+        { id: 'write', label: 'write / modified target', swatchKind: 'dot', colorKey: 'RED' },
+        { id: 'dangling', label: 'dangling pointer', swatchKind: 'dot', colorKey: 'DANGLING' }
       ];
     },
     helpSections: [

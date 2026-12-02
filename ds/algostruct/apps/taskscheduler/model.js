@@ -2,40 +2,7 @@
   const AlgoStruct = (root.AlgoStruct = root.AlgoStruct || {});
   const domains = (AlgoStruct.domains = AlgoStruct.domains || {});
   const domain = (domains.taskscheduler = domains.taskscheduler || {});
-      const THEMES = {
-        light: {
-          BG_DOT: 'rgba(31, 35, 40, 0.11)',
-          PTR_BLUE: '#1565C0',
-          GREEN: '#00B843',
-          NODE_PTR_BG: '#91F4F4',
-          TASK_BG: '#FFF59D',
-          TASK_TEXT: '#E60000',
-          SCALAR_BG: '#B6F8B6',
-          SCALAR_TEXT: '#E60000',
-          RED: '#E60000',
-          DANGLING: '#EF6C00',
-          TEXT_DARK: '#1F2328',
-          PILL_BG: '#FFFFFF',
-          PILL_BORDER: '#CBD5E1',
-          RING_FOCUS: '#1565C0'
-        },
-        dark: {
-          BG_DOT: 'rgba(230, 237, 243, 0.09)',
-          PTR_BLUE: '#58A6FF',
-          GREEN: '#4ADE80',
-          NODE_PTR_BG: '#0D4F5C',
-          TASK_BG: '#3D3518',
-          TASK_TEXT: '#FFE082',
-          SCALAR_BG: '#1B4D2E',
-          SCALAR_TEXT: '#FF8A80',
-          RED: '#FF5252',
-          DANGLING: '#FFA726',
-          TEXT_DARK: '#E6EDF3',
-          PILL_BG: '#1F2630',
-          PILL_BORDER: '#444C56',
-          RING_FOCUS: '#58A6FF'
-        }
-      };
+  const THEMES = AlgoStruct.core.CORE_THEMES;
 
       const V = Object.freeze({
         nodeW: 190,

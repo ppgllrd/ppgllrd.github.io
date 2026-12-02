@@ -13,12 +13,12 @@
     helpTitle: 'SortedArraySet (Sorted Array Set & Binary Search)',
     getLegendItems() {
       return [
-        { id: 'sas-set', label: 'set / finder / iterator ref', swatchKind: 'colorBox', color: '#C78CFF', borderColor: '#8D35C9' },
-        { id: 'sas-ref', label: 'reference cell (elements)', swatchKind: 'colorBox', color: '#91F4F4', borderColor: '#1565C0' },
-        { id: 'sas-range', label: 'active binary search range', swatchKind: 'colorBox', color: '#FFF7B3', borderColor: '#EF6C00' },
-        { id: 'sas-val', label: 'object value / size / found', swatchKind: 'colorBox', color: '#B6F8B6', borderColor: '#66BB6A' },
-        { id: 'sas-read', label: 'mid probe / source read', swatchKind: 'dot', color: '#00B843' },
-        { id: 'sas-write', label: 'target write / GC reclaim (×)', swatchKind: 'symbol', symbol: '×', color: '#E60000' }
+        { id: 'sas-set', label: 'set / finder / iterator ref', swatchKind: 'colorBox', colorKey: 'HANDLE_BG' },
+        { id: 'sas-ref', label: 'reference cell (elements)', swatchKind: 'colorBox', colorKey: 'NODE_PTR_BG' },
+        { id: 'sas-range', label: 'active binary search range', swatchKind: 'colorBox', colorKey: 'WARM_CELL_BG' },
+        { id: 'sas-val', label: 'object value / size / found', swatchKind: 'colorBox', colorKey: 'NODE_VAL_BG' },
+        { id: 'sas-read', label: 'mid probe / source read', swatchKind: 'dot', colorKey: 'GREEN' },
+        { id: 'sas-write', label: 'target write / GC reclaim (×)', swatchKind: 'symbol', symbol: '×', colorKey: 'RED' }
       ];
     },
     helpSections: [

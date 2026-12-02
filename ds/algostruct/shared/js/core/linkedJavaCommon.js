@@ -605,8 +605,8 @@
         const sx = V.structX;
         const sy = V.structY;
         const nodeMap = new Map((s.nodes || []).map(n => [n.id, n]));
-        const headerBg = mode === 'stack' ? theme.STACK_BG : theme.LIST_BG;
-        const headerArrow = mode === 'stack' ? theme.STACK_ARROW : theme.LIST_ARROW;
+        const headerBg = theme.HANDLE_BG;
+        const headerArrow = theme.HANDLE_ARROW;
         const valBg = theme.NODE_VAL_BG;
         const valText = theme.VAL_TEXT;
 
@@ -624,7 +624,7 @@
             text: structHeaderLabel,
             offsetX: -10,
             offsetY: 38,
-            font: '26px monospace',
+            font: '26px "Consolas", monospace',
             color: theme.TEXT_DARK
           },
           cells: [makeCellRect(0, 0, c, c, headerBg)]
@@ -679,7 +679,7 @@
               text: lbl,
               offsetX: -16,
               offsetY: c / 2,
-              font: '25px monospace',
+              font: '25px "Consolas", monospace',
               color: theme.TEXT_DARK
             },
             cells: [
@@ -739,7 +739,7 @@
                       text: String(n.index),
                       offsetX: 0.027,
                       offsetY: 11.127,
-                      font: '23px monospace',
+                      font: '23px "Consolas", monospace',
                       color: theme.TEXT_DARK,
                       baseline: 'alphabetic',
                       alpha
@@ -796,7 +796,7 @@
                   text: bottomLabel,
                   offsetX: c,
                   offsetY: c + bottomLabelOffsetY,
-                  font: mode === 'stack' ? '20px monospace' : '22px monospace',
+                  font: mode === 'stack' ? '20px "Consolas", monospace' : '22px "Consolas", monospace',
                   color: theme.TEXT_DARK,
                   align: 'center',
                   baseline: 'middle'
@@ -986,20 +986,19 @@
             const my = s.lastMidY ?? (straight ? (lsy + ty) / 2 : lsy);
             const col = refColor(theme, hasMark(s.redStruct, 'last'), hasMark(s.greenStruct, 'last'));
             connectors.push({
-  id: 'struct:last:arrow',
-  route: 'roundedCorner',
-  points: [
-    { x: lsx, y: lsy },
-    { x: mx, y: my },
-    { x: tx, y: ty }
-  ],
-  cornerRadius: 16,
-  color: col,
-  lineWidth: 3,
-  head: 17,
-  showHead: true,
-  alpha: 1
-});
+              id: 'struct:last:arrow',
+              route: 'polyline',
+              points: [
+                { x: lsx, y: lsy },
+                { x: mx, y: my },
+                { x: tx, y: ty }
+              ],
+              color: col,
+              lineWidth: 3,
+              head: 17,
+              showHead: true,
+              alpha: 1
+            });
           }
         }
 
@@ -1015,7 +1014,7 @@
             labelOffsetX: V.ptrW / 2 - 0.873,
             labelOffsetY: -9.127,
             labelBaseline: 'alphabetic',
-            labelFont: '21px monospace',
+            labelFont: '21px "Consolas", monospace',
             labelColor: theme.TEXT_DARK,
             x: p.x + 0.01455 * V.ptrW,
             y: p.y - 0.01455 * V.ptrH,
@@ -1062,7 +1061,7 @@
             labelOffsetX: -12.873,
             labelOffsetY: 38.873,
             labelBaseline: 'alphabetic',
-            labelFont: '22px monospace',
+            labelFont: '22px "Consolas", monospace',
             labelColor: theme.TEXT_DARK,
             x: p.x + 0.01455 * V.ptrW,
             y: p.y - 0.01455 * V.ptrH,
@@ -1114,7 +1113,7 @@
             labelOffsetX: -10.873,
             labelOffsetY: 38.873,
             labelBaseline: 'alphabetic',
-            labelFont: '22px monospace',
+            labelFont: '22px "Consolas", monospace',
             labelColor: theme.TEXT_DARK,
             x: ix + 0.01455 * V.ptrW,
             y: iy - 0.01455 * V.ptrH,
@@ -1149,7 +1148,7 @@
             labelOffsetX: V.ptrW / 2 - 0.873,
             labelOffsetY: -9.127,
             labelBaseline: 'alphabetic',
-            labelFont: '22px monospace',
+            labelFont: '22px "Consolas", monospace',
             labelColor: theme.TEXT_DARK,
             x: cx + 0.01455 * V.ptrW,
             y: cy - 0.01455 * V.ptrH,

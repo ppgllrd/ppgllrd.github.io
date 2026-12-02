@@ -8,11 +8,11 @@
     helpTitle: 'LinkedList (C)',
     getLegendItems() {
       return [
-        { id: 'struct', label: 'list structure', swatchKind: 'colorBox', color: '#c78cff' },
-        { id: 'value', label: 'element / size', swatchKind: 'colorBox', color: '#b6f8b6' },
-        { id: 'pointer', label: 'C pointer', swatchKind: 'colorBox', color: '#91f4f4' },
-        { id: 'read', label: 'pointer read', swatchKind: 'dot', color: '#00b843' },
-        { id: 'write', label: 'pointer write / free', swatchKind: 'dot', color: '#e60000' }
+        { id: 'struct', label: 'list structure', swatchKind: 'colorBox', colorKey: 'HANDLE_BG' },
+        { id: 'value', label: 'element / size', swatchKind: 'colorBox', colorKey: 'NODE_VAL_BG' },
+        { id: 'pointer', label: 'C pointer', swatchKind: 'colorBox', colorKey: 'NODE_PTR_BG' },
+        { id: 'read', label: 'pointer read', swatchKind: 'dot', colorKey: 'GREEN' },
+        { id: 'write', label: 'pointer write / free', swatchKind: 'dot', colorKey: 'RED' }
       ];
     },
     helpSections: [

@@ -260,7 +260,7 @@
 
     return {
       text,
-      color: n.isEmptySlot && !structView ? theme.MAXI_EMPTY_TEXT : theme.EDGE,
+      color: n.isEmptySlot && !structView ? theme.EMPTY_TEXT : theme.PTR_BLUE,
       anchorY
     };
   }
@@ -280,16 +280,16 @@
         y: n.y,
         scale: n.scale,
         alpha,
-        stemColor: theme.EDGE,
+        stemColor: theme.PTR_BLUE,
         pillText: '∅ (w=0)',
-        pillFill: n.inactive ? theme.MAXI_INACTIVE_FILL : theme.MAXI_EMPTY_FILL,
-        pillStroke: n.inactive ? theme.MAXI_INACTIVE_EDGE : theme.MAXI_EMPTY_STROKE,
-        pillTextColor: n.inactive ? theme.MAXI_INACTIVE_TEXT : theme.MAXI_EMPTY_TEXT,
+        pillFill: n.inactive ? theme.INACTIVE_FILL : theme.EMPTY_FILL,
+        pillStroke: n.inactive ? theme.INACTIVE_EDGE : theme.EMPTY_STROKE,
+        pillTextColor: n.inactive ? theme.TEXT_MUTED : theme.EMPTY_TEXT,
         topTag: n.slotLabel
           ? {
               text: n.slotLabel,
-              bg: theme.MAXI_SLOT_TAG_BG,
-              textColor: theme.MAXI_SLOT_TAG_TEXT,
+              bg: theme.SLOT_TAG_BG,
+              textColor: theme.TEXT_ON_SOLID,
               topOffset: 16
             }
           : null,
@@ -301,23 +301,23 @@
     let fill;
     let textColor;
     if (n.inactive) {
-      fill = theme.MAXI_INACTIVE_FILL;
-      textColor = theme.MAXI_INACTIVE_TEXT;
+      fill = theme.INACTIVE_FILL;
+      textColor = theme.TEXT_MUTED;
     } else if (n.colorKey === 'DELETE') {
       fill = theme.DELETE;
-      textColor = '#FFFFFF';
+      textColor = theme.TEXT_ON_SOLID;
     } else if (n.colorKey === 'COMPARE') {
-      fill = theme.MAXI_COMPARE_FILL;
-      textColor = theme.MAXI_COMPARE_TEXT;
+      fill = theme.CHECK;
+      textColor = theme.CHECK_TEXT;
     } else if (n.colorKey === 'MINIMUM') {
-      fill = theme.MAXI_MINIMUM;
-      textColor = theme.MAXI_MINIMUM_TEXT;
+      fill = theme.CHECK;
+      textColor = theme.CHECK_TEXT;
     } else if (n.isTree2) {
-      fill = theme.MAXI_FILL2;
-      textColor = theme.MAXI_TEXT_VAL2;
+      fill = theme.SECONDARY_FILL;
+      textColor = theme.SECONDARY_TEXT;
     } else {
-      fill = theme.MAXI_FILL1;
-      textColor = theme.MAXI_TEXT_VAL1;
+      fill = theme.NODE_VAL_BG;
+      textColor = theme.VAL_TEXT;
     }
 
     const str = String(n.val);
@@ -326,18 +326,18 @@
     const badgeFill = n.inactive
       ? theme.BADGE_BG
       : n.highlightWeight
-        ? theme.MAXI_WEIGHT_HIGHLIGHT
+        ? theme.DELETE
         : theme.BADGE_BG;
     const badgeStroke = n.inactive
-      ? theme.MAXI_INACTIVE_WEIGHT_STROKE
+      ? theme.INACTIVE_STROKE
       : n.highlightWeight
-        ? theme.MAXI_WEIGHT_HIGHLIGHT
-        : theme.MAXI_WEIGHT_STROKE;
+        ? theme.DELETE
+        : theme.NODE_PTR_BORDER;
     const badgeTextCol = n.inactive
-      ? theme.MAXI_INACTIVE_TEXT
+      ? theme.TEXT_MUTED
       : n.highlightWeight
-        ? '#FFFFFF'
-        : theme.MAXI_WEIGHT_TEXT;
+        ? theme.TEXT_ON_SOLID
+        : theme.NODE_PTR_BORDER;
 
     return {
       id: `node:${n.id}`,
@@ -351,7 +351,7 @@
       scale: n.scale,
       alpha,
       fill,
-      stroke: fill,
+      stroke: n.inactive ? theme.INACTIVE_STROKE : fill,
       lineWidth: 2.2,
       ringColor: isHovered ? theme.RING_FOCUS : null,
       text: str,
@@ -374,8 +374,8 @@
         n.slotLabel && !n.inactive
           ? {
               text: n.slotLabel,
-              bg: theme.MAXI_SLOT_TAG_BG,
-              textColor: theme.MAXI_SLOT_TAG_TEXT,
+              bg: theme.SLOT_TAG_BG,
+              textColor: theme.TEXT_ON_SOLID,
               topOffset: r
             }
           : null,
@@ -398,9 +398,9 @@
       const rx = n.x;
       const ry = getEmptySlotPointerY(n.y, 1);
       const label = (n.slotLabel || 'null').replace(' (empty)', '');
-      const boxFill = n.inactive ? theme.MAXI_INACTIVE_FILL : theme.STRUCT_ROOT_BG;
-      const dotCol = n.inactive ? theme.MAXI_INACTIVE_TEXT : theme.STRUCT_ARROW;
-      const labelCol = n.inactive ? theme.MAXI_INACTIVE_TEXT : theme.STRUCT_ROOT_TEXT;
+      const boxFill = n.inactive ? theme.INACTIVE_FILL : theme.NODE_PTR_BG;
+      const dotCol = n.inactive ? theme.TEXT_MUTED : theme.PTR_BLUE;
+      const labelCol = n.inactive ? theme.TEXT_MUTED : theme.TEXT_DARK;
 
       return {
         id: `node:${n.id}`,
@@ -419,7 +419,7 @@
           text: label,
           offsetX: -7,
           offsetY: h / 2 + 0.5,
-          font: '600 15px Consolas, "Courier New", monospace',
+          font: '600 15px "Consolas", monospace',
           color: labelCol
         },
         cells: [
@@ -454,41 +454,41 @@
     let valTextCol;
     let isHighlighted = false;
     if (n.inactive) {
-      valFill = theme.MAXI_INACTIVE_FILL;
-      valTextCol = theme.MAXI_INACTIVE_TEXT;
+      valFill = theme.INACTIVE_FILL;
+      valTextCol = theme.TEXT_MUTED;
     } else if (n.colorKey === 'DELETE') {
       valFill = theme.DELETE;
-      valTextCol = '#FFFFFF';
+      valTextCol = theme.TEXT_ON_SOLID;
       isHighlighted = true;
     } else if (n.colorKey === 'COMPARE') {
-      valFill = theme.MAXI_COMPARE_FILL;
-      valTextCol = theme.MAXI_COMPARE_TEXT;
+      valFill = theme.CHECK;
+      valTextCol = theme.CHECK_TEXT;
       isHighlighted = true;
     } else if (n.colorKey === 'MINIMUM') {
-      valFill = theme.MAXI_MINIMUM;
-      valTextCol = theme.MAXI_MINIMUM_TEXT;
+      valFill = theme.CHECK;
+      valTextCol = theme.CHECK_TEXT;
       isHighlighted = true;
     } else if (n.isTree2) {
-      valFill = theme.MAXI_FILL2;
-      valTextCol = theme.MAXI_TEXT_VAL2;
+      valFill = theme.SECONDARY_FILL;
+      valTextCol = theme.SECONDARY_TEXT;
     } else {
-      valFill = theme.STRUCT_VAL_BG;
-      valTextCol = theme.STRUCT_VAL_TEXT;
+      valFill = theme.NODE_VAL_BG;
+      valTextCol = theme.VAL_TEXT;
     }
 
-    const elemCellFill = n.inactive ? theme.MAXI_INACTIVE_FILL : theme.STRUCT_ELEM_PTR_BG;
-    const ptrCellFill = n.inactive ? theme.MAXI_INACTIVE_FILL : theme.STRUCT_PTR_BG;
-    const arrowCol = n.inactive ? theme.MAXI_INACTIVE_EDGE : theme.STRUCT_ARROW;
-    const dotCol = n.inactive ? theme.MAXI_INACTIVE_TEXT : theme.STRUCT_ARROW;
+    const elemCellFill = n.inactive ? theme.INACTIVE_FILL : theme.STRUCT_ELEM_PTR_BG;
+    const ptrCellFill = n.inactive ? theme.INACTIVE_FILL : theme.NODE_PTR_BG;
+    const arrowCol = n.inactive ? theme.INACTIVE_EDGE : theme.PTR_BLUE;
+    const dotCol = n.inactive ? theme.TEXT_MUTED : theme.PTR_BLUE;
 
-    let weightCellFill = theme.MAXI_STRUCT_WEIGHT_BG;
-    let weightTextCol = theme.MAXI_STRUCT_WEIGHT_TEXT;
+    let weightCellFill = theme.STRUCT_META_BG;
+    let weightTextCol = theme.STRUCT_META_TEXT;
     if (n.inactive) {
-      weightCellFill = theme.MAXI_INACTIVE_FILL;
-      weightTextCol = theme.MAXI_INACTIVE_TEXT;
+      weightCellFill = theme.INACTIVE_FILL;
+      weightTextCol = theme.TEXT_MUTED;
     } else if (n.highlightWeight) {
-      weightCellFill = theme.MAXI_WEIGHT_HIGHLIGHT;
-      weightTextCol = '#FFFFFF';
+      weightCellFill = theme.DELETE;
+      weightTextCol = theme.TEXT_ON_SOLID;
     }
 
     const str = String(n.val);
@@ -602,7 +602,7 @@
             x2,
             y2,
             perpSize: 7 * sc,
-            color: theme.VIOLATION_NULL,
+            color: theme.DELETE,
             lineWidth: 3 * sc,
             alpha
           });
@@ -612,9 +612,9 @@
             x: x2,
             y: y2 + 13 * sc,
             text: 'null (w=0)',
-            bg: theme.MAXI_EMPTY_FILL,
-            borderColor: theme.VIOLATION_NULL,
-            textColor: theme.VIOLATION_NULL,
+            bg: theme.EMPTY_FILL,
+            borderColor: theme.DELETE,
+            textColor: theme.DELETE,
             font: '700 10px "Segoe UI", Arial, sans-serif',
             alpha
           });
@@ -622,7 +622,7 @@
             x: x1,
             y: y1,
             r: 4.2 * sc,
-            color: theme.VIOLATION_NULL,
+            color: theme.DELETE,
             alpha
           });
         } else if (showNulls) {
@@ -730,7 +730,7 @@
       x: x1,
       y: y1,
       r: 4.2 * pScale,
-      color: isPathEdge ? theme.PATH_EDGE : n.inactive ? theme.MAXI_INACTIVE_TEXT : theme.STRUCT_ARROW,
+      color: isPathEdge ? theme.PATH_EDGE : n.inactive ? theme.TEXT_MUTED : theme.PTR_BLUE,
       alpha: edgeAlpha
     });
   }
@@ -761,14 +761,14 @@
             id: 'ptr:root',
             label: 'root',
             labelPosition: 'left',
-            labelColor: theme.STRUCT_ROOT_TEXT,
-            labelFont: '600 15px Consolas, "Courier New", monospace',
+            labelColor: theme.TEXT_DARK,
+            labelFont: '600 15px "Consolas", monospace',
             x: -LEFTIST_METRICS.structPtrW / 2,
             y: 70 - LEFTIST_METRICS.structH / 2,
             w: LEFTIST_METRICS.structPtrW,
             h: LEFTIST_METRICS.structH,
-            fill: theme.STRUCT_ROOT_BG,
-            dotColor: theme.STRUCT_ARROW,
+            fill: theme.NODE_PTR_BG,
+            dotColor: theme.PTR_BLUE,
             dotR: 4.2,
             alpha: 1
           });
@@ -819,14 +819,14 @@
             id: 'ptr:root',
             label: 'root',
             labelPosition: 'left',
-            labelColor: theme.STRUCT_ROOT_TEXT,
-            labelFont: '600 15px Consolas, "Courier New", monospace',
+            labelColor: theme.TEXT_DARK,
+            labelFont: '600 15px "Consolas", monospace',
             x: -LEFTIST_METRICS.structPtrW / 2,
             y: 70 - LEFTIST_METRICS.structH / 2,
             w: LEFTIST_METRICS.structPtrW,
             h: LEFTIST_METRICS.structH,
-            fill: theme.STRUCT_ROOT_BG,
-            dotColor: theme.STRUCT_ARROW,
+            fill: theme.NODE_PTR_BG,
+            dotColor: theme.PTR_BLUE,
             dotR: 4.2,
             alpha: 1
           });
@@ -837,17 +837,17 @@
             const rx = rn.x;
             const ry = rn.y - (LEFTIST_METRICS.structH / 2) * rn.scale - 58;
             const rootAlpha = getEffectiveAlpha(rn);
-            const boxFill = rn.inactive ? theme.MAXI_INACTIVE_FILL : theme.STRUCT_ROOT_BG;
-            const arrowCol = rn.inactive ? theme.MAXI_INACTIVE_EDGE : theme.STRUCT_ARROW;
-            const dotCol = rn.inactive ? theme.MAXI_INACTIVE_TEXT : theme.STRUCT_ARROW;
-            const labelCol = rn.inactive ? theme.MAXI_INACTIVE_TEXT : theme.STRUCT_ROOT_TEXT;
+            const boxFill = rn.inactive ? theme.INACTIVE_FILL : theme.NODE_PTR_BG;
+            const arrowCol = rn.inactive ? theme.INACTIVE_EDGE : theme.PTR_BLUE;
+            const dotCol = rn.inactive ? theme.TEXT_MUTED : theme.PTR_BLUE;
+            const labelCol = rn.inactive ? theme.TEXT_MUTED : theme.TEXT_DARK;
 
             pointers.push({
               id: `ptr:root:${rn.id}`,
               label,
               labelPosition: 'left',
               labelColor: labelCol,
-              labelFont: '600 15px Consolas, "Courier New", monospace',
+              labelFont: '600 15px "Consolas", monospace',
               x: rx - LEFTIST_METRICS.structPtrW / 2,
               y: ry - LEFTIST_METRICS.structH / 2,
               w: LEFTIST_METRICS.structPtrW,
@@ -895,7 +895,7 @@
               halfH: 20 * (n.scale ?? 1),
               offsetY: 22 * (n.scale ?? 1),
               span: 38 * (n.scale ?? 1),
-              color: theme.ARROW,
+              color: theme.RED,
               lineWidth: 3,
               alpha
             });
@@ -912,8 +912,8 @@
           const col = isPathEdge
             ? theme.PATH_EDGE
             : n.inactive
-              ? theme.MAXI_INACTIVE_EDGE
-              : theme.STRUCT_ARROW;
+              ? theme.INACTIVE_EDGE
+              : theme.PTR_BLUE;
           compileStructEdge(n, pNode, col, edgeAlpha, theme, connectors, dots, isPathEdge);
         });
       } else {
@@ -946,8 +946,8 @@
             color: isPathEdge
               ? theme.PATH_EDGE
               : n.inactive
-                ? theme.MAXI_INACTIVE_EDGE
-                : theme.EDGE,
+                ? theme.INACTIVE_EDGE
+                : theme.PTR_BLUE,
             lineWidth: isPathEdge ? 4.5 : 2.5,
             alpha: edgeAlpha
           });
@@ -969,10 +969,10 @@
             const x2 = n.x + (r + spread) * dir;
             const y2 = n.y + r + drop;
             const col = isViolationNull
-              ? theme.VIOLATION_NULL
+              ? theme.DELETE
               : n.inactive
-                ? theme.MAXI_INACTIVE_EDGE
-                : theme.EDGE;
+                ? theme.INACTIVE_EDGE
+                : theme.PTR_BLUE;
 
             if (unassigned) {
               backConnectors.push({
@@ -996,7 +996,7 @@
                 x2,
                 y2,
                 perpSize: 8,
-                color: theme.VIOLATION_NULL,
+                color: theme.DELETE,
                 lineWidth: 3.2,
                 alpha: baseAlpha
               });
@@ -1006,9 +1006,9 @@
                 x: x2,
                 y: y2 + 13,
                 text: 'null (w=0)',
-                bg: theme.MAXI_EMPTY_FILL,
-                borderColor: theme.VIOLATION_NULL,
-                textColor: theme.VIOLATION_NULL,
+                bg: theme.EMPTY_FILL,
+                borderColor: theme.DELETE,
+                textColor: theme.DELETE,
                 font: '700 10px "Segoe UI", Arial, sans-serif',
                 alpha: baseAlpha
               });
@@ -1045,7 +1045,7 @@
               halfH: 28 * (n.scale ?? 1),
               offsetY: 20 * (n.scale ?? 1),
               span: 30 * (n.scale ?? 1),
-              color: theme.ARROW,
+              color: theme.RED,
               lineWidth: 3,
               alpha
             });

@@ -2,46 +2,7 @@
   const AlgoStruct = (root.AlgoStruct = root.AlgoStruct || {});
   const domains = (AlgoStruct.domains = AlgoStruct.domains || {});
   const domain = (domains.carraylist = domains.carraylist || {});
-            const THEMES = {
-                light: {
-                    BG_DOT: 'rgba(31, 35, 40, 0.11)',
-                    PTR_BLUE: '#1565C0',
-                    GREEN: '#00B843',
-                    NODE_PTR_BG: '#91F4F4',
-                    ACTIVE_BG: '#B6F8B6',
-                    ACTIVE_TEXT: '#E60000',
-                    UNUSED_BG: '#FFF7B3',
-                    UNUSED_TEXT: '#6E7781',
-                    RED: '#E60000',
-                    LIST_BG: '#C78CFF',
-                    LIST_ARROW: '#8D35C9',
-                    LABEL_OLD: '#6E7781',
-                    LABEL_NEW: '#2E7D32',
-                    TEXT_DARK: '#1F2328',
-                    PILL_BG: '#FFFFFF',
-                    PILL_BORDER: '#CBD5E1',
-                    RING_FOCUS: '#1565C0'
-                },
-                dark: {
-                    BG_DOT: 'rgba(230, 237, 243, 0.09)',
-                    PTR_BLUE: '#58A6FF',
-                    GREEN: '#4ADE80',
-                    NODE_PTR_BG: '#0D4F5C',
-                    ACTIVE_BG: '#235334',
-                    ACTIVE_TEXT: '#FF8A80',
-                    UNUSED_BG: '#332C15',
-                    UNUSED_TEXT: '#9DA7B3',
-                    RED: '#FF5252',
-                    LIST_BG: '#4A236E',
-                    LIST_ARROW: '#CE93D8',
-                    LABEL_OLD: '#9DA7B3',
-                    LABEL_NEW: '#66BB6A',
-                    TEXT_DARK: '#E6EDF3',
-                    PILL_BG: '#1F2630',
-                    PILL_BORDER: '#444C56',
-                    RING_FOCUS: '#58A6FF'
-                }
-            };
+  const THEMES = AlgoStruct.core.CORE_THEMES;
 
             const VISUAL = (() => {
                 const CELL = 58;
@@ -202,8 +163,8 @@
                 buildReallocLabels(oldCap, newCap, theme) {
                     const centeredX = cap => VISUAL.arrayLeftX + (cap - 1) * VISUAL.cellPitch / 2 + VISUAL.cell / 2;
                     return [
-                        { text: 'old elements', x: centeredX(oldCap), y: VISUAL.reallocOldArrayY - 38, colorKey: 'LABEL_OLD' },
-                        { text: 'new elements', x: centeredX(newCap), y: VISUAL.reallocNewArrayY - 38, colorKey: 'LABEL_NEW' }
+                        { text: 'old elements', x: centeredX(oldCap), y: VISUAL.reallocOldArrayY - 38, colorKey: 'TEXT_MUTED' },
+                        { text: 'new elements', x: centeredX(newCap), y: VISUAL.reallocNewArrayY - 38, colorKey: 'POSITIVE_LABEL' }
                     ];
                 }
 

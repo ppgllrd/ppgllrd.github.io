@@ -8,12 +8,12 @@
     helpTitle: 'Separate Chaining Hash Table',
     getLegendItems() {
       return [
-        { id: 'bucket', label: 'Bucket / next reference', swatchKind: 'colorBox', color: '#91F4F4' },
-        { id: 'key', label: 'Stored key', swatchKind: 'colorBox', color: '#b0f9b0' },
-        { id: 'compare', label: 'Comparing', swatchKind: 'dot', color: '#cc99ff' },
-        { id: 'hit', label: 'Found / inserted', swatchKind: 'dot', color: '#00e676' },
-        { id: 'miss', label: 'Miss', swatchKind: 'dot', color: '#d32f2f' },
-        { id: 'fly', label: 'Rehashing node', swatchKind: 'dot', color: '#ffd700' }
+        { id: 'bucket', label: 'Bucket / next reference', swatchKind: 'colorBox', colorKey: 'NODE_PTR_BG' },
+        { id: 'key', label: 'Stored key', swatchKind: 'colorBox', colorKey: 'NODE_VAL_BG' },
+        { id: 'compare', label: 'Comparing', swatchKind: 'dot', colorKey: 'CHECK' },
+        { id: 'hit', label: 'Found / inserted', swatchKind: 'dot', colorKey: 'FOUND' },
+        { id: 'miss', label: 'Miss', swatchKind: 'dot', colorKey: 'DELETE' },
+        { id: 'fly', label: 'Rehashing node', swatchKind: 'dot', colorKey: 'FLY_BG' }
       ];
     },
     helpSections: [

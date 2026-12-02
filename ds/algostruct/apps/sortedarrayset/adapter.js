@@ -47,7 +47,7 @@
         const listBoxY = structTop - V.listPointerBoxOffsetY;
         const listDotX = listBoxX + V.cellCenter;
         const listDotY = listBoxY + V.cellCenter;
-        const setColor = s.greenSet ? theme.GREEN : s.redSet ? theme.RED : theme.LIST_ARROW;
+        const setColor = s.greenSet ? theme.GREEN : s.redSet ? theme.RED : theme.HANDLE_ARROW;
         const arrPtrColor = s.redArrayPointer ? theme.RED : s.greenArrayPointer ? theme.GREEN : theme.PTR_BLUE;
 
         pointers.push({
@@ -63,7 +63,7 @@
           y: listBoxY,
           w: cell,
           h: cell,
-          fill: theme.LIST_BG,
+          fill: theme.HANDLE_BG,
           radius: V.cellCornerRadius,
           dotColor: setColor,
           dotR: V.dotRadius
@@ -205,7 +205,7 @@
             w: cell,
             h: cell,
             radius: V.cellCornerRadius,
-            fill: c.range ? theme.ARRAY_RANGE_BG : theme.NODE_PTR_BG,
+            fill: c.range ? theme.WARM_CELL_BG : theme.NODE_PTR_BG,
             dotColor: hasVisibleValue ? arrowColor : baseRefColor,
             dotR: V.dotRadius,
             topLabel: {
@@ -440,10 +440,10 @@
         const fill = cmp.kind === 'match' ? theme.NODE_VAL_BG : theme.PILL_BG;
         const stroke =
           cmp.kind === 'match'
-            ? theme.ARRAY_GREEN_LABEL
+            ? theme.POSITIVE_LABEL
             : cmp.kind === 'check'
               ? theme.PTR_BLUE
-              : theme.ARRAY_ORANGE_LABEL;
+              : theme.DANGLING;
         const textColor = cmp.kind === 'check' ? theme.PTR_BLUE : theme.TEXT_DARK;
 
         overlays.push({
@@ -472,15 +472,15 @@
           labelPosition: 'left',
           labelOffsetX: -15,
           labelOffsetY: cell * 0.65,
-          labelFont: '24px "IBM Plex Mono", monospace',
+          labelFont: '24px "Consolas", monospace',
           labelColor: theme.TEXT_DARK,
           x: fx - 90,
           y: fy - 90,
           w: cell,
           h: cell,
-          fill: theme.LIST_BG,
+          fill: theme.HANDLE_BG,
           radius: V.cellCornerRadius,
-          dotColor: theme.LIST_ARROW,
+          dotColor: theme.HANDLE_ARROW,
           dotR: V.dotRadius,
           alpha: fAlpha
         });
@@ -492,7 +492,7 @@
           y1: fy - 90 + V.cellCenter,
           x2: fx,
           y2: fy,
-          color: theme.LIST_ARROW,
+          color: theme.HANDLE_ARROW,
           lineWidth: V.stroke.normalWidth,
           head: V.stroke.arrowHeadLength,
           alpha: fAlpha
@@ -517,7 +517,7 @@
               text: r.key,
               offsetX: -16,
               offsetY: V.cellCenter,
-              font: '21px "IBM Plex Mono", monospace',
+              font: '21px "Consolas", monospace',
               color: theme.TEXT_DARK
             },
             cells: [
@@ -646,9 +646,9 @@
           y: boxY,
           w: cell,
           h: cell,
-          fill: theme.LIST_BG,
+          fill: theme.HANDLE_BG,
           radius: V.cellCornerRadius,
-          dotColor: theme.LIST_ARROW,
+          dotColor: theme.HANDLE_ARROW,
           dotR: V.dotRadius,
           alpha: itAlpha
         });
@@ -660,7 +660,7 @@
           y1: boxY + V.cellCenter,
           x2: it.x,
           y2: valueY,
-          color: theme.LIST_ARROW,
+          color: theme.HANDLE_ARROW,
           lineWidth: V.stroke.normalWidth,
           head: V.stroke.arrowHeadLength,
           alpha: itAlpha

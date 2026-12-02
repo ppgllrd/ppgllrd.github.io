@@ -17,10 +17,10 @@
         structView
           ? { id: 'sample-struct', label: 'Val / Elem / W / L / R', swatchKind: 'maxiphobicStruct' }
           : { id: 'sample-circle', label: 'Value / Weight', swatchKind: 'maxiphobicCircle' },
-        { id: 'tree1', label: 'Tree 1 (Main)', swatchKind: 'dot', color: '#B0F9B0', borderColor: '#66BB6A' },
-        { id: 'tree2', label: 'Tree 2 (Merging)', swatchKind: 'dot', color: '#80DEEA', borderColor: '#0097A7' },
-        { id: 'compare', label: 'Comparing / Min', swatchKind: 'dot', color: '#CE93D8', borderColor: '#8E24AA' },
-        { id: 'delete', label: 'Deleting Root', swatchKind: 'dot', color: '#E53935' }
+        { id: 'tree1', label: 'Tree 1 (Main)', swatchKind: 'dot', colorKey: 'NODE_VAL_BG' },
+        { id: 'tree2', label: 'Tree 2 (Merging)', swatchKind: 'dot', colorKey: 'SECONDARY_FILL' },
+        { id: 'compare', label: 'Comparing / Min', swatchKind: 'dot', colorKey: 'CHECK' },
+        { id: 'delete', label: 'Deleting Root', swatchKind: 'dot', colorKey: 'DELETE' }
       ];
 
       if (!structView) {
@@ -28,12 +28,12 @@
       }
 
       items.push(
-        { id: 'max-weight', label: 'Max Weight (Winner)', swatchKind: 'dot', color: '#E53935' },
-        { id: 'queued', label: 'Outside Call / Queued', swatchKind: 'dot', color: '#E2E8F0', borderColor: '#94A3B8' },
-        { id: 'unassigned', label: 'Unassigned Child', swatchKind: 'dashedLine', color: '#1976D2' },
+        { id: 'max-weight', label: 'Max Weight (Winner)', swatchKind: 'dot', colorKey: 'DELETE' },
+        { id: 'queued', label: 'Outside Call / Queued', swatchKind: 'dot', colorKey: 'INACTIVE_FILL' },
+        { id: 'unassigned', label: 'Unassigned Child', swatchKind: 'dashedLine', colorKey: 'PTR_BLUE' },
         structView
           ? { id: 'null-ptr', label: 'Null Pointer / Empty', swatchKind: 'ptrNull' }
-          : { id: 'null-link', label: 'Null Link', swatchKind: 'line', color: '#1976D2' }
+          : { id: 'null-link', label: 'Null Link', swatchKind: 'line', colorKey: 'PTR_BLUE' }
       );
 
       return items;

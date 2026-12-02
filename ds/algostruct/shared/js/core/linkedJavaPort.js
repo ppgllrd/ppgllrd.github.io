@@ -1,10 +1,7 @@
 (function (root) {
   const core = root.AlgoStruct.core;
   const { V, LinkedJavaLayout } = core.linkedJava;
-  const themes = {
-    light: { ...core.CORE_THEMES.light, BG_DOT: 'rgba(31, 35, 40, 0.11)', RING_FOCUS: '#1565C0' },
-    dark: { ...core.CORE_THEMES.dark, BG_DOT: 'rgba(230, 237, 243, 0.09)', NODE_VAL_BG: '#1B4D2E' }
-  };
+  const themes = core.CORE_THEMES;
 
   function bounds(scene, isQueue) {
     let minX = 20, maxX = 760, minY = isQueue ? 35 : 20, maxY = 560;

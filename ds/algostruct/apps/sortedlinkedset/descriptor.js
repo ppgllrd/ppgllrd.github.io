@@ -10,11 +10,11 @@
     helpTitle: 'SortedLinkedSet',
     getLegendItems() {
       return [
-        { id: 'set', label: 'set / Finder reference', swatchKind: 'colorBox', color: '#c78cff', borderColor: '#8d35c9' },
-        { id: 'reference', label: 'reference field', swatchKind: 'colorBox', color: '#91f4f4', borderColor: '#1565c0' },
-        { id: 'value', label: 'element / size', swatchKind: 'colorBox', color: '#b6f8b6', borderColor: '#66bb6a' },
-        { id: 'read', label: 'reference read', swatchKind: 'dot', color: '#00b843' },
-        { id: 'write', label: 'reference write / garbage collection', swatchKind: 'dot', color: '#e60000' }
+        { id: 'set', label: 'set / Finder reference', swatchKind: 'colorBox', colorKey: 'HANDLE_BG' },
+        { id: 'reference', label: 'reference field', swatchKind: 'colorBox', colorKey: 'NODE_PTR_BG' },
+        { id: 'value', label: 'element / size', swatchKind: 'colorBox', colorKey: 'NODE_VAL_BG' },
+        { id: 'read', label: 'reference read', swatchKind: 'dot', colorKey: 'GREEN' },
+        { id: 'write', label: 'reference write / garbage collection', swatchKind: 'dot', colorKey: 'RED' }
       ];
     },
     helpSections: [

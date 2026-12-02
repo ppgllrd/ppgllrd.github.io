@@ -13,12 +13,12 @@
     helpTitle: 'ArrayQueue (FIFO Queue on Circular Array)',
     getLegendItems() {
       return [
-        { id: 'aq-ptr', label: 'queue reference', swatchKind: 'colorBox', color: '#C78CFF', borderColor: '#8D35C9' },
-        { id: 'aq-ref', label: 'elements slot / null', swatchKind: 'colorBox', color: '#91F4F4', borderColor: '#1565C0' },
-        { id: 'aq-val', label: 'element / first / last / size', swatchKind: 'colorBox', color: '#B6F8B6', borderColor: '#66BB6A' },
-        { id: 'aq-wrap', label: 'circular wrap-around link', swatchKind: 'line', color: '#4B00D8' },
-        { id: 'aq-read', label: 'first() reference inspection', swatchKind: 'dot', color: '#00B843' },
-        { id: 'aq-gc', label: 'unreachable object (GC)', swatchKind: 'symbol', symbol: '×', color: '#E60000' }
+        { id: 'aq-ptr', label: 'queue reference', swatchKind: 'colorBox', colorKey: 'HANDLE_BG' },
+        { id: 'aq-ref', label: 'elements slot / null', swatchKind: 'colorBox', colorKey: 'NODE_PTR_BG' },
+        { id: 'aq-val', label: 'element / first / last / size', swatchKind: 'colorBox', colorKey: 'NODE_VAL_BG' },
+        { id: 'aq-wrap', label: 'circular wrap-around link', swatchKind: 'line', colorKey: 'QUEUE_WRAP' },
+        { id: 'aq-read', label: 'first() reference inspection', swatchKind: 'dot', colorKey: 'GREEN' },
+        { id: 'aq-gc', label: 'unreachable object (GC)', swatchKind: 'symbol', symbol: '×', colorKey: 'RED' }
       ];
     },
     helpSections: [
