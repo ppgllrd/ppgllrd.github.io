@@ -6,7 +6,10 @@ const ROOT_DIR = path.resolve(import.meta.dirname, '..', '..');
 
 const BASE_SCRIPTS = [
   'shared/js/core/themes.js',
+  'shared/js/core/visualPrimitives.js',
+  'shared/js/core/visualComponents.js',
   'shared/js/core/sceneInterpolation.js',
+  'shared/js/core/semanticScene.js',
   'shared/js/core/trace.js',
   'shared/js/appsCatalog.js'
 ];

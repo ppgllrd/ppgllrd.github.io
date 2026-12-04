@@ -37,8 +37,8 @@ test('buildBaseNodes places nodes at exact originX/originY/step coordinates', ()
   assert.equal(SINGLY_VISUAL.struct.y, 155);
   assert.equal(nodes[0].x, 360);
   assert.equal(nodes[0].y, 155);
-  assert.equal(nodes[1].x, 360 + 174);
-  assert.equal(nodes[2].x, 360 + 348);
+  assert.equal(nodes[1].x, 360 + SINGLY_VISUAL.node.step);
+  assert.equal(nodes[2].x, 360 + SINGLY_VISUAL.node.step * 2);
   assert.equal(nodes[0].nextState, 'initialized');
   assert.equal(nodes[2].nextState, 'null');
 });

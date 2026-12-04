@@ -79,16 +79,19 @@ test('SeparateChainingSceneCompiler emits declarative primitives for struct, buc
   });
 
   assert.equal(compiledNormal.drawWorld, undefined);
-  assert.equal(compiledNormal.hideGrid, true);
+  assert.notEqual(compiledNormal.hideGrid, true);
   assert.ok(compiledNormal.drawOrder.length > 0);
-  assert.ok(compiledNormal.records.some(r => r.id === 'struct:header'));
+  assert.ok(compiledNormal.pointers.some(p => p.id === 'ptr:table'));
+  assert.ok(compiledNormal.records.some(r => r.id === 'struct:table'));
+  assert.ok(compiledNormal.records.some(r => r.id === 'struct:size'));
+  assert.ok(compiledNormal.records.some(r => r.id === 'struct:maxLoadFactor'));
   assert.ok(compiledNormal.connectors.some(c => c.id === 'struct:table:arrow'));
-  assert.ok(compiledNormal.overlays.some(o => o.id === 'hash:box'));
+  assert.ok(compiledNormal.records.some(r => r.id === 'hash:box'));
   assert.ok(compiledNormal.overlays.some(o => o.id === 'hash:key'));
 
   const hoveredRec = compiledNormal.records.find(r => r.id === hitNodeId);
   assert.ok(hoveredRec && hoveredRec.interactive);
-  assert.equal(hoveredRec.cells[0].stroke, CORE_THEMES.light.RING_FOCUS);
+  assert.equal(hoveredRec.ringColor, CORE_THEMES.light.RING_FOCUS);
   assert.ok(hoveredRec.tooltip.text.includes('mod'));
 
   // SlideDown / SlideUp transitions and Rehash flying frames in light & dark themes

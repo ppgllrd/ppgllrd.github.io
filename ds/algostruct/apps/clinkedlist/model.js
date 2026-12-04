@@ -4,125 +4,121 @@
   const domain = (domains.clinkedlist = domains.clinkedlist || {});
   const THEMES = AlgoStruct.core.CORE_THEMES;
 
-            const VISUAL = (() => {
-                const CELL = 58;
-                const NODE_WIDTH = CELL * 2;
-                const NODE_GAP = CELL;
-                const NODE_STEP = NODE_WIDTH + NODE_GAP;
-                const STRUCT_X = 205;
-                const STRUCT_Y = 155;
-                const STRUCT_FIELD_WIDTH = 58;
-                const POINTER_BOX_WIDTH = 60;
-                const POINTER_BOX_HEIGHT = CELL;
+  const VISUAL = (() => {
+    const S = AlgoStruct.core.VISUAL_STANDARD;
+    const CELL = S.cell;
+    const NODE_WIDTH = S.nodeW;
+    const NODE_GAP = S.linkedGap;
+    const NODE_STEP = S.singlyStep;
+    const STRUCT_X = 205;
+    const STRUCT_Y = 155;
+    const STRUCT_FIELD_WIDTH = S.struct.cellW;
+    const POINTER_BOX_WIDTH = S.cell;
+    const POINTER_BOX_HEIGHT = S.cell;
 
-                return Object.freeze({
-                    node: Object.freeze({
-                        cell: CELL,
-                        width: NODE_WIDTH,
-                        gap: NODE_GAP,
-                        step: NODE_STEP,
-                        pointerDotRadius: 7.5,
-                        indexLabelOffsetX: 4,
-                        indexLabelOffsetY: 8,
-                        valueBaselineCorrection: 2,
-                        flashPadding: 8,
-                        elementFlashPadding: 1
-                    }),
-                    list: Object.freeze({
-                        originX: 360,
-                        originY: STRUCT_Y,
-                        tempY: 78,
-                        tempNodeYOffset: 120,
-                        tempPointerXOffset: 100,
-                        insertPointerXOffset: 120,
-                        pointerTraversalYOffset: 107,
-                        pointerFallbackXOffset: 180,
-                        toDeleteXOffsetFromCurrent: 140,
-                        nullPointerXOffset: 50,
-                        nullPointerFallbackXOffset: 220
-                    }),
-                    struct: Object.freeze({
-                        x: STRUCT_X,
-                        y: STRUCT_Y,
-                        fieldWidth: STRUCT_FIELD_WIDTH,
-                        rowHeightFactor: 0.95,
-                        labelOffsetX: 16,
-                        listLabelOffsetX: 145,
-                        listLabelOffsetY: 62,
-                        listPointerBoxOffsetX: 125,
-                        listPointerBoxOffsetY: 108,
-                        listPointerDotOffsetX: 125 - CELL / 2,
-                        listPointerDotOffsetY: 108 - CELL / 2,
-                        listPointerArrowTargetYOffset: 8,
-                        pointerDotRadius: 8,
-                        lastArrowTargetYFactor: 0.75
-                    }),
-                    pointerBox: Object.freeze({
-                        width: POINTER_BOX_WIDTH,
-                        height: POINTER_BOX_HEIGHT,
-                        centerX: POINTER_BOX_WIDTH / 2,
-                        centerY: POINTER_BOX_HEIGHT / 2,
-                        dotRadius: 8,
-                        labelOffsetX: 12,
-                        labelBaselineOffsetY: 40,
-                        auxLabelYOffset: 10,
-                        auxTargetXOffset: 50
-                    }),
-                    bounds: Object.freeze({
-                        defaultMinX: 20,
-                        defaultMinY: 35,
-                        defaultMaxX: 760,
-                        defaultMaxY: 460,
-                        nodeLeftPadding: 170,
-                        nodeRightPadding: 230,
-                        nodeTopPadding: 150,
-                        nodeBottomPadding: 210,
-                        pnodeLeftPadding: 30,
-                        pnodeRightPadding: 220,
-                        pnodeTopPadding: 40,
-                        pnodeBottomPadding: 120,
-                        pointerLeftPadding: 80,
-                        pointerRightPadding: 120,
-                        pointerTopPadding: 50,
-                        pointerBottomPadding: 100
-                    }),
-                    stroke: Object.freeze({
-                        normalWidth: 3,
-                        flashWidth: 5,
-                        crossWidth: 6,
-                        arrowHeadLength: 16,
-                        detourOffset: 46,
-                        lastArrowHorizontalOffset: 24,
-                        detourThreshold: 0.001
-                    }),
-                    animation: Object.freeze({
-                        flashMinAlpha: 0.3,
-                        flashMaxAlphaDelta: 0.7,
-                        flashPeriodMs: 110
-                    }),
-                    fonts: Object.freeze({
-                        structLabel: '25px "Consolas", monospace',
-                        index: '24px "Consolas", monospace',
-                        pointerLabel: '23px "Consolas", monospace',
-                        auxPointerLabel: '21px "Consolas", monospace'
-                    }),
-                    overlay: Object.freeze({
-                        nodeFlashExpansion: 16,
-                        elementFlashExpansion: 2,
-                        nodeFlashCornerRadius: 8,
-                        structFlashRadius: 28,
-                        pNextFlashRadius: 29,
-                        crossExpansion: 7
-                    }),
-                    random: Object.freeze({
-                        minSize: 2,
-                        sizeRange: 4,
-                        minValue: 1,
-                        valueRange: 9,
-                        sortedProbability: 0.33
-                    })
-                });
-            })();
+    return Object.freeze({
+      node: Object.freeze({
+        cell: CELL,
+        width: NODE_WIDTH,
+        gap: NODE_GAP,
+        step: NODE_STEP,
+        pointerDotRadius: S.dotR,
+        indexLabelOffsetX: 4,
+        indexLabelOffsetY: 8,
+        valueBaselineCorrection: 0,
+        flashPadding: 6,
+        elementFlashPadding: 2
+      }),
+      list: Object.freeze({
+        originX: 360,
+        originY: STRUCT_Y,
+        tempY: 78,
+        tempNodeYOffset: 120,
+        tempPointerXOffset: 100,
+        insertPointerXOffset: 120,
+        pointerTraversalYOffset: 107,
+        pointerFallbackXOffset: 180,
+        toDeleteXOffsetFromCurrent: 140,
+        nullPointerXOffset: 50,
+        nullPointerFallbackXOffset: 220
+      }),
+      struct: Object.freeze({
+        x: STRUCT_X,
+        y: STRUCT_Y,
+        fieldWidth: STRUCT_FIELD_WIDTH,
+        rowHeightFactor: 1,
+        labelOffsetX: Math.abs(S.struct.labelOffsetX),
+        listLabelOffsetX: Math.abs(S.struct.headerOffsetX) + Math.abs(S.struct.headerLabelOffsetX),
+        listLabelOffsetY: Math.abs(S.struct.headerOffsetY) - S.cellCenter,
+        listPointerBoxOffsetX: Math.abs(S.struct.headerOffsetX),
+        listPointerBoxOffsetY: Math.abs(S.struct.headerOffsetY),
+        listPointerDotOffsetX: Math.abs(S.struct.headerOffsetX) - S.cellCenter,
+        listPointerDotOffsetY: Math.abs(S.struct.headerOffsetY) - S.cellCenter,
+        listPointerArrowTargetYOffset: S.struct.headerTargetOffsetY,
+        pointerDotRadius: S.dotR,
+        lastArrowTargetYFactor: 0.75
+      }),
+      pointerBox: Object.freeze({
+        width: POINTER_BOX_WIDTH,
+        height: POINTER_BOX_HEIGHT,
+        centerX: S.cellCenter,
+        centerY: S.cellCenter,
+        dotRadius: S.dotR,
+        labelOffsetX: 12,
+        labelBaselineOffsetY: S.cellCenter,
+        auxLabelYOffset: 10,
+        auxTargetXOffset: 50
+      }),
+      bounds: Object.freeze({
+        defaultMinX: 20,
+        defaultMinY: 35,
+        defaultMaxX: 760,
+        defaultMaxY: 460,
+        nodeLeftPadding: 170,
+        nodeRightPadding: 230,
+        nodeTopPadding: 150,
+        nodeBottomPadding: 210,
+        pnodeLeftPadding: 30,
+        pnodeRightPadding: 220,
+        pnodeTopPadding: 40,
+        pnodeBottomPadding: 120,
+        pointerLeftPadding: 80,
+        pointerRightPadding: 120,
+        pointerTopPadding: 50,
+        pointerBottomPadding: 100
+      }),
+      stroke: Object.freeze({
+        ...S.stroke,
+        lastArrowHorizontalOffset: 24
+      }),
+      animation: Object.freeze({
+        flashMinAlpha: 0.3,
+        flashMaxAlphaDelta: 0.7,
+        flashPeriodMs: 110
+      }),
+      fonts: Object.freeze({
+        structLabel: S.fonts.structLabel,
+        index: S.fonts.indexLabel,
+        pointerLabel: S.fonts.pointerLabel,
+        auxPointerLabel: S.fonts.pointerLabel
+      }),
+      overlay: Object.freeze({
+        nodeFlashExpansion: 12,
+        elementFlashExpansion: 4,
+        nodeFlashCornerRadius: S.radius,
+        structFlashRadius: S.flashRadius,
+        pNextFlashRadius: S.flashRadius,
+        crossExpansion: 7
+      }),
+      random: Object.freeze({
+        minSize: 2,
+        sizeRange: 4,
+        minValue: 1,
+        valueRange: 9,
+        sortedProbability: 0.33
+      })
+    });
+  })();
 
             /* =================================================================
              * 2. PURE DATA MODEL & UNIFIED SNAPSHOT CONTRACT

@@ -3,14 +3,15 @@
   const domains = (AlgoStruct.domains = AlgoStruct.domains || {});
   const arrayqueue = (domains.arrayqueue = domains.arrayqueue || {});
 
+  const S = AlgoStruct.core.VISUAL_STANDARD;
   const BASE = {
-    cell: 40,
-    cellPitch: 40,
-    objGap: 20,
+    cell: S.cell,
+    cellPitch: S.arrayPitch,
+    objGap: S.objectGap,
     structLeftX: 210,
-    structTopY: 160,
-    arrayLeftX: 300,
-    arrayTopY: 160,
+    structTopY: 170,
+    arrayLeftX: 350,
+    arrayTopY: 170,
     reallocOldArrayY: 105,
     reallocNewArrayY: 330
   };

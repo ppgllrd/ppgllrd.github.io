@@ -4,15 +4,15 @@
   const domain = (domains.sortedlinkedset = domains.sortedlinkedset || {});
   const UNINITIALIZED = '__UNINITIALIZED__';
   const VISUAL = (() => {
-    const CELL = 60;
-    const NW = CELL * 2;
-    const GAP = CELL;
+    const S = AlgoStruct.core.VISUAL_STANDARD;
+    const CELL = S.cell;
+    const NW = S.nodeW;
     return Object.freeze({
       node: Object.freeze({
         cell: CELL,
         width: NW,
-        step: NW + GAP,
-        elementYOffset: -90
+        step: S.singlyStep,
+        elementYOffset: S.elemOffsetY
       }),
       list: Object.freeze({
         originX: 380,
@@ -25,15 +25,15 @@
         y: 170
       }),
       stroke: Object.freeze({
-        detourOffset: 46
+        detourOffset: S.stroke.detourOffset
       }),
       fonts: Object.freeze({
-        value: '700 28px "Segoe UI", Arial, sans-serif',
-        structValue: '700 30px "Segoe UI", Arial, sans-serif',
-        structLabel: '25px monospace',
-        pointerLabel: '24px monospace',
-        auxPointerLabel: '22px monospace',
-        small: '22px monospace'
+        value: `700 28px ${S.fonts.valueFamily}`,
+        structValue: S.fonts.structValue,
+        structLabel: S.fonts.structLabel,
+        pointerLabel: S.fonts.pointerLabel,
+        auxPointerLabel: S.fonts.pointerLabel,
+        small: S.fonts.roleLabel
       }),
       random: Object.freeze({
         minSize: 3,

@@ -4,14 +4,15 @@
   const singly = (domains.singly = domains.singly || {});
 
   const SINGLY_VISUAL = (() => {
-    const CELL = 58;
-    const NODE_WIDTH = CELL * 2;
-    const NODE_GAP = CELL;
-    const NODE_STEP = NODE_WIDTH + NODE_GAP;
+    const S = AlgoStruct.core.VISUAL_STANDARD;
+    const CELL = S.cell;
+    const NODE_WIDTH = S.nodeW;
+    const NODE_GAP = S.linkedGap;
+    const NODE_STEP = S.singlyStep;
     const STRUCT_X = 205;
     const STRUCT_Y = 155;
-    const POINTER_BOX_WIDTH = 58;
-    const POINTER_BOX_HEIGHT = CELL;
+    const POINTER_BOX_WIDTH = S.cell;
+    const POINTER_BOX_HEIGHT = S.cell;
 
     return Object.freeze({
       node: Object.freeze({
@@ -19,12 +20,12 @@
         width: NODE_WIDTH,
         gap: NODE_GAP,
         step: NODE_STEP,
-        pointerDotRadius: 7.5,
+        pointerDotRadius: S.dotR,
         indexLabelOffsetX: 4,
         indexLabelOffsetY: 8,
-        valueBaselineCorrection: 2,
-        flashPadding: 8,
-        elementFlashPadding: 1
+        valueBaselineCorrection: 0,
+        flashPadding: 6,
+        elementFlashPadding: 2
       }),
       list: Object.freeze({
         originX: 360,
@@ -43,20 +44,20 @@
       struct: Object.freeze({
         x: STRUCT_X,
         y: STRUCT_Y,
-        fieldWidth: CELL,
-        rowHeightFactor: 0.95,
-        labelOffsetX: 16,
-        pointerDotRadius: 8
+        fieldWidth: S.struct.cellW,
+        rowHeightFactor: 1,
+        labelOffsetX: Math.abs(S.struct.labelOffsetX),
+        pointerDotRadius: S.dotR
       }),
       pointerBox: Object.freeze({
         width: POINTER_BOX_WIDTH,
         height: POINTER_BOX_HEIGHT,
-        centerX: POINTER_BOX_WIDTH / 2,
-        centerY: POINTER_BOX_HEIGHT / 2,
-        dotRadius: 8,
+        centerX: S.cellCenter,
+        centerY: S.cellCenter,
+        dotRadius: S.dotR,
         labelOffsetX: 12,
-        labelBaselineOffsetY: 40,
-        auxLabelYOffset: 12,
+        labelBaselineOffsetY: S.cellCenter,
+        auxLabelYOffset: 10,
         auxTargetXOffset: 100
       }),
       bounds: Object.freeze({
@@ -77,25 +78,18 @@
         pointerTopPadding: 50,
         pointerBottomPadding: 100
       }),
-      stroke: Object.freeze({
-        normalWidth: 3,
-        flashWidth: 5,
-        crossWidth: 6,
-        arrowHeadLength: 16,
-        detourOffset: 46,
-        detourThreshold: 0.001
-      }),
+      stroke: S.stroke,
       fonts: Object.freeze({
-        structLabel: '25px "Consolas", monospace',
-        index: '24px "Consolas", monospace',
-        pointerLabel: '22px "Consolas", monospace',
-        auxPointerLabel: '21px "Consolas", monospace'
+        structLabel: S.fonts.structLabel,
+        index: S.fonts.indexLabel,
+        pointerLabel: S.fonts.pointerLabel,
+        auxPointerLabel: S.fonts.pointerLabel
       }),
       overlay: Object.freeze({
-        nodeFlashExpansion: 16,
-        elementFlashExpansion: 2,
-        structFlashRadius: 28,
-        pNextFlashRadius: 29
+        nodeFlashExpansion: 12,
+        elementFlashExpansion: 4,
+        structFlashRadius: S.flashRadius,
+        pNextFlashRadius: S.flashRadius
       }),
       random: Object.freeze({
         minSize: 2,

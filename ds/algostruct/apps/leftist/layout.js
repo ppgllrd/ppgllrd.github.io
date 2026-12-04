@@ -1,22 +1,26 @@
 (function (root) {
   const AlgoStruct = (root.AlgoStruct = root.AlgoStruct || {});
+  const core = (AlgoStruct.core = AlgoStruct.core || {});
   const domains = (AlgoStruct.domains = AlgoStruct.domains || {});
   const leftist = (domains.leftist = domains.leftist || {});
 
+  const T = core.VISUAL_STANDARD.tree;
+  const vp = core.visualPrimitives;
+
   const LEFTIST_METRICS = Object.freeze({
-    nodeRadius: 28,
-    levelHeight: 76,
-    topOffset: 65,
-    structPtrW: 18,
-    structWeightW: 30,
-    structCellGap: 1.5,
-    structW: 18 * 3 + 30 + 1.5 * 3,
-    structH: 40,
-    structValGap: 22,
-    structValMinW: 34,
-    structValH: 40,
-    structLevelHeight: 104,
-    structTopOffset: 112
+    nodeRadius: T.nodeRadius,
+    levelHeight: T.levelHeight,
+    topOffset: T.topOffset,
+    structPtrW: T.structPtrW,
+    structWeightW: T.structMetaW,
+    structCellGap: T.structCellGap,
+    structW: T.structPtrW * 3 + T.structMetaW + T.structCellGap * 3,
+    structH: T.structH,
+    structValGap: T.structValGap,
+    structValMinW: T.structValMinW,
+    structValH: T.structValH,
+    structLevelHeight: T.structLevelHeight,
+    structTopOffset: T.structTopOffset
   });
 
   function halfW(structView) {
@@ -36,11 +40,11 @@
   }
 
   function getValBoxWidth(val) {
-    return Math.max(LEFTIST_METRICS.structValMinW, String(val).length * 10 + 14);
+    return vp.treeStructValWidth(val);
   }
 
   function getEmptySlotPointerY(nodeY, scale = 1) {
-    return nodeY - (LEFTIST_METRICS.structH / 2) * scale - 58;
+    return nodeY - (LEFTIST_METRICS.structH / 2) * scale - T.rootOffsetY;
   }
 
   function calculateForestLayout(roots, rootDepths, structView) {
@@ -48,7 +52,7 @@
     if (!roots || roots.length === 0) return layout;
 
     let counter = 0;
-    const spacingX = structView ? 162 : LEFTIST_METRICS.nodeRadius * 2.65;
+    const spacingX = structView ? T.structSpacingX : LEFTIST_METRICS.nodeRadius * T.circleSpacingFactor;
     const lvlH = levelHeight(structView);
     const topOff = topOffset(structView);
 
@@ -104,7 +108,7 @@
           minX = Math.min(minX, pos.x - hw - extLeft);
           maxX = Math.max(maxX, pos.x + hw);
           minY = Math.min(minY, pos.y - hh);
-          maxY = Math.max(maxY, pos.y + hh + 24);
+          maxY = Math.max(maxY, pos.y + hh + 56);
           if (pos.parentId === null) {
             minY = Math.min(minY, pos.y - hh - 88);
             minX = Math.min(minX, pos.x - 66);

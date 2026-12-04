@@ -3,14 +3,14 @@
   const core = AlgoStruct.core;
   const domains = (AlgoStruct.domains = AlgoStruct.domains || {});
   const arraylist = (domains.arraylist = domains.arraylist || {});
+  const S = core.VISUAL_STANDARD;
 
   const ARRAYLIST_VISUAL = {
-    cell: 58,
-    cellCenter: 29,
-    cellPitch: 62,
-    objGap: 30,
-    rowHeight: 58,
-    rowStrokeCompensation: 58 * 0.04,
+    cell: S.cell,
+    cellCenter: S.cellCenter,
+    cellPitch: S.arrayPitch,
+    objGap: S.objectGap,
+    rowHeight: S.struct.rowHeight,
     structLeftX: 210,
     structTopY: 160,
     arrayLeftX: 325,
@@ -18,29 +18,11 @@
     reallocOldArrayY: 125,
     reallocNewArrayY: 405,
     transientValueY: 160 - 140,
-    structLabelGap: 16,
-    listPointerBoxOffsetX: 90,
-    listPointerBoxOffsetY: 90,
-    listPointerLabelGap: 15,
-    listPointerLabelBaselineFromBoxTop: 58 * 0.71,
-    dotRadius: 8,
-    structFlashRadius: 58 * 0.48,
-    indexLabelGap: 12,
-    cellCornerRadius: 8,
-    pointerLabelGap: 10,
-    stroke: {
-      normalWidth: 3,
-      highlightWidth: 4,
-      arrowHeadLength: 17
-    },
-    fonts: {
-      structLabel: '25px "Consolas", monospace',
-      ptrLabel: '26px "Consolas", monospace',
-      indexLabel: '22px "Consolas", monospace',
-      auxLabel: '22px "Consolas", monospace',
-      iteratorLabel: '18px "Consolas", monospace',
-      sceneLabel: 'bold 24 px "Segoe UI", Arial, sans-serif'
-    }
+    dotRadius: S.dotR,
+    structFlashRadius: S.flashRadius,
+    cellCornerRadius: S.radius,
+    stroke: S.stroke,
+    fonts: S.fonts
   };
 
   function cloneItemsWithCoords(items, fn) {
@@ -56,7 +38,7 @@
 
     resolve(snap) {
       const m = snap?.meta || {};
-      const resolved = {
+      return {
         ...m,
         cells: cloneItemsWithCoords(m.cells, (c, i) => {
           if (c.x === undefined) c.x = ARRAYLIST_VISUAL.arrayLeftX + i * ARRAYLIST_VISUAL.cellPitch;
@@ -79,7 +61,6 @@
         labels: (m.labels || []).map(l => ({ ...l })),
         moves: (m.moves || []).map(mv => ({ ...mv }))
       };
-      return resolved;
     },
 
     getBounds(resolved) {

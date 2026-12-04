@@ -4,48 +4,45 @@
   const domain = (domains.carraylist = domains.carraylist || {});
   const THEMES = AlgoStruct.core.CORE_THEMES;
 
-            const VISUAL = (() => {
-                const CELL = 58;
-                return Object.freeze({
-                    cell: CELL,
-                    arrayLeftX: 325,
-                    arrayTopY: 160,
-                    structLeftX: 210,
-                    structTopY: 160,
-                    transientValueY: 56,
-                    cellPitch: 62,
-                    reallocOldArrayY: 125,
-                    reallocNewArrayY: 335,
-                    listPointerBoxOffsetX: 125,
-                    listPointerBoxOffsetY: 108,
-                    listPointerLabelGap: 20,
-                    structLabelGap: 16,
-                    rowStrokeComp: CELL * 0.04,
-                    dotRadius: 8,
-                    structFlashRadius: CELL * 0.48,
-                    pointerLabelGap: 10,
-                    indexLabelGap: 8,
-                    arrowHeadLength: 16,
-                    flashMinAlpha: 0.3,
-                    flashMaxAlphaDelta: 0.7,
-                    flashPeriodMs: 110,
-                    bounds: Object.freeze({
-                        defaultMinX: 20,
-                        defaultMinY: 35,
-                        defaultMaxX: 760,
-                        defaultMaxY: 470,
-                        leftExtra: 210,
-                        rightExtra: 110,
-                        topExtra: 125,
-                        bottomExtra: 175
-                    }),
-                    random: Object.freeze({
-                        minValue: 1,
-                        valueRange: 9,
-                        sortedProbability: 0.33
-                    })
-                });
-            })();
+  const S = AlgoStruct.core.VISUAL_STANDARD;
+  const VISUAL = (() => {
+    const CELL = S.cell;
+    return Object.freeze({
+      cell: CELL,
+      arrayLeftX: 325,
+      arrayTopY: 160,
+      structLeftX: 210,
+      structTopY: 160,
+      transientValueY: 56,
+      cellPitch: S.arrayPitch,
+      reallocOldArrayY: 125,
+      reallocNewArrayY: 335,
+      listPointerBoxOffsetX: -S.struct.headerOffsetX,
+      listPointerBoxOffsetY: -S.struct.headerOffsetY,
+      listPointerLabelGap: -S.struct.headerLabelOffsetX,
+      structLabelGap: -S.struct.labelOffsetX,
+      dotRadius: S.dotR,
+      structFlashRadius: S.flashRadius,
+      pointerLabelGap: 10,
+      indexLabelGap: 12,
+      arrowHeadLength: S.stroke.arrowHeadLength,
+      bounds: Object.freeze({
+        defaultMinX: 20,
+        defaultMinY: 35,
+        defaultMaxX: 760,
+        defaultMaxY: 470,
+        leftExtra: 210,
+        rightExtra: 110,
+        topExtra: 125,
+        bottomExtra: 175
+      }),
+      random: Object.freeze({
+        minValue: 1,
+        valueRange: 9,
+        sortedProbability: 0.33
+      })
+    });
+  })();
 
             /* =================================================================
              * 2. PURE DATA MODEL & UNIFIED SNAPSHOT CONTRACT

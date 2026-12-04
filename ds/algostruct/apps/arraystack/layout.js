@@ -3,45 +3,26 @@
   const core = AlgoStruct.core;
   const domains = (AlgoStruct.domains = AlgoStruct.domains || {});
   const arraystack = (domains.arraystack = domains.arraystack || {});
+  const S = core.VISUAL_STANDARD;
 
   const ARRAYSTACK_VISUAL = {
-    cell: 58,
-    cellCenter: 29,
-    cellPitch: 62,
-    objGap: 30,
-
-    rowHeight: 58,
-    rowStrokeOffsetY: 58 * 0.04,
-
+    cell: S.cell,
+    cellCenter: S.cellCenter,
+    cellPitch: S.arrayPitch,
+    objGap: S.objectGap,
+    rowHeight: S.struct.rowHeight,
     structLeftX: 210,
     structTopY: 170,
-
     arrayLeftX: 325,
     arrayTopY: 170,
-
     reallocOldArrayY: 115,
     reallocNewArrayY: 330,
     transientValueY: 45,
-
-    dotRadius: 8,
-    structFlashRadius: 58 * 0.48,
-
-    cellCornerRadius: 8,
-
-    stroke: {
-      normalWidth: 3,
-      highlightWidth: 4,
-      arrowHeadLength: 17
-    },
-
-    fonts: {
-      structLabel: '25px "Consolas", monospace',
-      ptrLabel: '26px "Consolas", monospace',
-      indexLabel: '22px "Consolas", monospace',
-      cellLabel: '26px "Consolas", monospace',
-      bottomLabel: '22px "Consolas", monospace',
-      sceneLabel: 'bold 24 px "Segoe UI", Arial, sans-serif'
-    }
+    dotRadius: S.dotR,
+    structFlashRadius: S.flashRadius,
+    cellCornerRadius: S.radius,
+    stroke: S.stroke,
+    fonts: S.fonts
   };
 
   function cloneWithDefaults(items, fn) {
@@ -69,7 +50,7 @@
         }),
         ptrs: cloneWithDefaults(m.ptrs, (p, i) => {
           if (p.x === undefined) p.x = ARRAYSTACK_VISUAL.arrayLeftX + (p.i ?? 0) * ARRAYSTACK_VISUAL.cellPitch;
-          if (p.y === undefined) p.y = ARRAYSTACK_VISUAL.arrayTopY - 78 - i * 62;
+          if (p.y === undefined) p.y = ARRAYSTACK_VISUAL.arrayTopY - 78 - i * ARRAYSTACK_VISUAL.cellPitch;
         }),
         labels: (m.labels || []).map(l => ({ ...l })),
         cellLabels: (m.cellLabels || []).map(l => ({ ...l }))

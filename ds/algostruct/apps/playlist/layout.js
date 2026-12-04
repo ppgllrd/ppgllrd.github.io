@@ -4,19 +4,22 @@
   const domains = (AlgoStruct.domains = AlgoStruct.domains || {});
   const playlist = (domains.playlist = domains.playlist || {});
 
-  const PLAYLIST_GEOM = Object.freeze({
-    cell: 56,
-    nodeW: 224,
-    gap: 76,
-    step: 300,
-    x: 390,
-    y: 245,
-    auxY: 135,
-    tempY: 110,
-    structX: 205,
-    structY: 245,
-    ptrW: 62
-  });
+  const PLAYLIST_GEOM = (() => {
+    const S = core.VISUAL_STANDARD;
+    return Object.freeze({
+      cell: S.cell,
+      nodeW: S.doublyNodeW,
+      gap: S.doublyStep - S.doublyNodeW,
+      step: S.doublyStep,
+      x: 390,
+      y: 245,
+      auxY: 135,
+      tempY: 110,
+      structX: 205,
+      structY: 245,
+      ptrW: S.cell
+    });
+  })();
 
   const DoublyLinkedListLayout = {
     resolve(snapshot, _viewOpts, prevResolved = null) {
@@ -103,7 +106,7 @@
           x = PLAYLIST_GEOM.x - 48;
           y = PLAYLIST_GEOM.auxY;
         } else if (anchor.kind === 'initialLeft') {
-          x = PLAYLIST_GEOM.x - 165;
+          x = PLAYLIST_GEOM.x - 185;
           y = PLAYLIST_GEOM.auxY;
         } else if (anchor.kind === 'initialOffset') {
           x = PLAYLIST_GEOM.x + (anchor.dx || 0);
@@ -136,7 +139,7 @@
           if (targetNode || ghostNode) {
             x = (targetNode || ghostNode).x - 48;
           } else if (!isUninit && endNullLabels.has(p.label) && lastNode) {
-            x = lastNode.x + 3 * PLAYLIST_GEOM.cell + PLAYLIST_GEOM.cell / 2 - PLAYLIST_GEOM.ptrW / 2;
+            x = lastNode.x + PLAYLIST_GEOM.nodeW - PLAYLIST_GEOM.cell / 2 - PLAYLIST_GEOM.ptrW / 2;
           } else {
             x = trailingLabels.has(p.label) ? PLAYLIST_GEOM.x - 155 : PLAYLIST_GEOM.x - 48;
           }
@@ -157,8 +160,8 @@
         if (leftNode && rightNode) {
           swapMove = {
             ...meta.swapMove,
-            x1: leftNode.x + 2 * PLAYLIST_GEOM.cell,
-            x2: rightNode.x + 2 * PLAYLIST_GEOM.cell,
+            x1: leftNode.x + PLAYLIST_GEOM.nodeW / 2,
+            x2: rightNode.x + PLAYLIST_GEOM.nodeW / 2,
             y: leftNode.y + PLAYLIST_GEOM.cell / 2
           };
         }

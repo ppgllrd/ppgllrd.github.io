@@ -3,13 +3,14 @@
   const domains = (AlgoStruct.domains = AlgoStruct.domains || {});
   const arraystack = (domains.arraystack = domains.arraystack || {});
 
+  const S = AlgoStruct.core.VISUAL_STANDARD;
   const BASE = {
-    cell: 58,
-    cellPitch: 60,
-    objGap: 30,
+    cell: S.cell,
+    cellPitch: S.arrayPitch,
+    objGap: S.objectGap,
     structLeftX: 210,
     structTopY: 170,
-    arrayLeftX: 300,
+    arrayLeftX: 325,
     arrayTopY: 170,
     reallocOldArrayY: 115,
     reallocNewArrayY: 330

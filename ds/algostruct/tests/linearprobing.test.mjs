@@ -116,11 +116,15 @@ test('LinearProbing clear, capacity change, and load factor change emit non-empt
     hoveredRecordId: null
   });
 
-  const structRec = scene.records.find(r => r.id === 'lp:struct');
+  const tablePtr = scene.pointers.find(p => p.id === 'lp:ptr:table');
+  const keysField = scene.records.find(r => r.id === 'lp:struct:keys');
+  const sizeField = scene.records.find(r => r.id === 'lp:struct:size');
+  const lfField = scene.records.find(r => r.id === 'lp:struct:maxLoadFactor');
   const cellRecs = scene.records.filter(r => r.id.startsWith('main:cell:'));
-  assert.ok(structRec, 'Struct panel should render on cleared table');
-  assert.equal(structRec.cells[1].text, '0');
-  assert.equal(structRec.cells[2].text, '0.75');
+  assert.ok(tablePtr, 'Struct handle pointer should render on cleared table');
+  assert.ok(keysField, 'Struct keys pointer field should render on cleared table');
+  assert.equal(sizeField?.cells[0]?.text, '0');
+  assert.equal(lfField?.cells[0]?.text, '0.75');
   assert.equal(cellRecs.length, 17);
 
   // Undo restores the pre-clear state

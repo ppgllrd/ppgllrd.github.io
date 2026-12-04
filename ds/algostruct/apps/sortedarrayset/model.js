@@ -3,10 +3,11 @@
   const domains = (AlgoStruct.domains = AlgoStruct.domains || {});
   const sortedarrayset = (domains.sortedarrayset = domains.sortedarrayset || {});
 
+  const S = AlgoStruct.core.VISUAL_STANDARD;
   const BASE = {
-    cell: 58,
-    cellPitch: 62,
-    objGap: 30,
+    cell: S.cell,
+    cellPitch: S.arrayPitch,
+    objGap: S.objectGap,
     structLeftX: 210,
     structTopY: 160,
     arrayLeftX: 325,
@@ -998,11 +999,11 @@
       const size = this.values.length;
       const snaps = [
         this.snapshot('Creating SortedArraySet iterator...', this.values, this.capacity, { size }),
-        this.iteratorSnapshot('Iterator created with currentIndex = 0.', 0, { pause: true })
+        this.iteratorSnapshot('Iterator created with index = 0.', 0, { pause: true })
       ];
 
       if (size === 0) {
-        snaps.push(this.iteratorSnapshot('currentIndex (0) >= size (0): iteration complete.', 0, { pause: true }));
+        snaps.push(this.iteratorSnapshot('index (0) >= size (0): iteration complete.', 0, { pause: true }));
       } else {
         for (let i = 0; i < size; i++) {
           snaps.push(
@@ -1011,10 +1012,10 @@
               pause: true
             })
           );
-          snaps.push(this.iteratorSnapshot(`currentIndex incremented to ${i + 1}.`, i + 1, { pause: true }));
+          snaps.push(this.iteratorSnapshot(`index incremented to ${i + 1}.`, i + 1, { pause: true }));
         }
         snaps.push(
-          this.iteratorSnapshot(`currentIndex (${size}) == size (${size}): iteration complete.`, size, {
+          this.iteratorSnapshot(`index (${size}) == size (${size}): iteration complete.`, size, {
             flashSize: true,
             pause: true
           })
@@ -1035,30 +1036,30 @@
     opScene(kind, L, R, B, i, j, text, extra = {}) {
       const cell = BASE.cell;
       const o = [];
-      const addText = (id, t, x, y, font = '24px "Segoe UI", Arial, sans-serif', fillKey = 'dark', align = 'center') =>
+      const addText = (id, t, x, y, font = S.fonts.sceneLabel, fillKey = 'dark', align = 'center') =>
         o.push({ id, kind: 'text', text: t, x, y, font, fillKey, align });
       const addRect = (id, x, y, w, h, fillKey = 'cyanBg') =>
         o.push({ id, kind: 'rect', x, y, w, h, fillKey });
-      const addStrokeRect = (id, x, y, w, h, strokeKey = 'red', lineWidth = 4) =>
+      const addStrokeRect = (id, x, y, w, h, strokeKey = 'red', lineWidth = S.stroke.highlightWidth) =>
         o.push({ id, kind: 'roundStrokeRect', x, y, w, h, strokeKey, lineWidth });
-      const addCircle = (id, x, y, r = 8, fillKey = 'blue') =>
+      const addCircle = (id, x, y, r = S.dotR, fillKey = 'blue') =>
         o.push({ id, kind: 'circle', x, y, r, fillKey });
       const addArrow = (id, x1, y1, x2, y2, colorKey = 'blue') =>
         o.push({ id, kind: 'arrow', x1, y1, x2, y2, colorKey });
-      const addFlash = (id, x, y, r = 28) =>
+      const addFlash = (id, x, y, r = S.flashRadius) =>
         o.push({ id, kind: 'flashCircle', x, y, r });
 
       const miniStruct = (p, label, x, y, vals, cap, size) => {
-        addText(p + ':lab', label, x - 105, y - 55, '28px "Consolas", monospace', 'dark', 'right');
+        addText(p + ':lab', label, x - 105, y - 55, S.fonts.handleLabel, 'dark', 'right');
         addRect(p + ':ref', x - 90, y - 90, cell, cell, 'purpleBg');
-        addCircle(p + ':rd', x - 61, y - 61, 8, 'purple');
+        addCircle(p + ':rd', x - 61, y - 61, S.dotR, 'purple');
         addArrow(p + ':ra', x - 61, y - 61, x, y, 'purple');
-        addText(p + ':elab', 'elements', x - 16, y + cell / 2, '28px "Consolas", monospace', 'dark', 'right');
-        addText(p + ':slab', 'size', x - 16, y + cell + cell / 2, '28px "Consolas", monospace', 'dark', 'right');
+        addText(p + ':elab', 'elements', x - 16, y + cell / 2, S.fonts.structLabel, 'dark', 'right');
+        addText(p + ':slab', 'size', x - 16, y + cell + cell / 2, S.fonts.structLabel, 'dark', 'right');
         addRect(p + ':elements', x, y, cell, cell, 'cyanBg');
         addRect(p + ':size', x, y + cell, cell, cell, 'greenBg');
-        addCircle(p + ':edot', x + cell / 2, y + cell / 2, 8, 'blue');
-        addText(p + ':sizev', String(size), x + cell / 2, y + cell + cell / 2 + 2, 'bold 26px "Segoe UI", Arial, sans-serif', 'valText');
+        addCircle(p + ':edot', x + cell / 2, y + cell / 2, S.dotR, 'blue');
+        addText(p + ':sizev', String(size), x + cell / 2, y + cell + cell / 2 + 2, S.fonts.structValue, 'valText');
 
         const ax = x + 115;
         const ay = y;
@@ -1067,9 +1068,9 @@
           const cx = ax + k * BASE.cellPitch;
           const hasValue = k < vals.length;
           const v = hasValue ? vals[k] : '?';
-          addText(p + ':idx:' + k, String(k), cx + cell / 2, ay - 11, '22px "Consolas", monospace', 'dark');
+          addText(p + ':idx:' + k, String(k), cx + cell / 2, ay - 11, S.fonts.indexLabel, 'dark');
           addRect(p + ':cell:' + k, cx, ay, cell, cell, 'cyanBg');
-          addCircle(p + ':dot:' + k, cx + cell / 2, ay + cell / 2, 8, 'blue');
+          addCircle(p + ':dot:' + k, cx + cell / 2, ay + cell / 2, S.dotR, 'blue');
           if (hasValue) {
             addArrow(p + ':ref:' + k, cx + cell / 2, ay + cell / 2, cx + cell / 2, ay + cell + BASE.objGap, 'blue');
             addRect(p + ':obj:' + k, cx, ay + cell + BASE.objGap, cell, cell, 'greenBg');
@@ -1078,7 +1079,7 @@
               String(v),
               cx + cell / 2,
               ay + cell + BASE.objGap + cell / 2 + 2,
-              'bold 24px "Segoe UI", Arial, sans-serif',
+              `700 28px ${S.fonts.valueFamily}`,
               'valText'
             );
           }
@@ -1086,16 +1087,16 @@
       };
 
       const localElem = (id, label, x, y, tx, ty) => {
-        addText(id + ':lab', label, x - 12, y + cell / 2, '22px "Consolas", monospace', 'dark', 'right');
+        addText(id + ':lab', label, x - 12, y + cell / 2, S.fonts.pointerLabel, 'dark', 'right');
         addRect(id + ':box', x, y, cell, cell, 'cyanBg');
-        addCircle(id + ':dot', x + cell / 2, y + cell / 2, 8, 'blue');
+        addCircle(id + ':dot', x + cell / 2, y + cell / 2, S.dotR, 'blue');
         if (tx != null) {
           addArrow(id + ':arr', x + cell / 2, y + cell / 2, tx, ty + cell, 'blue');
-        } 
+        }
       };
 
       if (kind) {
-        addText('kind', kind, 50, 35, 'bold 24px "Segoe UI", Arial, sans-serif', 'dark', 'left');
+        addText('kind', kind, 50, 35, S.fonts.sceneLabel, 'dark', 'left');
       }
 
       const resultCap = extra.resultCap ?? Math.max(4, B.length + 2);

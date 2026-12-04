@@ -1,22 +1,26 @@
 (function (root) {
   const AlgoStruct = (root.AlgoStruct = root.AlgoStruct || {});
+  const core = (AlgoStruct.core = AlgoStruct.core || {});
   const domains = (AlgoStruct.domains = AlgoStruct.domains || {});
   const avl = (domains.avl = domains.avl || {});
 
+  const T = core.VISUAL_STANDARD.tree;
+  const vp = core.visualPrimitives;
+
   const AVL_METRICS = Object.freeze({
-    nodeRadius: 28,
-    levelHeight: 76,
-    topOffset: 70,
-    structPtrW: 18,
-    structHeightW: 30,
-    structCellGap: 1.5,
-    structW: 18 * 3 + 30 + 1.5 * 3,
-    structH: 40,
-    structValGap: 22,
-    structValMinW: 34,
-    structValH: 40,
-    structLevelHeight: 104,
-    structTopOffset: 112
+    nodeRadius: T.nodeRadius,
+    levelHeight: T.levelHeight,
+    topOffset: T.topOffset,
+    structPtrW: T.structPtrW,
+    structHeightW: T.structMetaW,
+    structCellGap: T.structCellGap,
+    structW: T.structPtrW * 3 + T.structMetaW + T.structCellGap * 3,
+    structH: T.structH,
+    structValGap: T.structValGap,
+    structValMinW: T.structValMinW,
+    structValH: T.structValH,
+    structLevelHeight: T.structLevelHeight,
+    structTopOffset: T.structTopOffset
   });
 
   function halfW(structView) {
@@ -36,7 +40,7 @@
   }
 
   function getValBoxWidth(val) {
-    return Math.max(AVL_METRICS.structValMinW, String(val).length * 10 + 14);
+    return vp.treeStructValWidth(val);
   }
 
   function getFloatingPos(resolved, floating, structView) {
@@ -98,7 +102,6 @@
           } else {
             minY = Math.min(minY, pos.y - hh - 34);
           }
-//          minX = Math.min(minX, pos.x - 40);
         }
       }
       walk(node.left, false);
@@ -125,7 +128,7 @@
       }
 
       let order = 0;
-      const spacingX = structView ? 162 : AVL_METRICS.nodeRadius * 2.65;
+      const spacingX = structView ? T.structSpacingX : AVL_METRICS.nodeRadius * T.circleSpacingFactor;
       const lvlH = levelHeight(structView);
       const topOff = topOffset(structView);
 

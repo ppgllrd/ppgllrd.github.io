@@ -266,24 +266,15 @@
     interpolateScene,
 
     compile({ snapA, snapB, t, theme, hoveredRecordId }) {
-      const records = [];
-      const pointers = [];
-      const connectors = [];
-      const dots = [];
-      const overlays = [];
-      const drawOrder = [];
+      const vp = core.visualPrimitives;
+      const canvas = vp.createSceneCanvas({ trackOrder: true });
 
       if (!snapA) {
-        return {
-          records,
-          pointers,
-          connectors,
-          dots,
-          overlays,
-          drawOrder,
+        return canvas.build({
+          useDrawOrder: true,
           animated: false,
           bounds: domain.TaskSchedulerLayout.getBounds(null)
-        };
+        });
       }
 
       const a = snapA.resolved.scene;
@@ -294,27 +285,52 @@
       const lastBox = domain.TaskSchedulerLayout.resolveLastBox(s, nodeMap);
       const rowH = V.nodeH / 3;
 
+      const makeTaskCells = taskObj =>
+        ['id', 'name', 'quantum'].map((k, i) => {
+          const valStr = String(taskObj[k]);
+          const fs = k === 'name' ? nameFontSize(valStr) : 17;
+          return vp.valueCell(theme, {
+            offsetX: 0,
+            offsetY: i * rowH,
+            w: V.taskW,
+            h: rowH - 2,
+            radius: 7,
+            isWarm: true,
+            value: valStr,
+            textAlign: 'right',
+            textOffsetX: -10,
+            textOffsetY: -1,
+            font: `700 ${fs}px "Segoe UI", Arial, sans-serif`,
+            leftLabel: {
+              text: k,
+              offsetX: 9,
+              offsetY: (rowH - 2) / 2,
+              font: '15px "Consolas", monospace',
+              align: 'left',
+              color: theme.TEXT_DARK
+            }
+          });
+        });
+
       // 1. `p_last` pointer box
       const lastCol = refColor(theme, s.redLast, s.greenLast, s.lastDangling);
-      const lastPtr = {
-        id: 'ptr:p_last',
-        label: 'p_last',
-        labelPosition: 'left',
-        labelOffsetX: -14,
-        labelOffsetY: V.lastBoxH / 2,
-        labelFont: '21px "Consolas", monospace',
-        labelColor: theme.TEXT_DARK,
-        x: lastBox.x,
-        y: lastBox.y,
-        w: V.lastBoxW,
-        h: V.lastBoxH,
-        fill: theme.NODE_PTR_BG,
-        radius: 7,
-        dotColor: lastCol,
-        dotR: 7.5
-      };
-      pointers.push(lastPtr);
-      drawOrder.push({ kind: 'pointer', value: lastPtr });
+      canvas.addBundle(
+        vp.pointerVariable(theme, {
+          id: 'ptr:p_last',
+          label: 'p_last',
+          labelPosition: 'left',
+          labelOffsetX: -10,
+          labelOffsetY: V.lastBoxH / 2,
+          labelFont: '21px "Consolas", monospace',
+          x: lastBox.x,
+          y: lastBox.y,
+          w: V.lastBoxW,
+          h: V.lastBoxH,
+          color: lastCol,
+          dotR: 7.5,
+          target: null
+        })
+      );
 
       // 2. Circular task nodes
       for (const n of s.nodes || []) {
@@ -330,73 +346,49 @@
               : 'dangling';
         const nextCol = refColor(theme, hasMark(s.redNext, n.uid), hasMark(s.greenNext, n.uid), n.danglingNext);
 
-        const cells = ['id', 'name', 'quantum'].map((k, i) => {
-          const valStr = String(n[k]);
-          const fs = k === 'name' ? nameFontSize(valStr) : 17;
-          return {
-            offsetX: 0,
-            offsetY: i * rowH,
-            w: V.taskW,
-            h: rowH - 2,
+        const cells = makeTaskCells(n);
+        cells.push(
+          vp.pointerCell(theme, {
+            offsetX: V.taskW + 3,
+            offsetY: 0,
+            w: V.ptrCellW,
+            h: V.nodeH,
             radius: 7,
-            fill: theme.WARM_CELL_BG,
-            text: valStr,
-            textAlign: 'right',
-            textOffsetX: -10,
-            textOffsetY: -1,
-            textColor: theme.WARM_CELL_TEXT,
-            font: `700 ${fs}px "Segoe UI", Arial, sans-serif`,
-            leftLabel: {
-              text: k,
-              offsetX: 9,
-              offsetY: (rowH - 2) / 2,
+            state: n.next === UNINITIALIZED ? 'uninitialized' : 'active',
+            showDot: n.next !== UNINITIALIZED,
+            dotColor: n.next !== UNINITIALIZED ? nextCol : null,
+            dotR: 7.5,
+            topLabel: {
+              text: 'p_next',
+              offsetY: 14,
               font: '15px "Consolas", monospace',
-              align: 'left',
               color: theme.TEXT_DARK
             }
-          };
-        });
+          })
+        );
 
-        cells.push({
-          offsetX: V.taskW + 3,
-          offsetY: 0,
-          w: V.ptrCellW,
-          h: V.nodeH,
-          radius: 7,
-          fill: theme.NODE_PTR_BG,
-          topLabel: {
-            text: 'p_next',
-            offsetY: 14,
-            font: '15px "Consolas", monospace',
-            color: theme.TEXT_DARK
-          },
-          dotColor: n.next !== UNINITIALIZED ? nextCol : null,
-          dotR: 7.5
-        });
-
-        const rec = {
-          id: recId,
-          entityId: n.uid,
-          payload: n,
-          interactive: true,
-          x: n.x,
-          y: n.y,
-          w: V.nodeW,
-          h: V.nodeH,
-          shape: 'cells',
-          alpha,
-          ringColor: isHovered ? theme.RING_FOCUS : null,
-          ringPadding: 4,
-          ringRadius: 9,
-          tooltip: {
-            text: `#${n.id} "${n.name}" (q=${n.quantum}) | p_next -> ${nextLabel}`,
-            color: theme.PTR_BLUE,
-            anchorY: n.y - 20
-          },
-          cells
-        };
-        records.push(rec);
-        drawOrder.push({ kind: 'record', value: rec });
+        canvas.addRecord(
+          vp.recordBox({
+            id: recId,
+            entityId: n.uid,
+            payload: n,
+            interactive: true,
+            x: n.x,
+            y: n.y,
+            w: V.nodeW,
+            h: V.nodeH,
+            alpha,
+            ringColor: isHovered ? theme.RING_FOCUS : null,
+            ringPadding: 4,
+            ringRadius: 9,
+            tooltip: {
+              text: `#${n.id} "${n.name}" (q=${n.quantum}) | p_next -> ${nextLabel}`,
+              color: theme.PTR_BLUE,
+              anchorY: n.y - 20
+            },
+            cells
+          })
+        );
       }
 
       // 3. Node `p_next` connectors
@@ -409,42 +401,40 @@
         const col = refColor(theme, hasMark(s.redNext, n.uid), hasMark(s.greenNext, n.uid), n.danglingNext || n.retractDangling);
 
         if (n.retractWrapPoints) {
-          const retractCon = {
-            id: `node:${n.uid}:next`,
-            route: 'polyline',
-            points: n.retractWrapPoints,
-            cornerRadius: 12,
-            lineCap: 'round',
-            lineJoin: 'round',
-            lineWidth: 3,
-            head: 14.5,
-            showHead: true,
-            dashed: Boolean(n.retractDangling),
-            color: col,
-            alpha: baseAlpha
-          };
-          connectors.push(retractCon);
-          drawOrder.push({ kind: 'connector', value: retractCon });
+          canvas.addConnector(
+            vp.pointerArrow({
+              id: `node:${n.uid}:next`,
+              points: n.retractWrapPoints,
+              cornerRadius: 12,
+              lineCap: 'round',
+              lineJoin: 'round',
+              lineWidth: 3,
+              head: 14.5,
+              showHead: true,
+              dashed: Boolean(n.retractDangling),
+              color: col,
+              alpha: baseAlpha
+            })
+          );
           continue;
         }
 
         if (n.oldWrapTip && n.oldWrapAlpha > 0.02) {
-          const oldCon = {
-            id: `node:${n.uid}:next:oldWrap`,
-            route: 'polyline',
-            points: buildWrapAroundPoints(nx, ny, n.oldWrapTip.x, n.oldWrapTip.y, n.y, n.oldWrapTip.nodeY),
-            cornerRadius: 12,
-            lineCap: 'round',
-            lineJoin: 'round',
-            lineWidth: 3,
-            head: 14.5,
-            showHead: true,
-            dashed: Boolean(n.oldWrapTip.dangling),
-            color: col,
-            alpha: baseAlpha * n.oldWrapAlpha
-          };
-          connectors.push(oldCon);
-          drawOrder.push({ kind: 'connector', value: oldCon });
+          canvas.addConnector(
+            vp.pointerArrow({
+              id: `node:${n.uid}:next:oldWrap`,
+              points: buildWrapAroundPoints(nx, ny, n.oldWrapTip.x, n.oldWrapTip.y, n.y, n.oldWrapTip.nodeY),
+              cornerRadius: 12,
+              lineCap: 'round',
+              lineJoin: 'round',
+              lineWidth: 3,
+              head: 14.5,
+              showHead: true,
+              dashed: Boolean(n.oldWrapTip.dangling),
+              color: col,
+              alpha: baseAlpha * n.oldWrapAlpha
+            })
+          );
         }
 
         let tx = n.nextTipX;
@@ -482,36 +472,34 @@
 
         const wrap = n.nextWrapOverride !== undefined ? n.nextWrapOverride : (tx <= n.x);
         const linkAlpha = baseAlpha * (n.nextGrowAlpha ?? n.nextFadeInAlpha ?? 1);
-        const nextCon = wrap
-          ? {
-              id: `node:${n.uid}:next`,
-              route: 'polyline',
-              points: buildWrapAroundPoints(nx, ny, tx, ty, n.y, targetNodeY),
-              cornerRadius: 12,
-              lineCap: 'round',
-              lineJoin: 'round',
-              lineWidth: 3,
-              head: 14.5,
-              showHead: true,
-              dashed: dangling,
-              color: col,
-              alpha: linkAlpha
-            }
-          : {
-              id: `node:${n.uid}:next`,
-              route: 'straight',
-              x1: nx,
-              y1: ny,
-              x2: tx,
-              y2: ty,
-              color: col,
-              lineWidth: 3,
-              head: 14.5,
-              dashed: dangling,
-              alpha: linkAlpha
-            };
-        connectors.push(nextCon);
-        drawOrder.push({ kind: 'connector', value: nextCon });
+        canvas.addConnector(
+          wrap
+            ? vp.pointerArrow({
+                id: `node:${n.uid}:next`,
+                points: buildWrapAroundPoints(nx, ny, tx, ty, n.y, targetNodeY),
+                cornerRadius: 12,
+                lineCap: 'round',
+                lineJoin: 'round',
+                lineWidth: 3,
+                head: 14.5,
+                showHead: true,
+                dashed: dangling,
+                color: col,
+                alpha: linkAlpha
+              })
+            : vp.pointerArrow({
+                id: `node:${n.uid}:next`,
+                x1: nx,
+                y1: ny,
+                x2: tx,
+                y2: ty,
+                color: col,
+                lineWidth: 3,
+                head: 14.5,
+                dashed: dangling,
+                alpha: linkAlpha
+              })
+        );
       }
 
       // 4. `p_last` arrow
@@ -534,83 +522,56 @@
         }
       }
       if (lastTx != null && lastTy != null) {
-        const lastCon = {
-          id: 'ptr:p_last:arrow',
-          route: 'straight',
-          x1: lastBox.x + V.lastBoxW / 2,
-          y1: lastBox.y + V.lastBoxH / 2,
-          x2: lastTx,
-          y2: lastTy,
-          color: lastCol,
-          lineWidth: 3,
-          head: 14.5,
-          dashed: Boolean(s.lastDangling)
-        };
-        connectors.push(lastCon);
-        drawOrder.push({ kind: 'connector', value: lastCon });
+        canvas.addConnector(
+          vp.pointerArrow({
+            id: 'ptr:p_last:arrow',
+            x1: lastBox.x + V.lastBoxW / 2,
+            y1: lastBox.y + V.lastBoxH / 2,
+            x2: lastTx,
+            y2: lastTy,
+            color: lastCol,
+            lineWidth: 3,
+            head: 14.5,
+            dashed: Boolean(s.lastDangling)
+          })
+        );
       }
 
       function addLocalPointer(p) {
         const alpha = p.alpha ?? 1;
-        const cx = p.x + V.ptrBoxW / 2;
-        const cy = p.y + V.ptrBoxH / 2;
         const isUninit = p.target === UNINITIALIZED;
         const target = (!isUninit && p.target != null) ? nodeMap.get(p.target) : null;
         const dangling = Boolean(p.forceDangling) || (!isUninit && p.target != null && !target && p.targetX != null);
         const col = refColor(theme, hasMark(s.redPtrs, p.label), hasMark(s.greenPtrs, p.label), dangling);
         const dotAlpha = p.dotAlpha ?? (isUninit ? 0 : 1);
-
-        const ptrBox = {
-          id: `ptr:${p.label}`,
-          label: p.label,
-          labelPosition: 'left',
-          labelOffsetX: -12,
-          labelOffsetY: V.ptrBoxH / 2,
-          labelFont: '19px "Consolas", monospace',
-          labelColor: theme.TEXT_DARK,
-          x: p.x,
-          y: p.y,
-          w: V.ptrBoxW,
-          h: V.ptrBoxH,
-          fill: theme.NODE_PTR_BG,
-          radius: 7,
-          alpha,
-          showDot: false
-        };
-        pointers.push(ptrBox);
-        drawOrder.push({ kind: 'pointer', value: ptrBox });
-
-        if (dotAlpha > 0.01) {
-          const ptrDot = {
-            x: cx,
-            y: cy,
-            r: 7.5,
-            color: col,
-            alpha: alpha * dotAlpha
-          };
-          dots.push(ptrDot);
-          drawOrder.push({ kind: 'dot', value: ptrDot });
-        }
-
         const tx = p.tipX ?? (target ? target.x : (dangling ? p.targetX : null));
         const ty = p.tipY ?? (target ? target.y : (dangling ? p.targetY : null));
-        if (tx != null && ty != null) {
-          const ptrCon = {
-            id: `ptr:${p.label}:arrow`,
-            route: 'straight',
-            x1: cx,
-            y1: cy,
-            x2: tx,
-            y2: ty,
+
+        canvas.addBundle(
+          vp.pointerVariable(theme, {
+            id: `ptr:${p.label}`,
+            arrowId: `ptr:${p.label}:arrow`,
+            externalDot: true,
+            label: p.label,
+            labelPosition: 'left',
+            labelOffsetX: -10,
+            labelOffsetY: V.ptrBoxH / 2,
+            labelFont: '19px "Consolas", monospace',
+            x: p.x,
+            y: p.y,
+            w: V.ptrBoxW,
+            h: V.ptrBoxH,
+            dotR: 7.5,
+            dotAlpha,
             color: col,
+            state: isUninit ? 'uninitialized' : 'active',
+            dashed: dangling,
             lineWidth: 3,
             head: 14.5,
-            dashed: dangling,
+            target: tx != null && ty != null ? { x: tx, y: ty } : null,
             alpha
-          };
-          connectors.push(ptrCon);
-          drawOrder.push({ kind: 'connector', value: ptrCon });
-        }
+          })
+        );
       }
 
       // 5. Local pointers except `p_current`
@@ -622,38 +583,25 @@
       for (const sc of s.scalars || []) {
         const w = sc.width ?? 58;
         const h = sc.height ?? 58;
-        const alpha = sc.alpha ?? 1;
-        const scRec = {
-          id: `scalar:${sc.label}`,
-          interactive: false,
-          x: sc.x,
-          y: sc.y,
-          w,
-          h,
-          shape: 'cells',
-          alpha,
-          cells: [
-            {
-              offsetX: 0,
-              w,
-              h,
-              radius: 7,
-              fill: theme.NODE_VAL_BG,
-              text: String(sc.value),
-              textColor: theme.VAL_TEXT,
-              textOffsetY: -1,
-              font: '700 24px "Segoe UI", Arial, sans-serif',
-              topLabel: {
-                text: sc.label,
-                offsetY: 16,
-                font: '18px "Consolas", monospace',
-                color: theme.TEXT_DARK
-              }
+        canvas.addRecord(
+          vp.standaloneValueBox(theme, {
+            id: `scalar:${sc.label}`,
+            x: sc.x,
+            y: sc.y,
+            w,
+            h,
+            alpha: sc.alpha ?? 1,
+            value: sc.value,
+            textOffsetY: -1,
+            font: '700 24px "Segoe UI", Arial, sans-serif',
+            topLabel: {
+              text: sc.label,
+              offsetY: 16,
+              font: '18px "Consolas", monospace',
+              color: theme.TEXT_DARK
             }
-          ]
-        };
-        records.push(scRec);
-        drawOrder.push({ kind: 'record', value: scRec });
+          })
+        );
       }
 
       // 7. `p_current` pointer rendered above scalars
@@ -667,81 +615,39 @@
         const alpha = p.alpha ?? 1;
         const taskX = p.taskX ?? (p.x + 105);
         const taskY = p.taskY ?? (p.y - 45);
-        const copyPtr = {
-          id: 'ptr:copy',
-          label: p.label || 'p_task',
-          labelPosition: 'left',
-          labelOffsetX: -14,
-          labelOffsetY: V.ptrBoxH / 2,
-          labelFont: '20px "Consolas", monospace',
-          labelColor: theme.TEXT_DARK,
-          x: p.x,
-          y: p.y,
-          w: V.ptrBoxW,
-          h: V.ptrBoxH,
-          fill: theme.NODE_PTR_BG,
-          radius: 7,
-          alpha,
-          dotColor: theme.PTR_BLUE,
-          dotR: 7.5
-        };
-        pointers.push(copyPtr);
-        drawOrder.push({ kind: 'pointer', value: copyPtr });
-
-        const copyCon = {
-          id: 'ptr:copy:arrow',
-          route: 'straight',
-          x1: p.x + V.ptrBoxW / 2,
-          y1: p.y + V.ptrBoxH / 2,
-          x2: taskX,
-          y2: taskY + V.nodeH / 2,
-          color: theme.PTR_BLUE,
-          lineWidth: 3,
-          head: 14.5,
-          alpha
-        };
-        connectors.push(copyCon);
-        drawOrder.push({ kind: 'connector', value: copyCon });
-
-        const copyCells = ['id', 'name', 'quantum'].map((k, i) => {
-          const valStr = String(p.task[k]);
-          const fs = k === 'name' ? nameFontSize(valStr) : 17;
-          return {
-            offsetX: 0,
-            offsetY: i * rowH,
+        canvas.addBundle(
+          vp.pointerVariable(theme, {
+            id: 'ptr:copy',
+            arrowId: 'ptr:copy:arrow',
+            label: p.label || 'p_task',
+            labelPosition: 'left',
+            labelOffsetX: -10,
+            labelOffsetY: V.ptrBoxH / 2,
+            labelFont: '20px "Consolas", monospace',
+            x: p.x,
+            y: p.y,
+            w: V.ptrBoxW,
+            h: V.ptrBoxH,
+            color: theme.PTR_BLUE,
+            dotR: 7.5,
+            lineWidth: 3,
+            head: 14.5,
+            target: { x: taskX, y: taskY + V.nodeH / 2 },
+            alpha
+          })
+        );
+        canvas.addRecord(
+          vp.recordBox({
+            id: 'copy:task',
+            interactive: false,
+            x: taskX,
+            y: taskY,
             w: V.taskW,
-            h: rowH - 2,
-            radius: 7,
-            fill: theme.WARM_CELL_BG,
-            text: valStr,
-            textAlign: 'right',
-            textOffsetX: -10,
-            textOffsetY: -1,
-            textColor: theme.WARM_CELL_TEXT,
-            font: `700 ${fs}px "Segoe UI", Arial, sans-serif`,
-            leftLabel: {
-              text: k,
-              offsetX: 9,
-              offsetY: (rowH - 2) / 2,
-              font: '15px "Consolas", monospace',
-              align: 'left',
-              color: theme.TEXT_DARK
-            }
-          };
-        });
-        const copyRec = {
-          id: 'copy:task',
-          interactive: false,
-          x: taskX,
-          y: taskY,
-          w: V.taskW,
-          h: V.nodeH,
-          shape: 'cells',
-          alpha,
-          cells: copyCells
-        };
-        records.push(copyRec);
-        drawOrder.push({ kind: 'record', value: copyRec });
+            h: V.nodeH,
+            alpha,
+            cells: makeTaskCells(p.task)
+          })
+        );
       }
 
       // 9. Message banner overlay
@@ -749,96 +655,104 @@
         const ns = s.nodes || [];
         const cx = ns.length ? (ns[0].x + ns[ns.length - 1].x + V.nodeW) / 2 : V.pointerX + 220;
         const bottom = ns.length ? Math.max(...ns.map(n => n.y + V.nodeH)) : V.originY + V.nodeH;
-        overlays.push({
-          id: 'banner:message',
-          kind: 'pill',
-          x: cx,
-          y: bottom + 94,
-          h: 36,
-          minW: 180,
-          padX: 28,
-          radius: 8,
-          fill: theme.PILL_BG,
-          stroke: theme.PILL_BORDER,
-          lineWidth: 1.5,
-          text: s.message,
-          textColor: theme.RED,
-          font: '600 17px "Segoe UI", Arial, sans-serif'
-        });
+        canvas.addOverlay(
+          vp.flashOverlay('pill', {
+            id: 'banner:message',
+            x: cx,
+            y: bottom + 94,
+            h: 36,
+            minW: 180,
+            padX: 28,
+            radius: 8,
+            fill: theme.PILL_BG,
+            stroke: theme.PILL_BORDER,
+            lineWidth: 1.5,
+            text: s.message,
+            textColor: theme.RED,
+            font: '600 17px "Segoe UI", Arial, sans-serif'
+          })
+        );
       }
 
       // 10. Flashes & crosses
       if (s.flashLast) {
-        overlays.push({
-          id: 'flash:last',
-          kind: 'circleFlash',
-          x: lastBox.x + V.lastBoxW / 2,
-          y: lastBox.y + V.lastBoxH / 2,
-          r: 30
-        });
+        canvas.addOverlay(
+          vp.flashOverlay('circleFlash', {
+            id: 'flash:last',
+            x: lastBox.x + V.lastBoxW / 2,
+            y: lastBox.y + V.lastBoxH / 2,
+            r: 30
+          })
+        );
       }
 
       for (const n of s.nodes || []) {
         if (hasMark(s.flashNodes, n.uid)) {
-          overlays.push({
-            id: `flash:node:${n.uid}`,
-            kind: 'boxFlash',
-            x: n.x - 8,
-            y: n.y - 8,
-            w: V.nodeW + 16,
-            h: V.nodeH + 16
-          });
+          canvas.addOverlay(
+            vp.flashOverlay('boxFlash', {
+              id: `flash:node:${n.uid}`,
+              x: n.x - 8,
+              y: n.y - 8,
+              w: V.nodeW + 16,
+              h: V.nodeH + 16
+            })
+          );
         }
         if (hasMark(s.flashTaskFields, n.uid)) {
-          overlays.push({
-            id: `flash:fields:${n.uid}`,
-            kind: 'boxFlash',
-            x: n.x - 5,
-            y: n.y - 5,
-            w: V.taskW + 10,
-            h: V.nodeH + 8
-          });
+          canvas.addOverlay(
+            vp.flashOverlay('boxFlash', {
+              id: `flash:fields:${n.uid}`,
+              x: n.x - 5,
+              y: n.y - 5,
+              w: V.taskW + 10,
+              h: V.nodeH + 8
+            })
+          );
         }
         if (hasMark(s.flashNext, n.uid)) {
-          overlays.push({
-            id: `flash:next:${n.uid}`,
-            kind: 'circleFlash',
-            x: n.x + V.taskW + 3 + V.ptrCellW / 2,
-            y: n.y + V.nodeH / 2,
-            r: 30
-          });
+          canvas.addOverlay(
+            vp.flashOverlay('circleFlash', {
+              id: `flash:next:${n.uid}`,
+              x: n.x + V.taskW + 3 + V.ptrCellW / 2,
+              y: n.y + V.nodeH / 2,
+              r: 30
+            })
+          );
         }
         if (hasMark(s.crossNodes, n.uid)) {
-          overlays.push({
-            id: `cross:node:${n.uid}`,
-            kind: 'cross',
-            x: n.x,
-            y: n.y,
-            w: V.nodeW,
-            h: V.nodeH
-          });
+          canvas.addOverlay(
+            vp.flashOverlay('cross', {
+              id: `cross:node:${n.uid}`,
+              x: n.x,
+              y: n.y,
+              w: V.nodeW,
+              h: V.nodeH
+            })
+          );
         }
       }
 
       for (const p of s.ptrs || []) {
         if (hasMark(s.flashPtrs, p.label)) {
-          overlays.push({
-            id: `flash:ptr:${p.label}`,
-            kind: 'circleFlash',
-            x: p.x + V.ptrBoxW / 2,
-            y: p.y + V.ptrBoxH / 2,
-            r: 30
-          });
+          canvas.addOverlay(
+            vp.flashOverlay('circleFlash', {
+              id: `flash:ptr:${p.label}`,
+              x: p.x + V.ptrBoxW / 2,
+              y: p.y + V.ptrBoxH / 2,
+              r: 30
+            })
+          );
         }
         if (hasMark(s.crossPtrs, p.label)) {
-          overlays.push({
-            id: `cross:ptr:${p.label}`,
-            kind: 'cross',
-            x: p.x,
-            y: p.y,
-            w: V.ptrBoxW,
-            h: V.ptrBoxH
-          });
+          canvas.addOverlay(
+            vp.flashOverlay('cross', {
+              id: `cross:ptr:${p.label}`,
+              x: p.x,
+              y: p.y,
+              w: V.ptrBoxW,
+              h: V.ptrBoxH
+            })
+          );
         }
       }
 
@@ -846,48 +760,46 @@
         const w = sc.width ?? 58;
         const h = sc.height ?? 58;
         if (hasMark(s.flashScalars, sc.label)) {
-          overlays.push({
-            id: `flash:scalar:${sc.label}`,
-            kind: 'boxFlash',
-            x: sc.x - 5,
-            y: sc.y - 5,
-            w: w + 10,
-            h: h + 10
-          });
+          canvas.addOverlay(
+            vp.flashOverlay('boxFlash', {
+              id: `flash:scalar:${sc.label}`,
+              x: sc.x - 5,
+              y: sc.y - 5,
+              w: w + 10,
+              h: h + 10
+            })
+          );
         }
         if (hasMark(s.crossScalars, sc.label)) {
-          overlays.push({
-            id: `cross:scalar:${sc.label}`,
-            kind: 'cross',
-            x: sc.x,
-            y: sc.y,
-            w,
-            h
-          });
+          canvas.addOverlay(
+            vp.flashOverlay('cross', {
+              id: `cross:scalar:${sc.label}`,
+              x: sc.x,
+              y: sc.y,
+              w,
+              h
+            })
+          );
         }
       }
 
       if (s.copy && s.crossCopy) {
-        overlays.push({
-          id: 'cross:copy',
-          kind: 'cross',
-          x: s.copy.x,
-          y: s.copy.y,
-          w: V.ptrBoxW,
-          h: V.ptrBoxH
-        });
+        canvas.addOverlay(
+          vp.flashOverlay('cross', {
+            id: 'cross:copy',
+            x: s.copy.x,
+            y: s.copy.y,
+            w: V.ptrBoxW,
+            h: V.ptrBoxH
+          })
+        );
       }
 
-      return {
-        records,
-        pointers,
-        connectors,
-        dots,
-        overlays,
-        drawOrder,
+      return canvas.build({
+        useDrawOrder: true,
         animated: hasActiveFlash(s),
         bounds: (b ? snapB.resolved.bounds : snapA.resolved.bounds) || domain.TaskSchedulerLayout.getBounds(null)
-      };
+      });
     }
   };
 

@@ -292,7 +292,40 @@
       return ptr;
     });
 
-    const objBoxes = mixById(snapA.objBoxes || [], snapB.objBoxes || [], t, ['x', 'y'], depOpts);
+    const hideIndicesA = snapA.hideObjectIndices || [];
+    const hideIndicesB = snapB.hideObjectIndices || [];
+    const hideIdsA = snapA.hideObjectIds || [];
+    const hideIdsB = snapB.hideObjectIds || [];
+    const hideBSet = new Set(hideIndicesB);
+    const hideIdBSet = new Set(hideIdsB);
+
+    const isHandedBackToInline = idx => {
+      if (hideBSet.has(idx)) return false;
+      const cellB =
+        (snapB.cells || []).find(c => c.i === idx && !String(c.id).startsWith('old')) ||
+        (snapB.cells || []).find(c => c.i === idx);
+      return Boolean(cellB && hasInlineArrow(cellB, snapB));
+    };
+
+    const effectiveHideIndicesA = hideIndicesA.filter(idx => !isHandedBackToInline(idx));
+    const effectiveHideIdsA = hideIdsA.filter(id => {
+      if (hideIdBSet.has(id)) return true;
+      const cellB = cellsB.get(id);
+      return !(cellB && hasInlineArrow(cellB, snapB));
+    });
+
+    const crossObjSetA = new Set(snapA.crossObjectIds || []);
+    const handedBackObjIds = new Set(
+      (snapA.refArrows || [])
+        .filter(r => !crossObjSetA.has(r.objId) && isHandedBackToInline(r.from))
+        .map(r => r.objId)
+    );
+    const objBoxesAForMix = (snapA.objBoxes || []).filter(
+      o => (snapB.objBoxes || []).some(b => (b.fromId ?? b.id) === o.id) || !handedBackObjIds.has(o.id)
+    );
+
+    const objBoxes = mixById(objBoxesAForMix, snapB.objBoxes || [], t, ['x', 'y'], depOpts);
+
     const iterators = mixById(snapA.iterators || [], snapB.iterators || [], t, ['x', 'y'], depOpts);
     const searchBoxes = mixById(snapA.searchBoxes || [], snapB.searchBoxes || [], t, ['x', 'y'], depOpts);
     const customObjects = mixCustomObjects(
@@ -355,8 +388,8 @@
       cellLabels: rawT > 0.5 ? snapB.cellLabels || [] : snapA.cellLabels || [],
       searchCompare: rawT > 0.5 ? snapB.searchCompare : snapA.searchCompare,
       moves: clearHighlights ? [] : rawT > 0.5 ? snapB.moves || [] : snapA.moves || [],
-      hideObjectIds: hideCells ? snapB.hideObjectIds || [] : snapA.hideObjectIds || [],
-      hideObjectIndices: hideCells ? snapB.hideObjectIndices || [] : snapA.hideObjectIndices || [],
+      hideObjectIds: hideCells ? hideIdsB : effectiveHideIdsA,
+      hideObjectIndices: hideCells ? hideIndicesB : effectiveHideIndicesA,
       flashSize: clearHighlights ? false : ref.flashSize,
       flashElements: clearHighlights ? false : ref.flashElements,
       flashFirst: clearHighlights ? false : ref.flashFirst,
@@ -396,11 +429,12 @@
 
     if (!state?.skipStruct && typeof b.structLeftX === 'number' && typeof b.structTopY === 'number') {
       const structRows = opts.structRows || 2;
+      const rowStep = opts.rowStep ?? opts.rowHeight ?? (cell + (core.VISUAL_STANDARD?.struct?.rowGap ?? 0));
       add(
         b.structLeftX - extraLeft,
         b.structTopY - (opts.structTopPad ?? 100),
         b.structLeftX + cell + 20,
-        b.structTopY + structRows * cell + 20
+        b.structTopY + (structRows - 1) * rowStep + cell + 20
       );
     }
 
@@ -433,7 +467,8 @@
 
     if (state?.finder) {
       const f = state.finder;
-      add(f.x - 180, f.y - 105, f.x + cell + 24, f.y + cell * 2 + 24);
+      const rowStep = opts.rowStep ?? opts.rowHeight ?? (cell + (core.VISUAL_STANDARD?.struct?.rowGap ?? 0));
+      add(f.x - 180, f.y - 105, f.x + cell + 24, f.y + rowStep + cell + 24);
     }
 
     for (const o of state?.customObjects || []) {

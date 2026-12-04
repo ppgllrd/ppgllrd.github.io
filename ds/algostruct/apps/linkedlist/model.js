@@ -253,7 +253,7 @@ class LinkedListModel {
   }
 
   traverseSingle(index, items, nodes, firstId, lastId, recorder) {
-    let pCur = this.makePtr('current', UNINITIALIZED, nodes, { x: V.originX - 60, y: V.originY - V.auxYOffset });
+    let pCur = this.makePtr('current', UNINITIALIZED, nodes, { x: V.originX - V.cell, y: V.originY - V.auxYOffset });
     recorder.emit('Local traversal variable current starts uninitialized.', nodes, {
       size: items.length, firstId, lastId, ptrs: [pCur], pause: true
     });
@@ -294,7 +294,7 @@ class LinkedListModel {
     let prevId = null;
     let curId = null;
     let pPrev = this.makePtr('previous', null, nodes, { x: V.originX - 185, y: V.originY - V.auxYOffset });
-    let pCur = this.makePtr('current', UNINITIALIZED, nodes, { x: V.originX - 60, y: V.originY - V.auxYOffset });
+    let pCur = this.makePtr('current', UNINITIALIZED, nodes, { x: V.originX - V.cell, y: V.originY - V.auxYOffset });
 
     recorder.emit('Local traversal variable previous starts as null and current starts uninitialized.', nodes, {
       size: items.length, firstId, lastId, ptrs: [pPrev, pCur], pause: true
@@ -577,7 +577,7 @@ class LinkedListModel {
     });
 
     const newX = V.originX + index * V.step;
-    const pnode = { x: newX - 120, y: V.downY, target: newId, label: 'newNode' };
+    const pnode = { x: newX - V.nodeW, y: V.downY, target: newId, label: 'newNode' };
     const nnUninit = this.allocNode(newItem, index, newX, V.downY, UNINITIALIZED);
 
     recorder.emit(`A new node object is allocated; newNode references it (element = ${value}).`, [...shiftedNodes, nnUninit], {

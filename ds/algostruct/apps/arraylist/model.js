@@ -3,10 +3,11 @@
   const domains = (AlgoStruct.domains = AlgoStruct.domains || {});
   const arraylist = (domains.arraylist = domains.arraylist || {});
 
+  const S = AlgoStruct.core.VISUAL_STANDARD;
   const BASE = {
-    cell: 58,
-    cellPitch: 62,
-    objGap: 30,
+    cell: S.cell,
+    cellPitch: S.arrayPitch,
+    objGap: S.objectGap,
     structLeftX: 210,
     structTopY: 160,
     arrayLeftX: 325,
@@ -520,7 +521,7 @@
         }),
         this.snapshot(`The reference at index ${idx} is selected directly.`, this.values, this.capacity, {
           size: this.values.length,
-          labels: [{ text: `elements[${idx}]`, x: labelX, y: labelY, font: '18px "Consolas", monospace', color: 'dark' }],
+          labels: [{ text: `elements[${idx}]`, x: labelX, y: labelY, color: 'dark' }],
           greenObjectArrows: [idx],
           pause: true
         }),
@@ -550,7 +551,7 @@
       upd[idx] = e;
       const labelX = BASE.arrayLeftX + idx * BASE.cellPitch + BASE.cell / 2;
       const labelY = BASE.arrayTopY - 50;
-      const accessLabel = [{ text: `elements[${idx}]`, x: labelX, y: labelY, font: '18px "Consolas", monospace', color: 'dark' }];
+      const accessLabel = [{ text: `elements[${idx}]`, x: labelX, y: labelY, color: 'dark' }];
 
       const snaps = [
         this.snapshot('The algorithm starts from the current ArrayList state.', old, this.capacity, {

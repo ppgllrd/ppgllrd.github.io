@@ -12,6 +12,7 @@
     const c = VISUAL.node.cell;
     const nw = VISUAL.node.width;
     const ey = VISUAL.node.elementYOffset;
+    const rowStep = AlgoStruct.core.VISUAL_STANDARD.struct.rowStep;
     const structLeftBound = VISUAL.struct.x - 195;
 
     const b = {
@@ -33,7 +34,7 @@
       b.minX = Math.min(b.minX, s.finder.x - 200);
       b.maxX = Math.max(b.maxX, s.finder.x + c + 120);
       b.minY = Math.min(b.minY, s.finder.y - 120);
-      b.maxY = Math.max(b.maxY, s.finder.y + 3 * c + 80);
+      b.maxY = Math.max(b.maxY, s.finder.y + 2 * rowStep + c + 80);
     }
 
     if (s.iterator) {
@@ -52,7 +53,7 @@
       b.minX = Math.min(b.minX, st.x - 195);
       b.maxX = Math.max(b.maxX, st.x + c + 140);
       b.minY = Math.min(b.minY, st.y - 120);
-      b.maxY = Math.max(b.maxY, st.y + 2 * c + 80);
+      b.maxY = Math.max(b.maxY, st.y + rowStep + c + 80);
     });
 
     if (s.builderStruct) {
@@ -60,7 +61,7 @@
       b.minX = Math.min(b.minX, bs.x - 195);
       b.maxX = Math.max(b.maxX, bs.x + c + 140);
       b.minY = Math.min(b.minY, bs.y - 120);
-      b.maxY = Math.max(b.maxY, bs.y + 3 * c + 80);
+      b.maxY = Math.max(b.maxY, bs.y + 2 * rowStep + c + 80);
     }
 
     [...(s.nextVars || []), ...(s.localVars || [])].forEach(v => {

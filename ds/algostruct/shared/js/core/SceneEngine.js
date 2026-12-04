@@ -1143,7 +1143,44 @@
       c.restore();
     }
 
+    drawStyledRect(x, y, w, h, spec) {
+      const fill = spec.fill;
+      const hasVisibleFill = Boolean(fill && fill !== 'transparent');
+      const stroke =
+        spec.stroke !== undefined && spec.stroke !== null
+          ? spec.stroke
+          : (hasVisibleFill ? fill : null);
+      const lineWidth = stroke
+        ? (spec.lineWidth !== undefined && spec.lineWidth > 0 ? spec.lineWidth : 2)
+        : 0;
+      const radius = spec.radius ?? 6;
+      const inset = spec.insetStroke !== undefined ? spec.insetStroke : Boolean(stroke && lineWidth > 0);
+      if (inset && stroke && lineWidth > 0) {
+        const half = lineWidth / 2;
+        this.rect(x, y, w, h, fill, 1, null, 0, radius);
+        this.rect(
+          x + half,
+          y + half,
+          Math.max(0, w - lineWidth),
+          Math.max(0, h - lineWidth),
+          'transparent',
+          1,
+          stroke,
+          lineWidth,
+          Math.max(0, radius - half)
+        );
+      } else {
+        this.rect(x, y, w, h, fill, 1, stroke, lineWidth, radius);
+      }
+    }
+
+    effectiveArrowHead(len, head = 13, minHead = 4) {
+      if (!head || !Number.isFinite(len) || len < minHead * 1.4) return 0;
+      return Math.min(head, len / 1.4);
+    }
+
     drawCurvedArrowHead(x, y, angle, col, head = 13) {
+      if (!head || head <= 0) return;
       const c = this.ctx;
       c.save();
       c.fillStyle = col;
@@ -1159,7 +1196,8 @@
     }
 
     drawArrow(x1, y1, x2, y2, col, alpha = 1, lineWidth = 2.8, head = 13, dashed = false, showHead = true) {
-      if (Math.hypot(x2 - x1, y2 - y1) < 2) return;
+      const len = Math.hypot(x2 - x1, y2 - y1);
+      if (len < 2) return;
       const c = this.ctx;
       c.save();
       c.globalAlpha *= alpha;
@@ -1168,14 +1206,15 @@
       c.lineWidth = lineWidth;
       if (dashed) c.setLineDash([8, 6]);
       const a = Math.atan2(y2 - y1, x2 - x1);
-      const shorten = showHead ? head * 0.88 : 0;
+      const effHead = showHead ? this.effectiveArrowHead(len, head) : 0;
+      const shorten = effHead > 0 ? Math.min(effHead * 0.88, len) : 0;
       c.beginPath();
       c.moveTo(x1, y1);
       c.lineTo(x2 - shorten * Math.cos(a), y2 - shorten * Math.sin(a));
       c.stroke();
       c.setLineDash([]);
-      if (showHead) {
-        this.drawCurvedArrowHead(x2, y2, a, col, head);
+      if (effHead > 0) {
+        this.drawCurvedArrowHead(x2, y2, a, col, effHead);
       }
       c.restore();
     }
@@ -1191,6 +1230,8 @@
       alpha = 1,
       head = 14
     ) {
+      const totalLen = Math.hypot(x2 - x1, y2 - y1);
+      if (totalLen < 2) return;
       const c = this.ctx;
       const dir = x2 >= x1 ? 1 : -1;
       const v = below ? 1 : -1;
@@ -1204,7 +1245,8 @@
       const startX = x1 + dir * 40;
       const endX = x2 - dir * 40;
 
-      const shorten = head * 0.88;
+      const effHead = this.effectiveArrowHead(totalLen, head);
+      const shorten = effHead > 0 ? effHead * 0.88 : 0;
       const lineEndX = x2 - dir * shorten;
 
       c.save();
@@ -1267,18 +1309,22 @@
 
       c.stroke();
 
-      this.drawCurvedArrowHead(
-        x2,
-        y2,
-        dir > 0 ? 0 : Math.PI,
-        col,
-        head
-      );
+      if (effHead > 0) {
+        this.drawCurvedArrowHead(
+          x2,
+          y2,
+          dir > 0 ? 0 : Math.PI,
+          col,
+          effHead
+        );
+      }
 
       c.restore();
     }
 
     drawDetourArrow(x1, y1, x2, y2, amount, offset, col, lineWidth = 3, head = 16, alpha = 1) {
+      const totalLen = Math.hypot(x2 - x1, y2 - y1);
+      if (totalLen < 2) return;
       const c = this.ctx;
       const d = offset * amount;
       c.save();
@@ -1288,7 +1334,8 @@
       const midY = y1 + d;
       const r = d / 3;
       const a = Math.atan2(y2 - midY, x2 - (x2 - d));
-      const shorten = head * 0.8;
+      const effHead = this.effectiveArrowHead(totalLen, head);
+      const shorten = effHead > 0 ? Math.min(effHead * 0.8, totalLen) : 0;
       const endX = x2 - shorten * Math.cos(a);
       const endY = y2 - shorten * Math.sin(a);
       c.beginPath();
@@ -1297,7 +1344,9 @@
       c.arcTo(x2 - d, midY, x2, y2, r);
       c.lineTo(endX, endY);
       c.stroke();
-      this.drawCurvedArrowHead(x2, y2, a, col, head);
+      if (effHead > 0) {
+        this.drawCurvedArrowHead(x2, y2, a, col, effHead);
+      }
       c.restore();
     }
 
@@ -1339,11 +1388,12 @@
         const { x1, y1, x2, y2, exitY, useVerticalExit, bend = 8 } = con;
         const dxTotal = x2 - x1;
         const dyTotal = y2 - y1;
-        if (Math.hypot(dxTotal, dyTotal) < 3) return;
+        const totalLen = Math.hypot(dxTotal, dyTotal);
+        if (totalLen < 3) return;
 
         const angle = useVerticalExit ? Math.atan2(y2 - exitY, x2 - x1) : Math.atan2(dyTotal, dxTotal);
-        const head = con.head || 13;
-        const shorten = head * 0.8;
+        const effHead = this.effectiveArrowHead(totalLen, con.head || 13);
+        const shorten = effHead > 0 ? Math.min(effHead * 0.8, totalLen) : 0;
         const lineEndX = x2 - Math.cos(angle) * shorten;
         const lineEndY = y2 - Math.sin(angle) * shorten;
 
@@ -1373,9 +1423,13 @@
         }
         c.stroke();
 
-        this.drawCurvedArrowHead(x2, y2, angle, con.color, head);
+        if (effHead > 0) {
+          this.drawCurvedArrowHead(x2, y2, angle, con.color, effHead);
+        }
         c.restore();
       } else if (con.route === 'bezierArrow') {
+        const totalLen = Math.hypot(con.x2 - con.x1, con.y2 - con.y1);
+        if (totalLen < 2) return;
         c.save();
         c.globalAlpha *= alpha;
         c.beginPath();
@@ -1386,8 +1440,11 @@
         c.bezierCurveTo(con.cp1X, con.cp1Y, con.cp2X, con.cp2Y, con.endX2, con.y2);
         c.stroke();
 
-        const angle = Math.atan2(con.y2 - con.cp2Y, con.x2 - con.cp2X);
-        this.drawCurvedArrowHead(con.x2, con.y2, angle, con.color, con.head || 15);
+        const effHead = this.effectiveArrowHead(totalLen, con.head || 15);
+        if (effHead > 0) {
+          const angle = Math.atan2(con.y2 - con.cp2Y, con.x2 - con.cp2X);
+          this.drawCurvedArrowHead(con.x2, con.y2, angle, con.color, effHead);
+        }
         c.restore();
       } else if (con.route === 'detour') {
         this.drawDetourArrow(
@@ -1411,14 +1468,15 @@
           con.below !== false,
           con.color,
           con.lineWidth || 3,
-          alpha
+          alpha,
+          con.head || 14
         );
       } else if (con.route === 'polyline') {
           const pts = con.points || [];
           if (pts.length < 2) return;
 
           const radius = con.cornerRadius ?? 12;
-          const head = con.head || 13;
+          const rawHead = con.head || 13;
 
           const previous = pts[pts.length - 2];
           const tip = pts[pts.length - 1];
@@ -1429,11 +1487,17 @@
 
           if (length < 0.001) return;
 
+          let totalLen = 0;
+          for (let i = 1; i < pts.length; i++) {
+            totalLen += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+          }
+          const effHead = con.showHead ? this.effectiveArrowHead(totalLen, rawHead) : 0;
+
           const ux = dx / length;
           const uy = dy / length;
 
-          const shorten = con.showHead
-            ? Math.min(head * 0.88, length)
+          const shorten = effHead > 0
+            ? Math.min(effHead * 0.88, length)
             : 0;
 
           const lineEnd = {
@@ -1501,7 +1565,7 @@
           c.lineTo(lineEnd.x, lineEnd.y);
           c.stroke();
 
-          if (con.showHead) {
+          if (effHead > 0) {
             const angle = Math.atan2(dy, dx);
 
             this.drawCurvedArrowHead(
@@ -1509,13 +1573,13 @@
               tip.y,
               angle,
               con.color,
-              head
+              effHead
             );
           }
 
           c.restore();
       } else if (con.route === 'quadArc') {
-        const head = con.head || 9;
+        const rawHead = con.head || 9;
 
         const dx = con.x2 - con.cpX;
         const dy = con.y2 - con.cpY;
@@ -1523,10 +1587,12 @@
 
         if (length < 0.001) return;
 
+        const chordLen = Math.hypot(con.x2 - con.x1, con.y2 - con.y1);
+        const effHead = con.showHead ? this.effectiveArrowHead(chordLen, rawHead) : 0;
         const angle = Math.atan2(dy, dx);
 
-        const shorten = con.showHead
-          ? Math.min(head * 0.88, length)
+        const shorten = effHead > 0
+          ? Math.min(effHead * 0.88, length)
           : 0;
 
         const lineEndX = con.x2 - (dx / length) * shorten;
@@ -1552,13 +1618,13 @@
 
         c.stroke();
 
-        if (con.showHead) {
+        if (effHead > 0) {
           this.drawCurvedArrowHead(
             con.x2,
             con.y2,
             angle,
             con.color,
-            head
+            effHead
           );
         }
 
@@ -1644,7 +1710,7 @@
         );
       }
 
-      this.rect(ptr.x, ptr.y, ptr.w, ptr.h, ptr.fill, 1, null, 0, ptr.radius ?? 6);
+      this.drawStyledRect(ptr.x, ptr.y, ptr.w, ptr.h, ptr);
 
       if (ptr.showDot !== false && ptr.dotColor) {
         this.drawDot({
@@ -1752,24 +1818,7 @@
           const cx = cell.offsetX;
           const cy = cell.offsetY ?? 0;
           const ch = cell.h ?? h;
-          if (cell.insetStroke && cell.stroke && cell.lineWidth > 0) {
-            const half = cell.lineWidth / 2;
-            const radius = cell.radius ?? 6;
-            this.rect(cx, cy, cell.w, ch, cell.fill, 1, null, 0, radius);
-            this.rect(
-              cx + half,
-              cy + half,
-              Math.max(0, cell.w - cell.lineWidth),
-              Math.max(0, ch - cell.lineWidth),
-              'transparent',
-              1,
-              cell.stroke,
-              cell.lineWidth,
-              Math.max(0, radius - half)
-            );
-          } else {
-            this.rect(cx, cy, cell.w, ch, cell.fill, 1, cell.stroke || null, cell.lineWidth || 0, cell.radius ?? 6);
-          }
+          this.drawStyledRect(cx, cy, cell.w, ch, cell);
 
           if (cell.text !== undefined && cell.text !== null && cell.text !== '') {
             const textAlign = cell.textAlign || 'center';

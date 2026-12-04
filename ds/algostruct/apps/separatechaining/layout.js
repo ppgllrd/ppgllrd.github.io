@@ -1,20 +1,33 @@
 (function (root) {
   const AlgoStruct = (root.AlgoStruct = root.AlgoStruct || {});
+  const core = (AlgoStruct.core = AlgoStruct.core || {});
   const domains = (AlgoStruct.domains = AlgoStruct.domains || {});
   const domain = (domains.separatechaining = domains.separatechaining || {});
+  const S = core.VISUAL_STANDARD;
 
   const VISUAL = Object.freeze({
-    arrayCellSize: 44,
-    nodeWidth: 38,
-    nodeBoxH: 30,
-    nodePtrH: 20,
-    nodeVerticalStep: 66,
-    leftPanelW: 100,
+    arrayCellSize: S.cell,
+    arrayGap: S.arrayGap,
+    arrayPitch: S.arrayPitch,
+    bucketToNodeGap: 26,
+    nodeWidth: 46,
+    nodeBoxH: 32,
+    nodeGap: 2,
+    nodePtrH: 18,
+    nodeVerticalStep: 74,
+    nodeArrowHead: Math.round(S.stroke.arrowHeadLength * 0.8),
+    leftPanelW: 135,
     rehashGap: 180,
-    baseY: -90,
-    structW: 44,
-    structRowH: 40
+    baseY: -60,
+    structW: S.struct.cellW,
+    structRowH: S.struct.cellH,
+    structRowGap: S.struct.rowGap,
+    structRowStep: S.struct.rowStep
   });
+
+  function arrayWidth(capacity) {
+    return capacity > 0 ? capacity * VISUAL.arrayPitch - VISUAL.arrayGap : 0;
+  }
 
   function getSnapshotBounds(scene) {
     const meta = scene?.meta || {};
@@ -22,42 +35,46 @@
     const L = VISUAL;
 
     if (!data) {
-      return { minX: -280, maxX: 220, minY: -240, maxY: 160 };
+      return { minX: -430, maxX: 250, minY: -220, maxY: 165 };
     }
 
     if (meta.rehashMode) {
-      const oldW = meta.oldCapacity * L.arrayCellSize;
-      const newW = data.capacity * L.arrayCellSize;
+      const oldW = arrayWidth(meta.oldCapacity);
+      const newW = arrayWidth(data.capacity);
       const totalRehashW = oldW + L.rehashGap + newW;
       const startX = -totalRehashW / 2;
+      const baseY = L.baseY + 90;
       const oldMaxDepth = (meta.oldTable || []).reduce((m, l) => Math.max(m, l ? l.length : 0), 0);
       const globalMaxDepth = Math.max(data.maxDepth || 0, oldMaxDepth);
 
       return {
-        minX: startX - 30,
-        maxX: startX + totalRehashW + 30,
-        minY: L.baseY - 60,
-        maxY: L.baseY + L.arrayCellSize + 150 + globalMaxDepth * L.nodeVerticalStep
+        minX: startX - 36,
+        maxX: startX + totalRehashW + 36,
+        minY: baseY - 64,
+        maxY: baseY + L.arrayCellSize + L.bucketToNodeGap + globalMaxDepth * L.nodeVerticalStep + 30
       };
     }
 
-    const arrayW = data.capacity * L.arrayCellSize;
+    const arrayW = arrayWidth(data.capacity);
     const totalW = L.leftPanelW + arrayW;
     const startX = -totalW / 2 + L.leftPanelW;
+    const sx = startX - L.leftPanelW;
     const visibleDepth = Math.max(0, data.maxDepth || 0);
+    const structBottomY = L.baseY + 2 * L.structRowStep + L.structRowH;
+    const listBottomY = L.baseY + L.arrayCellSize + L.bucketToNodeGap + visibleDepth * L.nodeVerticalStep;
 
     return {
-      minX: startX - L.leftPanelW - 125,
+      minX: sx - 275,
       maxX: startX + arrayW + 40,
       minY: L.baseY - 150,
-      maxY: L.baseY + Math.max(135, L.arrayCellSize + 40 + visibleDepth * L.nodeVerticalStep)
+      maxY: Math.max(structBottomY + 24, listBottomY + 24)
     };
   }
 
   function camera(bounds, width, height) {
     const rawW = bounds.maxX - bounds.minX;
     const rawH = bounds.maxY - bounds.minY;
-    let scale = Math.max(0.15, Math.min(1.8,
+    let scale = Math.max(0.15, Math.min(1.2,
       width / (rawW + 60),
       height / (rawH + 60)
     ));
@@ -84,6 +101,7 @@
     VISUAL,
     fitGlobalOnStart: true,
     getSnapshotBounds,
+    arrayWidth,
 
     resolve(snap) {
       const scene = {

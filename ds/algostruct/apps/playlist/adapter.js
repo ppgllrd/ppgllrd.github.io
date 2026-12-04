@@ -4,503 +4,314 @@
   const domains = (AlgoStruct.domains = AlgoStruct.domains || {});
   const playlist = (domains.playlist = domains.playlist || {});
 
-  function refColor(theme, isRed, isGreen, isDangling = false) {
-    if (isRed) return theme.RED;
-    if (isGreen) return theme.GREEN;
-    if (isDangling) return theme.DANGLING;
-    return theme.PTR_BLUE;
-  }
-
   function hasMark(arr, key) {
     return Boolean(arr && arr.includes(key));
   }
 
-  const PlayListSceneCompiler = {
+  const PlayListSceneCompiler = core.semanticScene.createCompiler({
     handlesInterpolation: false,
 
-    compile(ctx) {
+    buildScene(ctx, semantic) {
+      const S = semantic.STANDARD;
+      const vp = core.visualPrimitives;
       const UNINITIALIZED = core.UNINITIALIZED;
       const PLAYLIST_GEOM = playlist.PLAYLIST_GEOM;
       const { snapA, theme, hoveredRecordId } = ctx;
-      const records = [];
-      const pointers = [];
-      const connectors = [];
-      const dots = [];
-      const overlays = [];
 
       const x = PLAYLIST_GEOM.structX;
       const y = PLAYLIST_GEOM.structY;
-      const h = PLAYLIST_GEOM.cell;
-      const playingY = y + h + 10;
+      const h = S.struct.rowStep;
+      const playingY = y + h;
 
       const meta = snapA?.meta;
       const resolved = snapA?.resolved;
 
-      // 1. PlayList header & struct fields
-      records.push({
-        id: 'struct:header',
-        x: x - 125,
-        y: y - 110,
-        w: 58,
-        h,
-        shape: 'cells',
-        alpha: 1,
-        interactive: false,
-        leftLabel: {
-          text: 'p_playList',
-          offsetX: -20,
-          offsetY: 45,
-          font: '26px "Consolas", monospace'
-        },
-        cells: [
-          {
-            offsetX: 0,
-            w: 58,
-            fill: theme.HANDLE_BG,
-            dotColor: theme.HANDLE_ARROW,
-            dotR: 7.5
-          }
-        ]
+      const firstCol = semantic.resolveRefColor(theme, {
+        isRed: hasMark(meta?.redStruct, 'first'),
+        isGreen: hasMark(meta?.greenStruct, 'first'),
+        isDangling: Boolean(meta?.firstDangling)
+      });
+      const playingCol = semantic.resolveRefColor(theme, {
+        isRed: hasMark(meta?.redStruct, 'playing'),
+        isGreen: hasMark(meta?.greenStruct, 'playing'),
+        isDangling: Boolean(meta?.playingDangling)
       });
 
-      connectors.push({
-        id: 'struct:header->box',
-        route: 'straight',
-        x1: x - 96,
-        y1: y - 82,
-        x2: x,
-        y2: y + 8,
-        color: theme.HANDLE_ARROW,
-        dashed: false,
-        alpha: 1
-      });
+      const nodeMap = resolved ? new Map(resolved.nodes.map(n => [n.id, n])) : new Map();
 
-      const firstCol = refColor(
-        theme,
-        hasMark(meta?.redStruct, 'first'),
-        hasMark(meta?.greenStruct, 'first'),
-        Boolean(meta?.firstDangling)
-      );
-      const playingCol = refColor(
-        theme,
-        hasMark(meta?.redStruct, 'playing'),
-        hasMark(meta?.greenStruct, 'playing'),
-        Boolean(meta?.playingDangling)
-      );
-
-      records.push({
-        id: 'struct:first',
-        x,
-        y,
-        w: 58,
-        h,
-        shape: 'cells',
-        alpha: 1,
-        interactive: false,
-        leftLabel: {
-          text: 'p_first',
-          offsetX: -15,
-          offsetY: h / 2,
-          font: '25px "Consolas", monospace'
-        },
-        cells: [{ offsetX: 0, w: 58, fill: theme.NODE_PTR_BG }]
-      });
-
-      records.push({
-        id: 'struct:playing',
-        x,
-        y: playingY,
-        w: 58,
-        h,
-        shape: 'cells',
-        alpha: 1,
-        interactive: false,
-        leftLabel: {
-          text: 'p_playing',
-          offsetX: -15,
-          offsetY: h / 2,
-          font: '25px "Consolas", monospace'
-        },
-        cells: [{ offsetX: 0, w: 58, fill: theme.NODE_PTR_BG }]
-      });
-
-      dots.push(
-        {
-          id: 'dot:struct:first',
-          x: x + 29,
-          y: y + h / 2,
-          r: 7.5,
-          color: firstCol,
-          alpha: 1
-        },
-        {
-          id: 'dot:struct:playing',
-          x: x + 29,
-          y: playingY + h / 2,
-          r: 7.5,
-          color: playingCol,
-          alpha: 1
+      let firstTarget = null;
+      if (meta && resolved && meta.first != null) {
+        const fn = nodeMap.get(meta.first);
+        const fa = resolved.firstAnchor || resolved.ghost[meta.first];
+        const tgt = fn || fa;
+        if (tgt) {
+          firstTarget = {
+            x: tgt.x,
+            y: meta.firstBypass ? tgt.y : tgt.y + S.cellCenter
+          };
         }
-      );
-
-      if (!meta || !resolved) {
-        return { records, pointers, connectors, dots, overlays };
       }
 
-      const nodeMap = new Map(resolved.nodes.map(n => [n.id, n]));
+      let playingPoints = null;
+      if (meta && resolved && meta.playing != null) {
+        const pn = nodeMap.get(meta.playing);
+        const pa = resolved.playingAnchor || resolved.ghost[meta.playing];
+        const tgt = pn || pa;
+        if (tgt) {
+          const sx = x + S.cellCenter;
+          const playArrowY = playingY + S.cellCenter;
+          playingPoints = [
+            { x: sx, y: playArrowY },
+            { x: tgt.x - 30, y: playArrowY },
+            { x: tgt.x, y: tgt.y + S.cell * 0.75 }
+          ];
+        }
+      }
+
+      const structs = [
+        {
+          prefix: 'struct',
+          x,
+          y,
+          header: {
+            id: 'struct:header',
+            arrowId: 'struct:header->box',
+            renderAs: 'record',
+            externalDot: true,
+            label: 'p_playList',
+            offsetX: S.struct.headerOffsetX,
+            offsetY: S.struct.headerOffsetY,
+            targetOffsetX: 0,
+            targetOffsetY: S.struct.headerTargetOffsetY
+          },
+          fields: [
+            {
+              key: 'first',
+              label: 'p_first',
+              kind: 'ptr',
+              externalDot: true,
+              dotColor: firstCol,
+              arrowId: 'struct:first',
+              route: meta?.firstBypass ? 'routed' : 'straight',
+              below: false,
+              target: firstTarget,
+              dashed: Boolean(meta?.firstDangling),
+              flash: meta?.flashStruct === 'first',
+              flashId: 'flash:struct:first'
+            },
+            {
+              key: 'playing',
+              label: 'p_playing',
+              kind: 'ptr',
+              externalDot: true,
+              dotColor: playingCol,
+              arrowId: 'struct:playing:arrow',
+              points: playingPoints,
+              dashed: Boolean(meta?.playingDangling),
+              flash: meta?.flashStruct === 'playing',
+              flashId: 'flash:struct:playing'
+            }
+          ]
+        }
+      ];
+
+      if (!meta || !resolved) {
+        return { structs };
+      }
+
       const findName = id => {
         if (id == null || id === UNINITIALIZED) return 'NULL';
         return typeof id === 'number' ? nodeMap.get(id)?.name ?? 'NULL' : 'NULL';
       };
 
+      const linkedNodes = [];
+      const customShapes = [];
+
       for (const n of resolved.nodes) {
-        const prevCol = refColor(theme, hasMark(meta.redPrev, n.id), hasMark(meta.greenPrev, n.id));
-        const nextCol = refColor(theme, hasMark(meta.redNext, n.id), hasMark(meta.greenNext, n.id));
-        const recId = `node:${n.id}`;
+        const prevCol = semantic.resolveRefColor(theme, {
+          isRed: hasMark(meta.redPrev, n.id),
+          isGreen: hasMark(meta.greenPrev, n.id)
+        });
+        const nextCol = semantic.resolveRefColor(theme, {
+          isRed: hasMark(meta.redNext, n.id),
+          isGreen: hasMark(meta.greenNext, n.id)
+        });
         const hasName = n.name !== UNINITIALIZED;
         const nameStr = hasName ? String(n.name) : '';
-        const fs = nameStr.length > 18 ? 13 : nameStr.length > 13 ? 16 : 20;
         const hideNameForSwap = resolved.swapMove && resolved.swapMove.ids.includes(n.id);
 
-        records.push({
-          id: recId,
-          entityId: n.id,
-          payload: n,
-          x: n.x,
-          y: n.y,
-          w: PLAYLIST_GEOM.nodeW,
-          h: PLAYLIST_GEOM.cell,
-          shape: 'cells',
-          alpha: 1,
-          interactive: true,
-          ringColor: hoveredRecordId === recId ? theme.RING_FOCUS : null,
+        const prevNode = typeof n.prev === 'number' ? nodeMap.get(n.prev) : null;
+        const nextNode = typeof n.next === 'number' ? nodeMap.get(n.next) : null;
+
+        linkedNodes.push({
+          variant: 'doubly',
+          node: n,
+          cell: S.cell,
+          nodeW: S.doublyNodeW,
+          hoveredRecordId,
+          valueType: 'string',
+          isWriteElem: hasMark(meta.redName, n.id) || hasMark(meta.writeName, n.id),
+          displayText: hasName && !hideNameForSwap ? nameStr : '',
+          prevUninitialized: n.prev === UNINITIALIZED,
+          nextUninitialized: n.next === UNINITIALIZED,
+          prevColor: prevCol,
+          nextColor: nextCol,
+          prevArrow: prevNode
+            ? {
+                routed: Boolean(n.bypassPrev),
+                below: n.bypassPrevBelow !== false,
+                x2: prevNode.x + S.doublyNodeW,
+                y2: n.bypassPrev ? prevNode.y + S.cell : prevNode.y + S.cell * 0.78
+              }
+            : null,
+          nextArrow: nextNode
+            ? {
+                routed: Boolean(n.bypassNext),
+                below: !n.bypassNextAbove,
+                x2: nextNode.x,
+                y2: n.bypassNext ? nextNode.y : nextNode.y + S.cell * 0.25
+              }
+            : null,
           tooltip: hasName
             ? {
                 text: `"${n.name}" | p_prev -> ${findName(n.prev)} | p_next -> ${findName(n.next)}`,
                 color: theme.PTR_BLUE,
                 anchorY: n.y - 16
               }
-            : null,
-          cells: [
-            {
-              offsetX: 0,
-              w: PLAYLIST_GEOM.cell,
-              fill: theme.NODE_PTR_BG,
-              topLabel: 'p_prev'
-            },
-            {
-              offsetX: PLAYLIST_GEOM.cell + 2,
-              w: 2 * PLAYLIST_GEOM.cell - 4,
-              fill: theme.WARM_CELL_BG,
-              text: hasName && !hideNameForSwap ? nameStr : '',
-              font: `700 ${fs}px "Segoe UI", Arial, sans-serif`,
-              textColor: theme.WARM_CELL_TEXT
-            },
-            {
-              offsetX: 3 * PLAYLIST_GEOM.cell,
-              w: PLAYLIST_GEOM.cell,
-              fill: theme.NODE_PTR_BG,
-              topLabel: 'p_next'
-            }
-          ]
+            : null
         });
 
-        if (n.prev !== UNINITIALIZED) {
-          dots.push({
-            id: `dot:prev:${n.id}`,
-            x: n.x + PLAYLIST_GEOM.cell / 2,
-            y: n.y + PLAYLIST_GEOM.cell / 2,
-            r: 7.5,
-            color: prevCol,
-            alpha: 1
+        if (meta.flashNode === n.id) {
+          customShapes.push({
+            kind: 'boxFlash',
+            id: `flash:node:${n.id}`,
+            x: n.x - 6,
+            y: n.y - 6,
+            w: S.doublyNodeW + 12,
+            h: S.cell + 12
           });
         }
-        if (n.next !== UNINITIALIZED) {
-          dots.push({
-            id: `dot:next:${n.id}`,
-            x: n.x + 3 * PLAYLIST_GEOM.cell + PLAYLIST_GEOM.cell / 2,
-            y: n.y + PLAYLIST_GEOM.cell / 2,
-            r: 7.5,
-            color: nextCol,
-            alpha: 1
+        if (meta.flashPrev === n.id) {
+          customShapes.push({
+            kind: 'flashCircle',
+            id: `flash:prev:${n.id}`,
+            x: n.x + S.cellCenter,
+            y: n.y + S.cellCenter,
+            r: S.flashRadius
           });
         }
-
-        const prevNode = typeof n.prev === 'number' ? nodeMap.get(n.prev) : null;
-        if (prevNode) {
-          connectors.push({
-            id: `node:${n.id}:prev`,
-            route: n.bypassPrev ? 'routed' : 'straight',
-            below: n.bypassPrevBelow !== false,
-            x1: n.x + PLAYLIST_GEOM.cell / 2,
-            y1: n.y + PLAYLIST_GEOM.cell / 2,
-            x2: prevNode.x + PLAYLIST_GEOM.nodeW,
-            y2: n.bypassPrev ? prevNode.y + PLAYLIST_GEOM.cell : prevNode.y + PLAYLIST_GEOM.cell * 0.78,
-            color: prevCol,
-            dashed: false,
-            alpha: 1
+        if (meta.flashNext === n.id) {
+          customShapes.push({
+            kind: 'flashCircle',
+            id: `flash:next:${n.id}`,
+            x: n.x + S.doublyNodeW - S.cellCenter,
+            y: n.y + S.cellCenter,
+            r: S.flashRadius
           });
         }
-
-        const nextNode = typeof n.next === 'number' ? nodeMap.get(n.next) : null;
-        if (nextNode) {
-          connectors.push({
-            id: `node:${n.id}:next`,
-            route: n.bypassNext ? 'routed' : 'straight',
-            below: !n.bypassNextAbove,
-            x1: n.x + 3 * PLAYLIST_GEOM.cell + PLAYLIST_GEOM.cell / 2,
-            y1: n.y + PLAYLIST_GEOM.cell / 2,
-            x2: nextNode.x,
-            y2: n.bypassNext ? nextNode.y : nextNode.y + PLAYLIST_GEOM.cell * 0.25,
-            color: nextCol,
-            dashed: false,
-            alpha: 1
+        if (meta.flashName === n.id) {
+          customShapes.push({
+            kind: 'flashCircle',
+            id: `flash:name:${n.id}`,
+            x: n.x + S.doublyNodeW / 2,
+            y: n.y + S.cellCenter,
+            r: S.flashRadius
           });
         }
-      }
-
-      const sx = PLAYLIST_GEOM.structX + 29;
-      const firstY = PLAYLIST_GEOM.structY + 28;
-      const playArrowY = PLAYLIST_GEOM.structY + PLAYLIST_GEOM.cell + 10 + 28;
-
-      if (meta.first != null) {
-        const fn = nodeMap.get(meta.first);
-        const fa = resolved.firstAnchor || resolved.ghost[meta.first];
-        const tgt = fn || fa;
-        if (tgt) {
-          connectors.push({
-            id: 'struct:first',
-            route: meta.firstBypass ? 'routed' : 'straight',
-            below: false,
-            x1: sx,
-            y1: firstY,
-            x2: tgt.x,
-            y2: meta.firstBypass ? tgt.y : tgt.y + PLAYLIST_GEOM.cell / 2,
-            color: firstCol,
-            dashed: Boolean(meta.firstDangling),
-            alpha: 1
+        if (meta.flashNameBox === n.id || (meta.flashNameBoxes || []).includes(n.id)) {
+          customShapes.push({
+            kind: 'boxFlash',
+            id: `flash:namebox:${n.id}`,
+            x: n.x + S.cell + S.nodeGap - 2,
+            y: n.y - 4,
+            w: S.doublyValueW + 4,
+            h: S.cell + 8
+          });
+        }
+        if (meta.crossNode === n.id) {
+          customShapes.push({
+            kind: 'cross',
+            id: `cross:node:${n.id}`,
+            x: n.x,
+            y: n.y,
+            w: S.doublyNodeW,
+            h: S.cell
           });
         }
       }
 
-      if (meta.playing != null) {
-        const pn = nodeMap.get(meta.playing);
-        const pa = resolved.playingAnchor || resolved.ghost[meta.playing];
-        const tgt = pn || pa;
-        if (tgt) {
-          connectors.push({
-            id: 'struct:playing:arrow',
-            route: 'polyline',
-            points: [{
-                  x: sx,
-                  y: playArrowY
-                }, {
-                  x: tgt.x - 30,
-                  y: playArrowY
-                }, {
-                  x: tgt.x,
-                  y: tgt.y + PLAYLIST_GEOM.cell * 0.75
-                }],
-            color: playingCol,
-            lineWidth: 3,
-            head: 12,
-            showHead: true,
-            alpha: 1,
-            dashed: Boolean(meta.playingDangling)
-          });
-        }
-      }
-
+      const variables = [];
       for (const p of resolved.ptrs) {
         const isUninit = p.target === UNINITIALIZED;
         const targetId = typeof p.target === 'number' ? p.target : null;
         const targetNode = !isUninit && targetId !== null ? nodeMap.get(targetId) : null;
         const ghostNode = !isUninit && targetId !== null ? resolved.ghost[targetId] : null;
         const isDangling = !isUninit && targetId !== null && !targetNode && Boolean(ghostNode);
-        const col = refColor(theme, hasMark(meta.redPtrs, p.label), hasMark(meta.greenPtrs, p.label), isDangling);
+        const col = semantic.resolveRefColor(theme, {
+          isRed: hasMark(meta.redPtrs, p.label),
+          isGreen: hasMark(meta.greenPtrs, p.label),
+          isDangling
+        });
+        const tgt = targetNode || ghostNode;
 
-        pointers.push({
+        variables.push({
           id: `ptr:${p.label}`,
+          arrowId: `ptr:${p.label}`,
+          dotId: `dot:ptr:${p.label}`,
+          externalDot: true,
           label: p.label,
           labelPosition: 'top',
           x: p.x,
           y: p.y,
-          w: PLAYLIST_GEOM.ptrW,
-          h: PLAYLIST_GEOM.cell,
-          fill: theme.NODE_PTR_BG,
-          showDot: false,
-          alpha: 1
-        });
-
-        if (!isUninit) {
-          dots.push({
-            id: `dot:ptr:${p.label}`,
-            x: p.x + PLAYLIST_GEOM.ptrW / 2,
-            y: p.y + PLAYLIST_GEOM.cell / 2,
-            r: 7.5,
-            color: col,
-            alpha: 1
-          });
-        }
-
-        const tgt = targetNode || ghostNode;
-        if (tgt) {
-          connectors.push({
-            id: `ptr:${p.label}`,
-            route: 'straight',
-            x1: p.x + 31,
-            y1: p.y + 28,
-            x2: tgt.x,
-            y2: tgt.y,
-            color: col,
-            dashed: isDangling,
-            alpha: 1
-          });
-        }
-      }
-
-      // Overlays
-      if (meta.flashStruct === 'first') {
-        overlays.push({
-          id: 'flash:struct:first',
-          kind: 'circleFlash',
-          x: PLAYLIST_GEOM.structX + 29,
-          y: PLAYLIST_GEOM.structY + 28,
-          r: 29
-        });
-      }
-      if (meta.flashStruct === 'playing') {
-        overlays.push({
-          id: 'flash:struct:playing',
-          kind: 'circleFlash',
-          x: PLAYLIST_GEOM.structX + 29,
-          y: PLAYLIST_GEOM.structY + PLAYLIST_GEOM.cell + 10 + 28,
-          r: 29
+          state: isUninit ? 'uninitialized' : 'active',
+          color: col,
+          isDangling,
+          dashed: isDangling,
+          target: tgt ? { x: tgt.x, y: tgt.y } : null,
+          flash: Boolean((meta.flashPtrs || []).includes(p.label)),
+          flashId: `flash:ptr:${p.label}`,
+          cross: Boolean((meta.crossPtrs || []).includes(p.label)),
+          crossId: `cross:ptr:${p.label}`
         });
       }
 
-      for (const n of resolved.nodes) {
-        if (meta.flashNode === n.id) {
-          overlays.push({
-            id: `flash:node:${n.id}`,
-            kind: 'boxFlash',
-            x: n.x - 8,
-            y: n.y - 8,
-            w: PLAYLIST_GEOM.nodeW + 16,
-            h: PLAYLIST_GEOM.cell + 16
-          });
-        }
-        if (meta.flashPrev === n.id) {
-          overlays.push({
-            id: `flash:prev:${n.id}`,
-            kind: 'circleFlash',
-            x: n.x + PLAYLIST_GEOM.cell / 2,
-            y: n.y + 28,
-            r: 29
-          });
-        }
-        if (meta.flashNext === n.id) {
-          overlays.push({
-            id: `flash:next:${n.id}`,
-            kind: 'circleFlash',
-            x: n.x + 3 * PLAYLIST_GEOM.cell + 28,
-            y: n.y + 28,
-            r: 29
-          });
-        }
-        if (meta.flashName === n.id) {
-          overlays.push({
-            id: `flash:name:${n.id}`,
-            kind: 'circleFlash',
-            x: n.x + 2 * PLAYLIST_GEOM.cell,
-            y: n.y + 28,
-            r: 29
-          });
-        }
-        if (meta.flashNameBox === n.id || (meta.flashNameBoxes || []).includes(n.id)) {
-          overlays.push({
-            id: `flash:namebox:${n.id}`,
-            kind: 'boxFlash',
-            x: n.x + PLAYLIST_GEOM.cell + 2,
-            y: n.y - 5,
-            w: 2 * PLAYLIST_GEOM.cell - 4,
-            h: PLAYLIST_GEOM.cell + 10
-          });
-        }
-        if (meta.crossNode === n.id) {
-          overlays.push({
-            id: `cross:node:${n.id}`,
-            kind: 'cross',
-            x: n.x,
-            y: n.y,
-            w: PLAYLIST_GEOM.nodeW,
-            h: PLAYLIST_GEOM.cell
-          });
-        }
-      }
-
-      for (const p of resolved.ptrs) {
-        if ((meta.flashPtrs || []).includes(p.label)) {
-          overlays.push({
-            id: `flash:ptr:${p.label}`,
-            kind: 'circleFlash',
-            x: p.x + 31,
-            y: p.y + 28,
-            r: 29
-          });
-        }
-        if ((meta.crossPtrs || []).includes(p.label)) {
-          overlays.push({
-            id: `cross:ptr:${p.label}`,
-            kind: 'cross',
-            x: p.x,
-            y: p.y,
-            w: PLAYLIST_GEOM.ptrW,
-            h: PLAYLIST_GEOM.cell
-          });
-        }
-      }
-
+      const floatingTexts = [];
       if (resolved.swapMove) {
         const m = resolved.swapMove;
-        const fs1 = m.a.length > 18 ? 14 : m.a.length > 13 ? 17 : 20;
-        const fs2 = m.b.length > 18 ? 14 : m.b.length > 13 ? 17 : 20;
-        overlays.push(
+        floatingTexts.push(
           {
             id: 'swap:a',
-            kind: 'floatingText',
             x1: m.x1,
             y1: m.y,
             x2: m.x2,
             y2: m.y,
             text: m.a,
-            font: `700 ${fs1} px "Segoe UI", Arial, sans-serif`,
+            font: `700 ${vp.stringFontSize(m.a)}px ${S.fonts.valueFamily}`,
             color: theme.WARM_CELL_TEXT
           },
           {
             id: 'swap:b',
-            kind: 'floatingText',
             x1: m.x2,
             y1: m.y,
             x2: m.x1,
             y2: m.y,
             text: m.b,
-            font: `700 ${fs2} px "Segoe UI", Arial, sans-serif`,
+            font: `700 ${vp.stringFontSize(m.b)}px ${S.fonts.valueFamily}`,
             color: theme.WARM_CELL_TEXT
           }
         );
       }
 
       return {
-        records,
-        pointers,
-        connectors,
-        dots,
-        overlays,
+        structs,
+        linkedNodes,
+        variables,
+        customShapes,
+        floatingTexts,
         bounds: resolved.bounds
       };
     }
-  };
+  });
 
   playlist.PlayListSceneCompiler = PlayListSceneCompiler;
 })(globalThis);
