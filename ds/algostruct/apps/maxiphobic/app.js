@@ -28,26 +28,6 @@
     return tempHeap.root;
   }
 
-  function performUndo(engine, domainState) {
-    if (engine.isBusy()) return;
-    const restoredRoot = engine.restoreHistory();
-    if (restoredRoot === undefined) return;
-    const currentRoot = maxiphobic.extractHeapRoot(domainState);
-    const initialState = maxiphobic.makeMaxiState(currentRoot ? [currentRoot] : [], [0], currentRoot);
-    const rec = new core.TraceRecorder(initialState, maxiphobic.emptyMaxiMeta());
-    maxiphobic.emitMaxiSnapshot(rec, restoredRoot ? [restoredRoot] : [], {
-      statsRoot: restoredRoot,
-      text: 'Undo successful.'
-    });
-    const nextState = maxiphobic.makeMaxiState(restoredRoot ? [restoredRoot] : [], [0], restoredRoot);
-    engine.runOperation(rec.snapshots, {
-      nextState,
-      instant: false,
-      recordHistory: false,
-      logText: 'Undo'
-    });
-  }
-
   AlgoStruct.registerApp('maxiphobic', {
     descriptor: maxiphobic.descriptor,
     layoutEngine: maxiphobic.MaxiphobicLayout,
@@ -66,7 +46,20 @@
       }
     ],
     buildInitial: buildInitialMaxiphobic,
-    onUndo: performUndo,
+    undo: {
+      instant: false,
+      mapNextState: restoredRoot => maxiphobic.makeMaxiState(restoredRoot ? [restoredRoot] : [], [0], restoredRoot),
+      buildSnapshots(restoredRoot, domainState) {
+        const currentRoot = maxiphobic.extractHeapRoot(domainState);
+        const initialState = maxiphobic.makeMaxiState(currentRoot ? [currentRoot] : [], [0], currentRoot);
+        const rec = new core.TraceRecorder(initialState, maxiphobic.emptyMaxiMeta());
+        maxiphobic.emitMaxiSnapshot(rec, restoredRoot ? [restoredRoot] : [], {
+          statsRoot: restoredRoot,
+          text: 'Undo successful.'
+        });
+        return rec.snapshots;
+      }
+    },
     getStats(domainState) {
       const statsRoot = domainState?.statsRoot ?? null;
       const stats = maxiphobic.TreeUtils.formatSummary(statsRoot);
@@ -91,40 +84,17 @@
     createToolbar({ engine, getState }) {
       let instant = false;
       const inputCtrl = ui.createLabeledInput({
+        preset: 'intList',
         id: 'maxiphobic-value-input',
-        label: 'Integer value(s)',
-        srOnlyLabel: true,
-        placeholder: 'e.g. 25 or 10,20,30',
-        title: 'Enter an integer or comma-separated integers (Enter = Insert)',
-        className: 'w-heap',
         onEnter: () => handleInsert()
       });
 
-      const parseInputValues = () => {
-        const raw = inputCtrl.input.value.trim();
-        if (!raw) {
-          ui.flashInputError(inputCtrl.input, 750);
-          engine.setStatus('Please enter an integer first.');
-          return null;
-        }
-        const parts = raw.split(/[\s,;]+/).filter(Boolean);
-        const values = [];
-        for (const p of parts) {
-          if (!/^-?\d+$/.test(p)) {
-            ui.flashInputError(inputCtrl.input, 750);
-            engine.setStatus(`Invalid integer: "${p}"`);
-            return null;
-          }
-          const num = parseInt(p, 10);
-          if (num < -9999 || num > 99999) {
-            ui.flashInputError(inputCtrl.input, 750);
-            engine.setStatus('Values must be between -9999 and 99999.');
-            return null;
-          }
-          values.push(num);
-        }
-        return values;
-      };
+      const parseInputValues = () =>
+        ui.parseIntListInput(inputCtrl.input, engine, {
+          min: -9999,
+          max: 99999,
+          duration: 750
+        });
 
       const startRecorderForCurrentRoot = (prevRoot, initialText = '') => {
         const initState = maxiphobic.makeMaxiState(prevRoot ? [prevRoot] : [], [0], prevRoot);
@@ -288,7 +258,7 @@
           const merged = model.mergeWithSteps(h1, h2, rec, {
             tree2Ids: maxiphobic.TreeUtils.collectIds(h2),
             shouldFit: true,
-            speedScale: 2.6,
+            speed: 2.6,
             msgPrefix: 'Merging Pair: ',
             statsRoot: null
           });
@@ -399,12 +369,7 @@
           instant = v;
         }
       });
-      const undoBtn = ui.createBtn({
-        label: 'Undo',
-        color: 'violet',
-        title: 'Undo last modification (Ctrl+Z)',
-        onClick: () => performUndo(engine, getState())
-      });
+      const undoBtn = ui.createUndoButton({ appId: 'maxiphobic', engine, getState });
       const clearBtn = ui.createBtn({
         label: 'Clear',
         color: 'slate',
@@ -438,8 +403,13 @@
         setInputValue(val) {
           inputCtrl.input.value = val;
         },
-        update({ isBusy, canUndo }) {
+        update({ isBusy, canUndo, domainState }) {
           for (const b of actionButtons) b.disabled = isBusy;
+          const isEmpty = !maxiphobic.extractHeapRoot(domainState);
+          const emptyHint = 'Disabled: the heap is empty.';
+          ui.setBtnAvailability(deleteBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(minBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(clearBtn, isBusy, isEmpty, 'Disabled: the heap is already empty.');
           undoBtn.disabled = isBusy || !canUndo;
         }
       };

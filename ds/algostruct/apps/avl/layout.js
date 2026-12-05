@@ -113,10 +113,6 @@
   }
 
   const AVLLayout = {
-    getCacheKey(snapshot) {
-      return snapshot.state;
-    },
-
     resolve(snapshot, viewOpts) {
       const rootNode = snapshot.state;
       const structView = Boolean(viewOpts.structView);
@@ -158,42 +154,10 @@
       return { layout, metrics, bounds };
     },
 
+    cameraPolicy: { profile: 'centered' },
+
     getBounds(resolved) {
       return resolved.bounds;
-    },
-
-    mergeBounds(b1, b2) {
-      if (!b1 || !b1.hasNodes) return b2 || { minX: -200, maxX: 200, minY: 0, maxY: 300, hasNodes: false };
-      if (!b2 || !b2.hasNodes) return b1;
-      return {
-        minX: Math.min(b1.minX, b2.minX),
-        maxX: Math.max(b1.maxX, b2.maxX),
-        minY: Math.min(b1.minY, b2.minY),
-        maxY: Math.max(b1.maxY, b2.maxY),
-        hasNodes: true
-      };
-    },
-
-    getRelatedIds(rootNode, entityId) {
-      if (entityId === null || entityId === undefined || !rootNode) return null;
-      const nodeId = Number(entityId);
-      const findTarget = n => {
-        if (!n) return null;
-        if (n.id === nodeId) return n;
-        return findTarget(n.left) || findTarget(n.right);
-      };
-      const target = findTarget(rootNode);
-      if (!target) return null;
-
-      const set = new Set();
-      const collect = n => {
-        if (!n) return;
-        set.add(n.id);
-        collect(n.left);
-        collect(n.right);
-      };
-      collect(target);
-      return set;
     }
   };
 

@@ -71,14 +71,14 @@ test('BST insert ignores duplicates with FOUND highlight and supports empty root
   assert.equal(tree.insert(50, recDup), false);
   const dupSnap = recDup.snapshots.find(s => s.meta?.highlights?.get(tree.root.id) === 'FOUND');
   assert.ok(dupSnap);
-  assert.equal(dupSnap.pause, true);
+  assert.equal(dupSnap.pause, 0.72);
 });
 
 test('BST search emits pillOnly comparisons on visit and activeNull DELETE on miss', () => {
   const emptyTree = new BST();
   const recEmpty = new TraceRecorder(null, emptyBSTMeta());
   assert.equal(emptyTree.search(10, recEmpty), false);
-  assert.equal(recEmpty.snapshots.at(-1)?.pause, true);
+  assert.equal(recEmpty.snapshots.at(-1)?.pause, 0.72);
 
   const tree = new BST();
   const silent = { emit() {} };
@@ -93,7 +93,7 @@ test('BST search emits pillOnly comparisons on visit and activeNull DELETE on mi
   );
   const matchSnap = recFound.snapshots.find(s => s.meta?.floating?.targetVal === 35);
   assert.equal(matchSnap?.meta.highlights.get(tree.root.left.right.id), 'FOUND');
-  assert.equal(matchSnap?.pause, true);
+  assert.equal(matchSnap?.pause, 0.72);
 
   const recMiss = new TraceRecorder(tree.root, emptyBSTMeta());
   assert.equal(tree.search(40, recMiss), false);
@@ -103,7 +103,7 @@ test('BST search emits pillOnly comparisons on visit and activeNull DELETE on mi
     side: 'R',
     colorKey: 'DELETE'
   });
-  assert.equal(missNullSnap?.pause, true);
+  assert.equal(missNullSnap?.pause, 0.72);
 });
 
 test('BST delete uses AVL-style successor replacement arrow, transfer pill, and recursive cleanup without rotations', () => {
@@ -119,7 +119,7 @@ test('BST delete uses AVL-style successor replacement arrow, transfer pill, and 
 
   const arrowSnap = rec.snapshots.find(s => (s.meta?.arrows || []).length > 0);
   assert.ok(arrowSnap);
-  assert.equal(arrowSnap.pause, true);
+  assert.equal(arrowSnap.pause, 0.72);
 
   const transferSnap = rec.snapshots.find(s => Boolean(s.meta?.transfer));
   assert.ok(transferSnap);

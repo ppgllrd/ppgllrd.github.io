@@ -30,42 +30,33 @@
     return { minX, maxX, minY, maxY, hasNodes: true, centerVertically: false };
   }
 
-  function fitCamera(b, width, height) {
-    const w = b.maxX - b.minX + 120;
-    const h = b.maxY - b.minY + 100;
-    const scale = Math.min(1.18, Math.max(0.2, Math.min(width / w, height / h)));
-    return {
-      scale,
-      x: width / 2 - ((b.minX + b.maxX) / 2) * scale,
-      y: height / 2 - ((b.minY + b.maxY) / 2) * scale
-    };
-  }
-
   function layout(isQueue) {
     return {
       ...LinkedJavaLayout,
+      cameraPolicy: {
+        profile: 'horizontalFlow',
+        padX: 120,
+        padY: 100,
+        minScale: 0.2,
+        maxScale: 1.18,
+        legendSafeLeft: 0,
+        defaultBounds: () => bounds(null, isQueue)
+      },
       resolve(snapshot) {
         const scene = LinkedJavaLayout.resolve({ state: snapshot.meta });
         return { ...scene, bounds: bounds(scene, isQueue) };
       },
-      getBounds(scene) { return scene?.bounds || bounds(null, isQueue); },
-      fitCamera,
-      defaultCamera(width, height) { return fitCamera(bounds(null, isQueue), width, height); }
+      getBounds(scene) { return scene?.bounds || bounds(null, isQueue); }
     };
   }
 
   function snapshots(recorder) {
-    return recorder.snapshots.map(scene => ({
-      state: scene.statsState,
-      meta: scene,
-      text: scene.text,
-      pause: scene.pause,
-      visualOnly: scene.visualOnly,
-      keepStatus: scene.keepStatus
-    }));
+    return core.TraceRecorder.fromMetaSnapshots(recorder.snapshots, {
+      getState: scene => scene.statsState
+    });
   }
 
-  function idle(domain, Model, state, text, visualOnly = false) {
+  function idle(domain, Model, state, text, isTransition = false) {
     const model = new Model();
     model.state = state;
     const recorder = new domain.SnapshotRecorder(state);
@@ -74,19 +65,16 @@
       lastId: state.items.at(-1)?.id ?? null,
       size: state.items.length,
       statsState: state,
-      visualOnly
+      kind: isTransition ? 'transition' : 'step',
+      status: isTransition ? 'clear' : 'update'
     });
     return snapshots(recorder);
   }
 
-  function randomState(Item, State, sortSometimes) {
-    const count = 2 + Math.floor(Math.random() * 4);
-    const values = [];
-    while (values.length < count) {
-      const value = 1 + Math.floor(Math.random() * 9);
-      if (!values.includes(value)) values.push(value);
-    }
-    if (sortSometimes && Math.random() < 0.33) values.sort((a, b) => a - b);
+  function randomState(Item, State, sortSometimes, rng = Math.random) {
+    const count = 2 + Math.floor(rng() * 4);
+    const values = core.pickUniqueInts(count, 1, 9, rng);
+    if (sortSometimes && rng() < 0.33) values.sort((a, b) => a - b);
     return new State(values.map(value => new Item(value)));
   }
 

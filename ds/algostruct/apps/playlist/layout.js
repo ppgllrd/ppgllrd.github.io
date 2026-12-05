@@ -22,6 +22,19 @@
   })();
 
   const DoublyLinkedListLayout = {
+    cameraPolicy: {
+      profile: 'horizontalFlow',
+      fitGlobalOnStart: false,
+      verticalAlign: 'auto',
+      padX: null,
+      padXRatio: 0.1,
+      maxPadX: 96,
+      padY: 84,
+      safePadX: 0,
+      minScale: 0.12,
+      maxScale: 1.15
+    },
+
     resolve(snapshot, _viewOpts, prevResolved = null) {
       const UNINITIALIZED = core.UNINITIALIZED;
       const meta = snapshot.meta;

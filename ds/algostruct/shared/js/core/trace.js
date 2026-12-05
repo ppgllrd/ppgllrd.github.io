@@ -2,48 +2,413 @@
   const AlgoStruct = (root.AlgoStruct = root.AlgoStruct || {});
   const core = (AlgoStruct.core = AlgoStruct.core || {});
 
-  class TraceRecorder {
-    constructor(initialState, initialMeta, initialText = '', pause = false) {
-      this.snapshots = [
-        {
-          state: initialState,
-          meta: initialMeta,
-          text: initialText,
-          pause,
-          visualOnly: false,
-          keepStatus: false
+  /**
+   * Canonical pause duration in seconds used whenever a step requests a default pause.
+   * All recorded step snapshots unify `pause` strictly to non-negative finite seconds.
+   */
+  const DEFAULT_PAUSE_SEC = 0.72;
+  const SWAP_SPEED_SCALE = 0.38;
+  const DEFAULT_INITIAL_SEED = 202604;
+  const UNINITIALIZED = '__UNINITIALIZED__';
+
+  const STEP_SCHEMA_KEYS = Object.freeze([
+    'state',
+    'meta',
+    'text',
+    'pause',
+    'kind',
+    'status',
+    'speed',
+    'shouldFit',
+    'focusBounds',
+    'layoutKey'
+  ]);
+
+  const Ref = Object.freeze({
+    ptr: key => ({ kind: 'ptr', key }),
+    struct: key => ({ kind: 'struct', key }),
+    prev: key => ({ kind: 'prev', key }),
+    next: key => ({ kind: 'next', key }),
+    element: key => ({ kind: 'element', key }),
+    pnode: () => ({ kind: 'pnode' }),
+    iterator: () => ({ kind: 'iterator' })
+  });
+
+  function normalizePause(raw, defaultSec = DEFAULT_PAUSE_SEC) {
+    if (typeof raw === 'number' && Number.isFinite(raw)) {
+      return raw > 0 ? raw : 0;
+    }
+    if (raw === true) {
+      return defaultSec > 0 ? defaultSec : DEFAULT_PAUSE_SEC;
+    }
+    return 0;
+  }
+
+  function normalizeSpeed(raw, fallback = 1) {
+    if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) {
+      return raw;
+    }
+    return typeof fallback === 'number' && Number.isFinite(fallback) && fallback > 0 ? fallback : 1;
+  }
+
+  function inferTransition(options, originalText) {
+    if (options.kind === 'transition') return true;
+    if (options.kind === 'step') return false;
+    if (options.visualOnly !== undefined) return Boolean(options.visualOnly);
+    return /^\s*Visualization only\b/i.test(originalText);
+  }
+
+  function resolveStatusMode(options, isTransition) {
+    if (options.status === 'update' || options.status === 'keep' || options.status === 'clear') {
+      return options.status;
+    }
+    if (isTransition) {
+      return options.keepStatus ? 'keep' : 'clear';
+    }
+    return 'update';
+  }
+
+  function sanitizeMeta(rawMeta) {
+    if (!rawMeta || typeof rawMeta !== 'object') return {};
+    if (
+      !Object.prototype.hasOwnProperty.call(rawMeta, 'visualOnly') &&
+      !Object.prototype.hasOwnProperty.call(rawMeta, 'keepStatus') &&
+      !Object.prototype.hasOwnProperty.call(rawMeta, 'speedScale')
+    ) {
+      return rawMeta;
+    }
+    const clean = { ...rawMeta };
+    delete clean.visualOnly;
+    delete clean.keepStatus;
+    delete clean.speedScale;
+    return clean;
+  }
+
+  /**
+   * Builds a strict canonical trace step snapshot:
+   * - `state`: domain state object/value at this step
+   * - `meta`: clean domain-specific rendering metadata
+   * - `text`: display status message ('' when `status === 'clear'`)
+   * - `pause`: unified pause duration in seconds (number >= 0)
+   * - `kind`: 'step' | 'transition' (replaces redundant `visualOnly`)
+   * - `status`: 'update' | 'keep' | 'clear' (replaces `keepStatus` + `visualOnly`)
+   * - `speed`: positive morph speed multiplier (replaces `speedScale` & engine-level `swapMove` timing)
+   * - `shouldFit`: boolean triggering dynamic camera fit during playback
+   * - `layoutKey`: optional standardized layout cache key
+   */
+  function createStepSnapshot(state, options = {}) {
+    const rawMeta = options.meta && typeof options.meta === 'object' ? options.meta : {};
+    const originalText = String(options.text ?? '');
+    const isTransition = inferTransition(options, originalText);
+    const kind = isTransition ? 'transition' : 'step';
+    const status = resolveStatusMode(options, isTransition);
+    const text = status === 'clear' ? '' : originalText;
+    const defaultPauseSec = options.defaultPauseSec ?? DEFAULT_PAUSE_SEC;
+    const pause =
+      kind === 'transition' && options.pause === undefined
+        ? 0
+        : normalizePause(options.pause, defaultPauseSec);
+
+    const inferredSpeed =
+      options.speed !== undefined
+        ? options.speed
+        : options.speedScale !== undefined
+          ? options.speedScale
+          : rawMeta.speedScale !== undefined
+            ? rawMeta.speedScale
+            : rawMeta.swapMove
+              ? SWAP_SPEED_SCALE
+              : 1;
+    const speed = normalizeSpeed(inferredSpeed, 1);
+    const shouldFit = Boolean(options.shouldFit ?? rawMeta.shouldFit);
+    const focusBounds = options.focusBounds !== undefined ? options.focusBounds : undefined;
+    const layoutKey = options.layoutKey !== undefined ? options.layoutKey : undefined;
+
+    const snap = {
+      state,
+      meta: sanitizeMeta(rawMeta),
+      text,
+      pause,
+      kind,
+      status,
+      speed,
+      shouldFit
+    };
+    if (focusBounds !== undefined) {
+      snap.focusBounds = focusBounds;
+    }
+    if (layoutKey !== undefined) {
+      snap.layoutKey = layoutKey;
+    }
+    return snap;
+  }
+
+  /**
+   * Normalizes any raw/partial snapshot object into the strict canonical schema.
+   */
+  function normalizeStepSnapshot(snap, defaultPauseSec = DEFAULT_PAUSE_SEC) {
+    if (!snap || typeof snap !== 'object') {
+      return createStepSnapshot(null, { defaultPauseSec });
+    }
+    return createStepSnapshot(snap.state, {
+      meta: snap.meta,
+      text: snap.text,
+      pause: snap.pause,
+      kind: snap.kind,
+      status: snap.status,
+      visualOnly: snap.visualOnly,
+      keepStatus: snap.keepStatus,
+      speed: snap.speed,
+      speedScale: snap.speedScale,
+      shouldFit: snap.shouldFit,
+      focusBounds: snap.focusBounds,
+      layoutKey: snap.layoutKey,
+      defaultPauseSec
+    });
+  }
+
+  /**
+   * Deterministic Mulberry32 PRNG and controllable initial-seed policy.
+   * Supports `?seed=<value>` URL override for reproducible classroom demos & tests.
+   */
+  function hashSeedString(str) {
+    let h = 2166136261 >>> 0;
+    const text = String(str ?? '');
+    for (let i = 0; i < text.length; i++) {
+      h ^= text.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function createSeededRng(seed = DEFAULT_INITIAL_SEED) {
+    let a = (typeof seed === 'number' && Number.isFinite(seed) ? seed >>> 0 : hashSeedString(seed)) || 1;
+    return function nextRandom() {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function resolveInitialSeed(appId = '', explicitSeed) {
+    if (explicitSeed !== undefined && explicitSeed !== null && explicitSeed !== '') {
+      const asNum = Number(explicitSeed);
+      return Number.isFinite(asNum) ? asNum >>> 0 : hashSeedString(explicitSeed);
+    }
+    try {
+      const search = root.location?.search;
+      if (search && typeof URLSearchParams !== 'undefined') {
+        const param = new URLSearchParams(search).get('seed');
+        if (param !== null && param.trim() !== '') {
+          const asNum = Number(param);
+          return Number.isFinite(asNum) ? asNum >>> 0 : hashSeedString(param.trim());
         }
-      ];
+      }
+    } catch {
+      // Ignore restricted location contexts
+    }
+    return hashSeedString(`${DEFAULT_INITIAL_SEED}:${appId}`);
+  }
+
+  function pickUniqueInts(count, minVal, maxVal, rng = Math.random, { allowDuplicates = false } = {}) {
+    const out = [];
+    const span = Math.max(1, maxVal - minVal + 1);
+    const maxUnique = allowDuplicates ? count : Math.min(count, span);
+    let guard = 0;
+    while (out.length < maxUnique && guard < maxUnique * 40) {
+      guard++;
+      const n = minVal + Math.floor(rng() * span);
+      if (allowDuplicates || !out.includes(n)) out.push(n);
+    }
+    return out;
+  }
+
+  /**
+   * Single unified generic trace recorder used by all AlgoStruct domains.
+   */
+  class TraceRecorder {
+    constructor(initialState, initialMeta, initialText = '', pause = 0, options = {}) {
+      this.defaultState = initialState;
+      this.defaultPauseSec = options.defaultPauseSec ?? DEFAULT_PAUSE_SEC;
+      this.getLayoutKey = typeof options.getLayoutKey === 'function' ? options.getLayoutKey : null;
+      this.snapshots = [];
+
+      if (!options.empty) {
+        const layoutKey =
+          options.layoutKey !== undefined
+            ? options.layoutKey
+            : this.getLayoutKey
+              ? this.getLayoutKey(initialState, initialMeta)
+              : undefined;
+        this.snapshots.push(
+          createStepSnapshot(initialState, {
+            meta: initialMeta ?? {},
+            text: initialText,
+            pause,
+            kind: options.kind || 'step',
+            status: options.status || 'update',
+            speed: options.speed,
+            shouldFit: options.shouldFit,
+            layoutKey,
+            defaultPauseSec: this.defaultPauseSec
+          })
+        );
+      }
     }
 
     emit(state, options = {}) {
-      const visualOnly = Boolean(options.visualOnly);
-      const keepStatus = Boolean(options.keepStatus);
-      const text = visualOnly && !keepStatus ? '' : String(options.text ?? '');
+      const meta = options.meta ?? {};
+      const layoutKey =
+        options.layoutKey !== undefined
+          ? options.layoutKey
+          : this.getLayoutKey
+            ? this.getLayoutKey(state, meta)
+            : undefined;
+      const snap = createStepSnapshot(state, {
+        ...options,
+        meta,
+        layoutKey,
+        defaultPauseSec: this.defaultPauseSec
+      });
+      this.snapshots.push(snap);
+      return snap;
+    }
 
-      this.snapshots.push({
-        state,
-        meta: options.meta ?? {},
+    step(state, text, options = {}) {
+      return this.emit(state, {
+        ...options,
         text,
-        pause: typeof options.pause === 'number' ? options.pause : Boolean(options.pause),
-        visualOnly,
-        keepStatus
+        kind: 'step',
+        status: options.status || 'update',
+        pause: options.pause !== undefined ? options.pause : this.defaultPauseSec
+      });
+    }
+
+    transition(state, text = '', options = {}) {
+      return this.emit(state, {
+        ...options,
+        text,
+        kind: 'transition',
+        status: options.status || (options.keepStatus ? 'keep' : 'clear'),
+        pause: options.pause !== undefined ? options.pause : 0
+      });
+    }
+
+    pushSnapshot(snap) {
+      const normalized = normalizeStepSnapshot(snap, this.defaultPauseSec);
+      if (normalized.layoutKey === undefined && this.getLayoutKey) {
+        const key = this.getLayoutKey(normalized.state, normalized.meta);
+        if (key !== undefined) normalized.layoutKey = key;
+      }
+      this.snapshots.push(normalized);
+      return normalized;
+    }
+
+    toSnapshots(mapper) {
+      if (typeof mapper === 'function') {
+        return this.snapshots.map(s => normalizeStepSnapshot(mapper(s), this.defaultPauseSec));
+      }
+      return this.snapshots.map(s => normalizeStepSnapshot(s, this.defaultPauseSec));
+    }
+
+    static fromMetaSnapshots(scenes, { getState, defaultPauseSec = DEFAULT_PAUSE_SEC, defaultStatus } = {}) {
+      return (scenes || []).map(scene => {
+        const state = typeof getState === 'function' ? getState(scene) : scene.statsState ?? scene.state;
+        const isTransition =
+          scene.kind === 'transition' ||
+          Boolean(scene.visualOnly) ||
+          /^\s*Visualization only\b/i.test(String(scene.text ?? ''));
+        const status =
+          scene.status ||
+          (isTransition ? (scene.keepStatus || defaultStatus === 'keep' ? 'keep' : 'clear') : 'update');
+        return createStepSnapshot(state, {
+          meta: scene,
+          text: scene.text ?? '',
+          pause: scene.pause,
+          kind: isTransition ? 'transition' : 'step',
+          status,
+          speed: scene.speed ?? scene.speedScale ?? 1,
+          shouldFit: scene.shouldFit,
+          layoutKey: scene.layoutKey,
+          defaultPauseSec
+        });
       });
     }
   }
 
-  const UNINITIALIZED = '__UNINITIALIZED__';
+  /**
+   * Shared strict 4-phase pointer/reference assignment emitter:
+   * - Case A (direct variable assignment): 1) source green; 2) source green + target flash; 3) target red, source green; 4) clear transition.
+   * - Case B (field via reference): 1) access green + target flash; 2) source green + target flash; 3) target red, source green; 4) clear transition.
+   */
+  function emitFourPhaseAssignment(recorder, opts) {
+    const {
+      baseBefore,
+      baseAfter,
+      sources,
+      sourcesAfter = sources,
+      targets,
+      isCaseB,
+      accessList,
+      phase1Text,
+      phase2Text,
+      phase3Text,
+      keepAccessOnPhase2 = false,
+      defaultPauseSec = DEFAULT_PAUSE_SEC,
+      pushRaw = false
+    } = opts;
 
-  const Ref = {
-    ptr: key => ({ kind: 'ptr', key }),
-    struct: key => ({ kind: 'struct', key }),
-    prev: key => ({ kind: 'prev', key }),
-    next: key => ({ kind: 'next', key })
-  };
+    const pushPhase = (snap, text, kind, status, pause) => {
+      if (pushRaw) {
+        snap.text = text;
+        snap.kind = kind;
+        snap.status = status;
+        snap.pause = normalizePause(pause, defaultPauseSec);
+        recorder.snapshots.push(snap);
+      } else {
+        recorder.pushSnapshot({
+          ...snap,
+          text,
+          kind,
+          status,
+          pause: normalizePause(pause, defaultPauseSec)
+        });
+      }
+    };
 
-  class PointerTraceBuilder {
-    constructor(initialState, extract) {
-      this.snapshots = [];
+    const p1 = recorder.cloneSnap(baseBefore);
+    if (isCaseB) {
+      accessList.forEach(ap => recorder.applyColor(p1, ap, 'green'));
+      targets.forEach(t => recorder.applyFlash(p1, t));
+    } else {
+      sources.forEach(src => recorder.applyColor(p1, src, 'green'));
+    }
+    pushPhase(p1, phase1Text, 'step', 'update', defaultPauseSec);
+
+    const p2 = recorder.cloneSnap(baseBefore);
+    if (isCaseB && keepAccessOnPhase2) {
+      accessList.forEach(ap => recorder.applyColor(p2, ap, 'green'));
+    }
+    sources.forEach(src => recorder.applyColor(p2, src, 'green'));
+    targets.forEach(t => recorder.applyFlash(p2, t));
+    pushPhase(p2, phase2Text, 'step', 'update', defaultPauseSec);
+
+    const p3 = recorder.cloneSnap(baseAfter);
+    sourcesAfter.forEach(src => recorder.applyColor(p3, src, 'green'));
+    targets.forEach(t => recorder.applyColor(p3, t, 'red'));
+    pushPhase(p3, phase3Text, 'step', 'update', defaultPauseSec);
+
+    const p4 = recorder.cloneSnap(baseAfter);
+    pushPhase(p4, phase3Text, 'transition', 'keep', 0);
+  }
+
+  /**
+   * Doubly-linked C-style pointer trace recorder built directly on top of TraceRecorder.
+   */
+  class PointerTraceBuilder extends TraceRecorder {
+    constructor(initialState, extract, options = {}) {
+      super(initialState, {}, '', 0, { ...options, empty: true });
       this.ptrs = [];
       this.ghostIds = [];
       this.firstAnchorId = null;
@@ -88,12 +453,6 @@
     }
 
     buildSnap(text, nodes = this.nodes, extra = {}) {
-      const originalText = String(text ?? '');
-      const visualOnly =
-        extra.visualOnly !== undefined
-          ? Boolean(extra.visualOnly)
-          : /^\s*Visualization only/i.test(originalText);
-
       const statsState = extra.statsState !== undefined ? extra.statsState : this.defaultStats;
       if (extra.statsState !== undefined) this.defaultStats = extra.statsState;
 
@@ -130,36 +489,42 @@
         swapMove: extra.swapMove ? { ...extra.swapMove, ids: [...extra.swapMove.ids] } : undefined
       };
 
-      const keepStatus = Boolean(extra.keepStatus);
-      return {
-        state: statsState,
+      return createStepSnapshot(statsState, {
         meta,
-        visualOnly,
-        keepStatus,
-        text: visualOnly && !keepStatus ? '' : originalText,
-        pause: Boolean(extra.pause)
-      };
+        text,
+        pause: extra.pause,
+        kind: extra.kind,
+        status: extra.status,
+        visualOnly: extra.visualOnly,
+        keepStatus: extra.keepStatus,
+        speed: extra.speed ?? (meta.swapMove ? SWAP_SPEED_SCALE : 1),
+        defaultPauseSec: this.defaultPauseSec
+      });
     }
 
     emit(text, nodes = this.nodes, extra = {}) {
-      this.snapshots.push(this.buildSnap(text, nodes, extra));
+      const snap = this.buildSnap(text, nodes, extra);
+      this.snapshots.push(snap);
+      return snap;
     }
 
     step(text, extra = {}) {
-      this.emit(text, this.nodes, {
+      return this.emit(text, this.nodes, {
         ...this.stateExtra(extra),
         ...(extra.statsState !== undefined ? { statsState: extra.statsState } : {}),
-        pause: true
+        kind: 'step',
+        status: 'update',
+        pause: extra.pause !== undefined ? extra.pause : this.defaultPauseSec
       });
     }
 
     visual(text, extra = {}) {
-      this.emit(text, this.nodes, {
+      return this.emit(text, this.nodes, {
         ...this.stateExtra(extra),
         ...(extra.statsState !== undefined ? { statsState: extra.statsState } : {}),
-        ...(extra.keepStatus !== undefined ? { keepStatus: extra.keepStatus } : {}),
-        ...(extra.pause !== undefined ? { pause: extra.pause } : {}),
-        visualOnly: true
+        kind: 'transition',
+        status: extra.status || (extra.keepStatus ? 'keep' : 'clear'),
+        pause: extra.pause !== undefined ? extra.pause : 0
       });
     }
 
@@ -212,7 +577,7 @@
       const n = this.nodes.find(x => x.id === id);
       if (n) n.floating = false;
       this.nodes.sort((a, b) => a.slot - b.slot);
-      if (text) this.visual(text, { pause: true });
+      if (text) this.visual(text, { pause: this.defaultPauseSec });
     }
 
     compact(items) {
@@ -374,16 +739,16 @@
         this.buildSnap(opts.phase1, beforeNodes, {
           ...beforeExtra,
           statsState: beforeState,
-          visualOnly: false,
-          pause: true
+          kind: 'step',
+          pause: this.defaultPauseSec
         })
       );
       const baseAfter = this.clearHighlights(
         this.buildSnap(opts.phase3, afterNodes, {
           ...afterExtra,
           ...(opts.statsState !== undefined ? { statsState: opts.statsState } : {}),
-          visualOnly: false,
-          pause: true
+          kind: 'step',
+          pause: this.defaultPauseSec
         })
       );
 
@@ -399,54 +764,298 @@
             : null
           : opts.accessPtr;
       const accessList = access ? (Array.isArray(access) ? access : [access]) : [];
-      const isCaseB = fieldTargets.length > 0;
 
-      // Phase 1
-      const p1 = this.cloneSnap(baseBefore);
-      if (isCaseB) {
-        accessList.forEach(ap => this.applyColor(p1, ap, 'green'));
-        targets.forEach(t => this.applyFlash(p1, t));
-      } else {
-        sourcesBefore.forEach(src => this.applyColor(p1, src, 'green'));
-      }
-      p1.text = opts.phase1;
-      p1.visualOnly = false;
-      p1.pause = true;
-      this.snapshots.push(p1);
-
-      // Phase 2
-      const p2 = this.cloneSnap(baseBefore);
-      if (isCaseB) {
-        accessList.forEach(ap => this.applyColor(p2, ap, 'green'));
-      }
-      sourcesBefore.forEach(src => this.applyColor(p2, src, 'green'));
-      targets.forEach(t => this.applyFlash(p2, t));
-      p2.text = opts.phase2;
-      p2.visualOnly = false;
-      p2.pause = true;
-      this.snapshots.push(p2);
-
-      // Phase 3
-      const p3 = this.cloneSnap(baseAfter);
-      sourcesAfter.forEach(src => this.applyColor(p3, src, 'green'));
-      targets.forEach(t => this.applyColor(p3, t, 'red'));
-      p3.text = opts.phase3;
-      p3.visualOnly = false;
-      p3.pause = true;
-      this.snapshots.push(p3);
-
-      // Phase 4
-      const p4 = this.cloneSnap(baseAfter);
-      p4.text = opts.phase3;
-      p4.visualOnly = true;
-      p4.keepStatus = true;
-      p4.pause = false;
-      this.snapshots.push(p4);
+      emitFourPhaseAssignment(this, {
+        baseBefore,
+        baseAfter,
+        sources: sourcesBefore,
+        sourcesAfter,
+        targets,
+        isCaseB: fieldTargets.length > 0,
+        accessList,
+        phase1Text: opts.phase1,
+        phase2Text: opts.phase2,
+        phase3Text: opts.phase3,
+        keepAccessOnPhase2: true,
+        defaultPauseSec: this.defaultPauseSec
+      });
     }
   }
 
-  core.TraceRecorder = TraceRecorder;
+  /**
+   * Shared 4-phase Java-style linked reference recorder factory (stack / queue / list)
+   * consolidating the previously duplicated per-app SnapshotRecorder classes.
+   */
+  function createLinkedJavaRecorder({ mode = 'list', defaultState = null, defaultPauseSec = DEFAULT_PAUSE_SEC } = {}) {
+    const isStack = mode === 'stack';
+    const hasIterator = mode === 'list';
+
+    return class LinkedJavaSnapshotRecorder extends TraceRecorder {
+      constructor(initialState = defaultState) {
+        super(initialState, {}, '', 0, { empty: true, defaultPauseSec });
+        this.defaultStats = initialState;
+      }
+
+      buildSnap(text, nodes, extra = {}) {
+        const clonedNodes = (nodes || []).map(n => ({ ...n }));
+        const originalText = String(text ?? '');
+        const isTransition = inferTransition(extra, originalText);
+        const status = resolveStatusMode(extra, isTransition);
+
+        const statsState = extra.statsState !== undefined ? extra.statsState : this.defaultStats;
+        if (extra.statsState !== undefined) this.defaultStats = extra.statsState;
+
+        const readOnly = { ...extra };
+        const greenPtrs = [...(extra.redPtrs || [])];
+        const greenStruct = [...(extra.redStruct || [])];
+        const greenNext = [...(extra.redNext || [])];
+        const greenElement = [...(extra.redElement || [])];
+        const greenPNode = Boolean(extra.redPNode);
+        const greenIterator = Boolean(extra.redIterator);
+        delete readOnly.redPtrs;
+        delete readOnly.redStruct;
+        delete readOnly.redNext;
+        delete readOnly.redElement;
+        delete readOnly.redPNode;
+        delete readOnly.redIterator;
+        delete readOnly.visualOnly;
+        delete readOnly.keepStatus;
+        delete readOnly.speedScale;
+
+        const base = {
+          nodes: clonedNodes,
+          ...(isStack
+            ? { topId: readOnly.topId !== undefined ? readOnly.topId : clonedNodes[0]?.id ?? null }
+            : {
+                firstId: readOnly.firstId !== undefined ? readOnly.firstId : clonedNodes[0]?.id ?? null,
+                lastId: readOnly.lastId !== undefined ? readOnly.lastId : clonedNodes.at(-1)?.id ?? null
+              }),
+          size: readOnly.size !== undefined ? readOnly.size : clonedNodes.length,
+          ...(isStack ? {} : { ptrs: (readOnly.ptrs || []).map(p => ({ ...p })) }),
+          pnode: readOnly.pnode ? { ...readOnly.pnode } : null,
+          ...(hasIterator ? { iterator: readOnly.iterator ? { ...readOnly.iterator } : null } : {}),
+          statsState,
+          ...readOnly,
+          ...(isStack ? {} : { redPtrs: [], greenPtrs }),
+          redStruct: [],
+          redNext: [],
+          redElement: [...(readOnly.writeElement || [])],
+          greenStruct,
+          greenNext,
+          greenElement,
+          greenPNode,
+          ...(hasIterator ? { greenIterator } : {}),
+          ...(isStack ? {} : { flashPtrs: [...(readOnly.flashPtrs || [])] }),
+          flashStruct: [...(readOnly.flashStruct || [])],
+          flashElement: [...(readOnly.flashElement || [])],
+          flashNew: [...(readOnly.flashNew || [])],
+          crossNodes: [...(readOnly.crossNodes || [])],
+          ...(isStack
+            ? {}
+            : {
+                crossPtrs: [...(readOnly.crossPtrs || [])],
+                overArrowNodeIds: [...(readOnly.overArrowNodeIds || [])]
+              }),
+          kind: isTransition ? 'transition' : 'step',
+          status,
+          text: status === 'clear' ? '' : originalText,
+          pause:
+            isTransition && extra.pause === undefined
+              ? 0
+              : normalizePause(extra.pause, this.defaultPauseSec),
+          speed: normalizeSpeed(extra.speed ?? extra.speedScale, 1)
+        };
+        return base;
+      }
+
+      emit(text, nodes, extra = {}) {
+        const snap = this.buildSnap(text, nodes, extra);
+        this.snapshots.push(snap);
+        return snap;
+      }
+
+      cloneSnap(s) {
+        return {
+          ...s,
+          nodes: (s.nodes || []).map(n => ({ ...n })),
+          ...(isStack ? {} : { ptrs: (s.ptrs || []).map(p => ({ ...p })) }),
+          pnode: s.pnode ? { ...s.pnode } : null,
+          ...(hasIterator ? { iterator: s.iterator ? { ...s.iterator } : null } : {}),
+          ...(isStack ? {} : { redPtrs: [...(s.redPtrs || [])], greenPtrs: [...(s.greenPtrs || [])] }),
+          redStruct: [...(s.redStruct || [])],
+          redNext: [...(s.redNext || [])],
+          redElement: [...(s.redElement || [])],
+          greenStruct: [...(s.greenStruct || [])],
+          greenNext: [...(s.greenNext || [])],
+          greenElement: [...(s.greenElement || [])],
+          ...(isStack ? {} : { flashPtrs: [...(s.flashPtrs || [])] }),
+          flashStruct: [...(s.flashStruct || [])],
+          flashElement: [...(s.flashElement || [])],
+          flashNew: [...(s.flashNew || [])],
+          crossNodes: [...(s.crossNodes || [])],
+          ...(isStack
+            ? {}
+            : {
+                crossPtrs: [...(s.crossPtrs || [])],
+                overArrowNodeIds: [...(s.overArrowNodeIds || [])]
+              })
+        };
+      }
+
+      clearHighlights(s) {
+        const q = this.cloneSnap(s);
+        if (!isStack) {
+          q.redPtrs = [];
+          q.greenPtrs = [];
+          q.flashPtrs = [];
+        }
+        q.redStruct = [];
+        q.redNext = [];
+        q.redElement = [];
+        q.redPNode = false;
+        q.greenStruct = [];
+        q.greenNext = [];
+        q.greenElement = [];
+        q.greenPNode = false;
+        if (hasIterator) {
+          q.redIterator = false;
+          q.greenIterator = false;
+          q.flashIterator = false;
+        }
+        q.flashStruct = [];
+        delete q.flashNext;
+        q.flashPNode = false;
+        q.flashElement = [];
+        q.flashNew = [];
+        return q;
+      }
+
+      applyColor(s, refOrRefs, color) {
+        if (!refOrRefs) return s;
+        const refs = Array.isArray(refOrRefs) ? refOrRefs : [refOrRefs];
+        const g = color === 'green';
+        const list = name => s[(g ? 'green' : 'red') + name];
+        const add = (arr, key) => {
+          if (arr && !arr.includes(key)) arr.push(key);
+        };
+        for (const ref of refs) {
+          if (!ref) continue;
+          if (ref.kind === 'ptr' && !isStack) add(list('Ptrs'), ref.key);
+          else if (ref.kind === 'struct') add(list('Struct'), ref.key);
+          else if (ref.kind === 'next' && ref.key != null) add(list('Next'), ref.key);
+          else if (ref.kind === 'element' && ref.key != null) add(list('Element'), ref.key);
+          else if (ref.kind === 'pnode') s[g ? 'greenPNode' : 'redPNode'] = true;
+          else if (ref.kind === 'iterator' && hasIterator) s[g ? 'greenIterator' : 'redIterator'] = true;
+        }
+        return s;
+      }
+
+      findAccessRef(target, extra, _nodes, hint = '') {
+        const id = target.key;
+        if (!isStack) {
+          const ptr = (extra.ptrs || []).find(p => p.target === id);
+          if (ptr) return { kind: 'ptr', key: ptr.label };
+        }
+        if (extra.pnode && extra.pnode.target === id) return { kind: 'pnode' };
+        if (isStack) {
+          if (extra.topId === id) return { kind: 'struct', key: 'top' };
+          return null;
+        }
+        const isFirst = extra.firstId === id;
+        const isLast = extra.lastId === id;
+        if (isFirst && isLast) return { kind: 'struct', key: /\blast\b/.test(hint) ? 'last' : 'first' };
+        if (isLast) return { kind: 'struct', key: 'last' };
+        if (isFirst) return { kind: 'struct', key: 'first' };
+        return null;
+      }
+
+      applyFlash(s, ref) {
+        if (!ref) return s;
+        if (ref.kind === 'ptr' && !isStack) {
+          if (!s.flashPtrs.includes(ref.key)) s.flashPtrs.push(ref.key);
+        } else if (ref.kind === 'struct') {
+          if (!s.flashStruct.includes(ref.key)) s.flashStruct.push(ref.key);
+        } else if (ref.kind === 'next' && ref.key != null) {
+          s.flashNext = ref.key;
+        } else if (ref.kind === 'pnode') {
+          s.flashPNode = true;
+        } else if (ref.kind === 'iterator' && hasIterator) {
+          s.flashIterator = true;
+        }
+        return s;
+      }
+
+      emitAssignment({
+        beforeNodes,
+        beforeExtra = {},
+        afterNodes,
+        afterExtra = {},
+        accessPtr,
+        source,
+        targets,
+        phase1Text,
+        phase2Text,
+        phase3Text
+      }) {
+        const baseBefore = this.clearHighlights(
+          this.buildSnap(phase1Text, beforeNodes, {
+            ...beforeExtra,
+            kind: 'step',
+            pause: this.defaultPauseSec
+          })
+        );
+        const baseAfter = this.clearHighlights(
+          this.buildSnap(phase3Text, afterNodes, {
+            ...afterExtra,
+            kind: 'step',
+            pause: this.defaultPauseSec
+          })
+        );
+        const sources = source ? (Array.isArray(source) ? source : [source]) : [];
+        const fieldTargets = targets.filter(t => t.kind === 'next');
+        const isCaseB = fieldTargets.length > 0;
+        const access =
+          accessPtr !== undefined
+            ? accessPtr
+            : isCaseB
+              ? this.findAccessRef(fieldTargets[0], beforeExtra, beforeNodes || [], phase1Text)
+              : null;
+        const accessList = access ? (Array.isArray(access) ? access : [access]) : [];
+
+        emitFourPhaseAssignment(this, {
+          baseBefore,
+          baseAfter,
+          sources,
+          targets,
+          isCaseB,
+          accessList,
+          phase1Text,
+          phase2Text,
+          phase3Text,
+          keepAccessOnPhase2: false,
+          defaultPauseSec: this.defaultPauseSec,
+          pushRaw: true
+        });
+      }
+    };
+  }
+
+  core.DEFAULT_PAUSE_SEC = DEFAULT_PAUSE_SEC;
+  core.SWAP_SPEED_SCALE = SWAP_SPEED_SCALE;
+  core.DEFAULT_INITIAL_SEED = DEFAULT_INITIAL_SEED;
+  core.STEP_SCHEMA_KEYS = STEP_SCHEMA_KEYS;
   core.UNINITIALIZED = UNINITIALIZED;
   core.Ref = Ref;
+  core.normalizePause = normalizePause;
+  core.normalizeSpeed = normalizeSpeed;
+  core.createStepSnapshot = createStepSnapshot;
+  core.normalizeStepSnapshot = normalizeStepSnapshot;
+  core.hashSeedString = hashSeedString;
+  core.createSeededRng = createSeededRng;
+  core.resolveInitialSeed = resolveInitialSeed;
+  core.pickUniqueInts = pickUniqueInts;
+  core.emitFourPhaseAssignment = emitFourPhaseAssignment;
+  core.TraceRecorder = TraceRecorder;
   core.PointerTraceBuilder = PointerTraceBuilder;
+  core.createLinkedJavaRecorder = createLinkedJavaRecorder;
 })(globalThis);

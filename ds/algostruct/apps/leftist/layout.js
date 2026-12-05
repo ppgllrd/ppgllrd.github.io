@@ -162,62 +162,21 @@
         };
       },
 
-    defaultCamera(viewWidth) {
-      return { scale: 1, x: viewWidth / 2, y: 65 };
-    },
+    cameraPolicy: { profile: 'centered', emptyAnchorY: 65 },
 
     getBounds(resolved, _viewOpts, snap) {
       const b = resolved.bounds;
       if (!b || !b.hasNodes) return b || { minX: -200, maxX: 200, minY: 0, maxY: 300, hasNodes: false };
-      const shouldFit = Boolean(snap?.meta?.shouldFit);
+      const shouldFit = Boolean(snap?.shouldFit ?? snap?.meta?.shouldFit);
       return { ...b, centerVertically: shouldFit };
     },
 
     getFocusBounds(resolved, _viewOpts, snap) {
       const b = resolved.focusBounds || resolved.bounds;
       if (!b || !b.hasNodes) return b || { minX: -200, maxX: 200, minY: 0, maxY: 300, hasNodes: false };
-      const shouldFit = Boolean(snap?.meta?.shouldFit);
+      const shouldFit = Boolean(snap?.shouldFit ?? snap?.meta?.shouldFit);
       const hasFocus = Boolean(snap?.meta?.focusIndices);
       return { ...b, centerVertically: shouldFit || hasFocus };
-    },
-
-    mergeBounds(b1, b2) {
-      if (!b1 || !b1.hasNodes) return b2 || { minX: -200, maxX: 200, minY: 0, maxY: 300, hasNodes: false };
-      if (!b2 || !b2.hasNodes) return b1;
-      return {
-        minX: Math.min(b1.minX, b2.minX),
-        maxX: Math.max(b1.maxX, b2.maxX),
-        minY: Math.min(b1.minY, b2.minY),
-        maxY: Math.max(b1.maxY, b2.maxY),
-        hasNodes: true,
-        centerVertically: Boolean(b1.centerVertically || b2.centerVertically)
-      };
-    },
-
-    getRelatedIds(domainState, entityId) {
-      if (entityId === null || entityId === undefined || !domainState?.roots) return null;
-      const findTarget = n => {
-        if (!n) return null;
-        if (n.id === entityId) return n;
-        return findTarget(n.left) || findTarget(n.right);
-      };
-
-      let target = null;
-      for (const r of domainState.roots) {
-        target = findTarget(r);
-        if (target) break;
-      }
-      if (!target || target.isEmptySlot) return null;
-
-      const set = new Set();
-      const collect = n => {
-        if (!n) return;
-        set.add(n.id);
-        collect(n.left);
-        collect(n.right);
-      };
-      collect(target);
-      return set;
     }
   };
 

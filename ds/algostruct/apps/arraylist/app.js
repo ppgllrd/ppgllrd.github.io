@@ -12,20 +12,6 @@
     };
   }
 
-  function performUndo(engine) {
-    if (engine.isBusy()) return;
-    const restored = engine.restoreHistory();
-    if (!restored) return;
-    const model = new arraylist.ArrayListModel(restored);
-    const snap = model.buildIdleSnapshot('the previous ArrayList state has been restored.');
-    engine.runOperation([snap], {
-      instant: true,
-      recordHistory: false,
-      nextState: restored,
-      logText: 'Undo'
-    });
-  }
-
   AlgoStruct.registerApp('arraylist', {
     descriptor: arraylist.descriptor,
     layoutEngine: arraylist.ArrayListLayout,
@@ -33,7 +19,12 @@
     initialViewOpts: {},
     viewOptionDefs: [],
     buildInitial: buildInitialArrayList,
-    onUndo: engine => performUndo(engine),
+    undo: {
+      instant: true,
+      buildSnapshots: restored => [
+        new arraylist.ArrayListModel(restored).buildIdleSnapshot('the previous ArrayList state has been restored.')
+      ]
+    },
     getStats(domainState) {
       const vals = domainState?.values || [];
       const cap = domainState?.capacity ?? 0;
@@ -60,20 +51,15 @@
       let instant = false;
 
       const valueCtrl = ui.createLabeledInput({
+        preset: 'intValue',
         id: 'arraylist-value-input',
-        label: 'Element',
-        placeholder: 'value',
-        title: 'Integer value (-9999..99999). Press Enter to Append.',
-        className: 'w-array-val',
+        title: 'Integer value (-9999..99999). Enter = Append.',
         onEnter: () => handleAppend()
       });
 
       const indexCtrl = ui.createLabeledInput({
+        preset: 'index',
         id: 'arraylist-index-input',
-        label: 'Index',
-        placeholder: 'idx',
-        title: '0-based index.',
-        className: 'w-array-idx',
         onEnter: () => {
           if (valueCtrl.input.value.trim() !== '') handleInsert();
           else handleGet();
@@ -81,11 +67,9 @@
       });
 
       const capCtrl = ui.createLabeledInput({
+        preset: 'capacity',
         id: 'arraylist-cap-input',
-        label: 'Initial capacity',
-        placeholder: 'cap',
-        title: 'Initial array capacity (1..64) used by New / Build Random.',
-        className: 'w-array-cap',
+        title: 'Initial array capacity (1..64) used by New / Build Random. Enter = New.',
         onEnter: () => handleNew()
       });
       capCtrl.input.value = '6';
@@ -148,14 +132,10 @@
         const res = fn(model);
         if (!res) return;
 
-        if (opts.clearInputs) {
-          valueCtrl.input.value = '';
-          indexCtrl.input.value = '';
-        }
-
         const logMsg = typeof opts.logText === 'function' ? opts.logText(res) : opts.logText;
         engine.runOperation(res.snapshots, {
           instant: opts.instant !== undefined ? opts.instant : instant,
+          clearInputsOnSuccess: Boolean(opts.clearInputs),
           recordHistory: opts.recordHistory,
           prevStateForHistory: domainState,
           nextState: res.nextState,
@@ -318,12 +298,7 @@
           instant = v;
         }
       });
-      const undoBtn = ui.createBtn({
-        label: 'Undo',
-        color: 'violet',
-        title: 'Undo last modification (Ctrl+Z)',
-        onClick: () => performUndo(engine)
-      });
+      const undoBtn = ui.createUndoButton({ appId: 'arraylist', engine, getState });
 
       const baseButtons = [appendBtn, prependBtn, insertBtn, getBtn, setBtn, deleteBtn, iterateBtn, newBtn, clearBtn, randomBtn];
 
@@ -357,8 +332,15 @@
           if (valStr !== undefined) valueCtrl.input.value = valStr;
           if (idxStr !== undefined) indexCtrl.input.value = idxStr;
         },
-        update({ isBusy, canUndo }) {
+        update({ isBusy, canUndo, domainState }) {
           for (const b of baseButtons) b.disabled = isBusy;
+          const isEmpty = !(domainState?.values?.length > 0);
+          const emptyHint = 'Disabled: the ArrayList is empty.';
+          ui.setBtnAvailability(getBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(setBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(deleteBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(iterateBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(clearBtn, isBusy, isEmpty, 'Disabled: the ArrayList is already empty.');
           undoBtn.disabled = isBusy || !canUndo;
         }
       };

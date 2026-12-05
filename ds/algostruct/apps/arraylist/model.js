@@ -114,23 +114,22 @@
         cells: extra.cells || buildCells(vals, cap, this.storage, storageOverride),
         size: snapSize,
         capacity: cap,
-        shouldFit: Boolean(extra.fitCamera || extra.shouldFit),
+        shouldFit: Boolean(extra.shouldFit),
         ...extra
       };
       delete meta.pause;
       delete meta.visualOnly;
       delete meta.keepStatus;
-      delete meta.fitCamera;
 
-      return {
-        state: domainSnap,
+      const shouldFit = Boolean(extra.shouldFit);
+      return AlgoStruct.core.createStepSnapshot(domainSnap, {
         meta,
-        visualOnly,
-        keepStatus: Boolean(extra.keepStatus),
-        pause: extra.pause !== undefined ? extra.pause : false,
-        shouldFit: Boolean(extra.fitCamera || extra.shouldFit),
+        kind: visualOnly ? 'transition' : 'step',
+        status: visualOnly ? (extra.keepStatus ? 'keep' : 'clear') : 'update',
+        pause: extra.pause !== undefined ? extra.pause : 0,
+        shouldFit,
         text: cleanText || (visualOnly && !extra.keepStatus ? '' : 'Ready.')
-      };
+      });
     }
 
     buildIdleSnapshot(text = 'the ArrayList state is displayed.') {
@@ -239,7 +238,7 @@
 
       snaps.push(
         this.reallocSnapshot(`A new array with double capacity (${newCap}) is allocated.`, vals, cap, newCap, 0, {
-          fitCamera: true,
+          shouldFit: true,
           pause: true
         })
       );
@@ -285,7 +284,7 @@
       snaps.push(
         this.reallocFinalSnapshot('The elements reference now points to the new internal array.', vals, newCap, {
           capacity: cap,
-          fitCamera: true,
+          shouldFit: true,
           flashElements: true,
           redElements: true,
           pause: true
@@ -294,7 +293,7 @@
       snaps.push(
         this.reallocFinalSnapshot('Visualization only: elements pointer assignment highlights cleared', vals, newCap, {
           capacity: cap,
-          fitCamera: true,
+          shouldFit: true,
           visualOnly: true
         })
       );

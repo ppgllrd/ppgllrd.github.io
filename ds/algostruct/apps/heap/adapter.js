@@ -1,15 +1,16 @@
 (function (root) {
   const AlgoStruct = (root.AlgoStruct = root.AlgoStruct || {});
+  const core = (AlgoStruct.core = AlgoStruct.core || {});
   const domains = (AlgoStruct.domains = AlgoStruct.domains || {});
   const heap = (domains.heap = domains.heap || {});
 
   function getStyleForColorKey(theme, colorKey) {
     switch (colorKey) {
       case 'NEW':
-        return { fill: theme.CHECK, stroke: theme.CHECK_STROKE, text: theme.CHECK_TEXT };
+        return { fill: theme.CHECK, stroke: theme.CHECK, text: theme.CHECK_TEXT };
       case 'SELECTED':
       case 'COMPARING':
-        return { fill: theme.SECONDARY_FILL, stroke: theme.NODE_PTR_BORDER, text: theme.SECONDARY_TEXT };
+        return { fill: theme.SECONDARY_FILL, stroke: theme.SECONDARY_FILL, text: theme.SECONDARY_TEXT };
       case 'SATISFIED':
         return { fill: theme.FOUND, stroke: theme.FOUND, text: theme.FOUND_TEXT };
       case 'HEAPIFIED':
@@ -143,21 +144,21 @@
     };
   }
 
-  const HeapSceneCompiler = {
+  const HeapSceneCompiler = core.semanticScene.createCompiler({
     handlesInterpolation: true,
 
-    compile(ctx) {
+    buildScene(ctx) {
       const { HEAP_GEOM, HeapUtils } = heap;
-      const { snapA, snapB, t, rawMorphProgress, playbackState, theme, viewOpts, hoveredRecordId } = ctx;
+      const vp = core.visualPrimitives;
+      const vc = core.visualComponents;
+      const std = core.VISUAL_STANDARD;
+      const T = std.tree;
 
-      const guides = [];
-      const backConnectors = [];
-      const records = [];
-      const connectors = [];
-      const overlays = [];
+      const { snapA, snapB, t, rawMorphProgress, playbackState, theme, viewOpts, hoveredRecordId } = ctx;
+      const scene = core.createSceneCanvas();
 
       if (!snapA) {
-        return { guides, backConnectors, records, pointers: [], connectors, overlays };
+        return scene.build();
       }
 
       const isMorphing = Boolean(snapB);
@@ -168,7 +169,7 @@
 
       const renderNodes = interpolateHeapNodes(theme, refA, refB, effT);
       if (renderNodes.length === 0 && (refA.state?.length || 0) === 0 && (refB.state?.length || 0) === 0) {
-        return { guides, backConnectors, records, pointers: [], connectors, overlays };
+        return scene.build();
       }
 
       const r = HEAP_GEOM.radius;
@@ -177,30 +178,13 @@
         if (n.depth > maxDepth) maxDepth = n.depth;
       }
       for (let d = 0; d <= maxDepth; d++) {
-        guides.push({ y: HEAP_GEOM.topY + d * HEAP_GEOM.levelH, label: `L${d}` });
+        scene.guides.push({ y: HEAP_GEOM.topY + d * HEAP_GEOM.levelH, label: `L${d}` });
       }
 
       const refHeap = refSnap.state || [];
       const nodeMap = new Map(renderNodes.map(n => [n.id, n]));
       const activeEdges = refSnap.meta?.activeEdges || [];
       const activeEdgeSet = new Set(activeEdges.map(([p, c]) => `${p}->${c}`));
-
-      const edgeSegment = (parentNode, childNode) => {
-        const dx = childNode.x - parentNode.x;
-        const dy = childNode.y - parentNode.y;
-        const len = Math.hypot(dx, dy);
-        const rStart = r * parentNode.scale;
-        const rEnd = r * childNode.scale;
-        if (len <= rStart + rEnd) return null;
-        const ux = dx / len;
-        const uy = dy / len;
-        return {
-          x1: parentNode.x + ux * rStart,
-          y1: parentNode.y + uy * rStart,
-          x2: childNode.x - ux * rEnd,
-          y2: childNode.y - uy * rEnd
-        };
-      };
 
       // Standard Tree Edges
       for (let index = 1; index < refHeap.length; index++) {
@@ -213,18 +197,12 @@
         const parentNode = parentItem ? nodeMap.get(parentItem.id) : null;
         if (!childNode || !parentNode) continue;
 
-        const seg = edgeSegment(parentNode, childNode);
-        if (!seg) continue;
-
-        backConnectors.push({
+        vc.createTreeCircleEdge(theme, scene, {
           id: `hedge:${parentItem.id}->${item.id}`,
-          route: 'line',
-          x1: seg.x1,
-          y1: seg.y1,
-          x2: seg.x2,
-          y2: seg.y2,
-          color: theme.PTR_BLUE,
-          lineWidth: 2.5,
+          from: { x: parentNode.x, y: parentNode.y, scale: parentNode.scale },
+          to: childNode,
+          r,
+          variant: 'normal',
           alpha: Math.min(parentNode.alpha, childNode.alpha)
         });
       }
@@ -238,57 +216,44 @@
         const childNode = nodeMap.get(cItem.id);
         if (!parentNode || !childNode) continue;
 
-        const seg = edgeSegment(parentNode, childNode);
-        if (!seg) continue;
-
-        backConnectors.push({
+        vc.createTreeCircleEdge(theme, scene, {
           id: `hedge-act:${pItem.id}->${cItem.id}`,
-          route: 'line',
-          x1: seg.x1,
-          y1: seg.y1,
-          x2: seg.x2,
-          y2: seg.y2,
-          color: theme.PATH_EDGE,
-          lineWidth: 4.5,
-          roundCap: true,
+          from: { x: parentNode.x, y: parentNode.y, scale: parentNode.scale },
+          to: childNode,
+          r,
+          variant: 'path',
           alpha: Math.min(parentNode.alpha, childNode.alpha)
         });
       }
 
       // Null Links
-      if (viewOpts.showNulls) {
-        const spread = 8;
-        const drop = 15;
+      if (viewOpts?.showNulls) {
         for (let index = 0; index < refHeap.length; index++) {
           const item = refHeap[index];
           const n = nodeMap.get(item.id);
           if (!n) continue;
 
           if (HeapUtils.leftIdx(index) >= refHeap.length) {
-            backConnectors.push({
+            vc.createTreeNullIndicator(theme, scene, {
               id: `hnull-L:${item.id}`,
-              route: 'nullTick',
-              x1: n.x - r * 0.5,
-              y1: n.y + r * 0.8,
-              x2: n.x - (r + spread),
-              y2: n.y + r + drop,
+              x: n.x,
+              y: n.y,
+              r,
+              side: 'L',
+              isActive: false,
               color: theme.PTR_BLUE,
-              lineWidth: 2.5,
-              perpSize: 6,
               alpha: n.alpha
             });
           }
           if (HeapUtils.rightIdx(index) >= refHeap.length) {
-            backConnectors.push({
+            vc.createTreeNullIndicator(theme, scene, {
               id: `hnull-R:${item.id}`,
-              route: 'nullTick',
-              x1: n.x + r * 0.5,
-              y1: n.y + r * 0.8,
-              x2: n.x + (r + spread),
-              y2: n.y + r + drop,
+              x: n.x,
+              y: n.y,
+              r,
+              side: 'R',
+              isActive: false,
               color: theme.PTR_BLUE,
-              lineWidth: 2.5,
-              perpSize: 6,
               alpha: n.alpha
             });
           }
@@ -297,46 +262,41 @@
 
       // Tree Circle Nodes
       for (const n of renderNodes) {
-        const str = String(n.value);
-        const fontSize = str.length <= 2 ? 21 : str.length === 3 ? 17 : str.length === 4 ? 14 : 11;
         const treeRecId = `heap-tree:${n.id}`;
         const arrRecId = `heap-arr:${n.id}`;
         const isHovered = hoveredRecordId === treeRecId || hoveredRecordId === arrRecId;
 
-        records.push({
+        vc.createTreeCircleNode(theme, scene, {
           id: treeRecId,
           entityId: n.id,
           payload: { id: n.id, value: n.value, index: n.index },
           interactive: n.alpha > 0.05 && n.scale > 0.2,
-          shape: 'circle',
           x: n.x,
           y: n.y,
           r,
           scale: n.scale,
           alpha: n.alpha,
           fill: n.fill,
-          stroke: n.stroke,
-          lineWidth: isHovered ? 2.8 : 2.2,
+          stroke: n.fill,
+          lineWidth: isHovered ? 2.8 : T.circleBorderWidth,
           ringColor: isHovered ? theme.RING_FOCUS : null,
-          text: str,
+          value: n.value,
           textColor: n.text,
-          font: `700 ${fontSize}px "Segoe UI", Arial, sans-serif`,
-          badges: viewOpts.showIndices
+          badges: viewOpts?.showIndices
             ? [
                 {
-                  x: r * 0.72,
-                  y: -r * 0.72,
-                  r: 10,
+                  x: r * T.badgeOffsetFactor,
+                  y: -r * T.badgeOffsetFactor,
+                  r: T.badgeRadius,
                   fill: theme.BADGE_BG,
                   stroke: isHovered ? theme.RING_FOCUS : theme.PTR_BLUE,
                   lineWidth: 1.2,
                   text: String(n.index),
                   textColor: theme.PTR_BLUE,
-                  font: '700 10px "Consolas", monospace'
+                  font: `700 10px ${vp.FONT_CODE}`
                 }
               ]
             : [],
-          hitBoxes: [{ shape: 'circle', offsetX: 0, offsetY: 0, r }],
           tooltip: makeTooltip(n.index, refHeap.length, n.y - r, theme)
         });
       }
@@ -359,28 +319,26 @@
       if (arrowSpec) {
         const arrowHeap = arrowSpec.snap.state || [];
         const arrowLayout = arrowSpec.snap.resolved.byId;
-        const padR = r + 5;
-        arrowSpec.arrows.forEach((arr, idx) => {
-          const fromItem = arrowHeap[arr.from];
-          const toItem = arrowHeap[arr.to];
-          if (!fromItem || !toItem) return;
-          const posA = arrowLayout.get(fromItem.id);
-          const posB = arrowLayout.get(toItem.id);
-          if (!posA || !posB) return;
-
-          const angle = Math.atan2(posB.y - posA.y, posB.x - posA.x);
-          connectors.push({
-            id: `harrow:${idx}:${arr.from}->${arr.to}`,
-            route: 'straight',
-            x1: posA.x + padR * Math.cos(angle),
-            y1: posA.y + padR * Math.sin(angle),
-            x2: posB.x - (padR + 1) * Math.cos(angle),
-            y2: posB.y - (padR + 1) * Math.sin(angle),
-            color: theme.RED,
-            lineWidth: 3,
-            head: 13,
-            alpha: arrowSpec.alpha
-          });
+        vc.createTreeTransfer(theme, scene, {
+          nodeHalfH: r,
+          arrowColor: theme.RED,
+          arrowLineWidth: std.stroke.normalWidth,
+          arrowHead: T.rootArrowHead,
+          arrows: arrowSpec.arrows
+            .map((arr, idx) => {
+              const fromItem = arrowHeap[arr.from];
+              const toItem = arrowHeap[arr.to];
+              if (!fromItem || !toItem) return null;
+              return {
+                id: `harrow:${idx}:${arr.from}->${arr.to}`,
+                from: arr.from,
+                to: arr.to,
+                fromNode: arrowLayout.get(fromItem.id),
+                toNode: arrowLayout.get(toItem.id),
+                alpha: arrowSpec.alpha
+              };
+            })
+            .filter(Boolean)
         });
       }
 
@@ -395,8 +353,11 @@
         const yB = refB.resolved.arrayY;
         const treeBottom = (lenA ? yA : yB) + ((lenB ? yB : yA) - (lenA ? yA : yB)) * effT;
         const boxSize = HEAP_GEOM.arrayBoxSize;
+        const gap = HEAP_GEOM.arrayGap;
+        const pitch = HEAP_GEOM.arrayPitch;
         const curLen = lenA + (lenB - lenA) * effT;
-        const startX = -(curLen * boxSize) / 2;
+        const totalArrW = curLen > 0 ? curLen * pitch - gap : 0;
+        const startX = -totalArrW / 2;
 
         // Floating index labels anchored above array slots
         const maxLabelCount = Math.max(lenA, lenB);
@@ -407,32 +368,38 @@
           else if (i >= lenB) labelAlpha = 1 - effT;
           if (labelAlpha <= 0.02) continue;
 
-          labelCells.push({
-            offsetX: i * boxSize,
-            w: boxSize,
-            h: boxSize,
-            fill: theme.TRANSPARENT,
-            topLabel: {
-              text: String(i),
-              color: theme.TEXT_MUTED,
-              font: '700 12px "Consolas", monospace',
-              offsetY: 11,
-              alpha: labelAlpha
-            }
-          });
+          labelCells.push(
+            vp.indexedCell(
+              vp.rectCell({
+                offsetX: i * pitch,
+                w: boxSize,
+                h: boxSize,
+                fill: theme.TRANSPARENT
+              }),
+              i,
+              {
+                offsetY: 11,
+                font: `700 12px ${vp.FONT_CODE}`,
+                color: theme.TEXT_MUTED,
+                alpha: labelAlpha
+              },
+              theme
+            )
+          );
         }
         if (labelCells.length > 0) {
-          records.push({
-            id: 'heap-arr-labels',
-            interactive: false,
-            shape: 'cells',
-            x: startX,
-            y: treeBottom,
-            w: maxLabelCount * boxSize,
-            h: boxSize,
-            alpha: 1,
-            cells: labelCells
-          });
+          scene.addRecord(
+            vp.recordBox({
+              id: 'heap-arr-labels',
+              interactive: false,
+              x: startX,
+              y: treeBottom,
+              w: Math.max(0, maxLabelCount * pitch - gap),
+              h: boxSize,
+              alpha: 1,
+              cells: labelCells
+            })
+          );
         }
 
         const idxMapA = refA.resolved.idxMap;
@@ -475,7 +442,7 @@
             forceDelete = true;
           }
 
-          const bx = startX + curIdx * boxSize;
+          const bx = startX + curIdx * pitch;
           const by = treeBottom;
           const cx = bx + boxSize / 2;
           const cy = by + boxSize / 2;
@@ -487,52 +454,39 @@
           const arrRecId = `heap-arr:${id}`;
           const treeRecId = `heap-tree:${id}`;
           const isHovered = hoveredRecordId === arrRecId || hoveredRecordId === treeRecId;
-          const str = String(val);
-          const fontSize = str.length <= 2 ? 19 : str.length === 3 ? 16 : str.length === 4 ? 13 : 10;
+          const fontSize = vp.valueFontSize(String(val), 19, 'compact');
 
-          records.push({
-            id: arrRecId,
-            entityId: id,
-            payload: { id, value: val, index: visualIdx },
-            interactive: !forceDelete || effT < 0.5,
-            shape: 'cells',
-            x: cx - (boxSize / 2) * scale,
-            y: cy - (boxSize / 2) * scale,
-            w: boxSize,
-            h: boxSize,
-            scale,
-            alpha: opacity,
-            cells: [
-              {
-                offsetX: 1,
-                w: boxSize - 2,
-                h: boxSize,
-                fill: vis.fill,
-                stroke: isHovered ? theme.RING_FOCUS : vis.stroke,
-                lineWidth: isHovered ? 3.2 : 0,
-                radius: 6,
-                text: str,
-                textColor: vis.text,
-                font: `700 ${fontSize}px "Segoe UI", Arial, sans-serif`
-              }
-            ],
-            hitBoxes: [{ shape: 'rect', x: 0, y: 0, w: boxSize, h: boxSize }],
-            tooltip: makeTooltip(visualIdx, refHeap.length, by - 16, theme)
-          });
+          scene.addRecord(
+            vp.standaloneValueBox(theme, {
+              id: arrRecId,
+              entityId: id,
+              payload: { id, value: val, index: visualIdx },
+              interactive: !forceDelete || effT < 0.5,
+              x: cx - (boxSize / 2) * scale,
+              y: cy - (boxSize / 2) * scale,
+              w: boxSize,
+              h: boxSize,
+              scale,
+              alpha: opacity,
+              radius: std.radius,
+              value: val,
+              valueType: 'int',
+              fontSize,
+              fontMode: 'compact',
+              fill: vis.fill,
+              stroke: vis.fill,
+              textColor: vis.text,
+              ringColor: isHovered ? theme.RING_FOCUS : null,
+              hitBoxes: [{ shape: 'rect', x: 0, y: 0, w: boxSize, h: boxSize }],
+              tooltip: makeTooltip(visualIdx, refHeap.length, by - 16, theme)
+            })
+          );
         });
       }
 
-      return {
-        guides,
-        backConnectors,
-        records,
-        pointers: [],
-        connectors,
-        overlays,
-        bounds: refSnap.resolved.bounds
-      };
+      return scene.build({ bounds: refSnap.resolved.bounds });
     }
-  };
+  });
 
   heap.HeapSceneCompiler = HeapSceneCompiler;
 })(globalThis);

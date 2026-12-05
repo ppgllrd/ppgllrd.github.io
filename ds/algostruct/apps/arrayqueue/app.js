@@ -12,20 +12,6 @@
     };
   }
 
-  function performUndo(engine) {
-    if (engine.isBusy()) return;
-    const restored = engine.restoreHistory();
-    if (!restored) return;
-    const model = new arrayqueue.ArrayQueueModel(restored);
-    const snap = model.buildIdleSnapshot('the previous ArrayQueue state has been restored.');
-    engine.runOperation([snap], {
-      instant: true,
-      recordHistory: false,
-      nextState: restored,
-      logText: 'Undo'
-    });
-  }
-
   AlgoStruct.registerApp('arrayqueue', {
     descriptor: arrayqueue.descriptor,
     layoutEngine: arrayqueue.ArrayQueueLayout,
@@ -33,7 +19,12 @@
     initialViewOpts: {},
     viewOptionDefs: [],
     buildInitial: buildInitialArrayQueue,
-    onUndo: engine => performUndo(engine),
+    undo: {
+      instant: true,
+      buildSnapshots: restored => [
+        new arrayqueue.ArrayQueueModel(restored).buildIdleSnapshot('the previous ArrayQueue state has been restored.')
+      ]
+    },
     getStats(domainState) {
       const cap = domainState?.capacity ?? 0;
       const size = domainState?.size ?? 0;
@@ -58,20 +49,16 @@
       let instant = false;
 
       const valueCtrl = ui.createLabeledInput({
+        preset: 'intValue',
         id: 'arrayqueue-value-input',
-        label: 'Value',
-        placeholder: 'value',
-        title: 'Integer value (-9999..99999). Press Enter to Enqueue.',
-        className: 'w-array-val',
+        title: 'Integer value (-9999..99999). Enter = Enqueue.',
         onEnter: () => handleEnqueue()
       });
 
       const capCtrl = ui.createLabeledInput({
+        preset: 'capacity',
         id: 'arrayqueue-cap-input',
-        label: 'Initial capacity',
-        placeholder: 'cap',
-        title: 'Initial array capacity (1..64) used by Empty / Build Random.',
-        className: 'w-array-cap',
+        title: 'Initial array capacity (1..64) used by Empty / Build Random. Enter = Empty.',
         onEnter: () => handleEmpty()
       });
       capCtrl.input.value = '6';
@@ -110,11 +97,10 @@
         const res = fn(model);
         if (!res) return;
 
-        if (opts.clearInputs) valueCtrl.input.value = '';
-
         const logMsg = typeof opts.logText === 'function' ? opts.logText(res) : opts.logText;
         engine.runOperation(res.snapshots, {
           instant: opts.instant !== undefined ? opts.instant : instant,
+          clearInputsOnSuccess: Boolean(opts.clearInputs),
           recordHistory: opts.recordHistory,
           prevStateForHistory: domainState,
           nextState: res.nextState,
@@ -254,12 +240,7 @@
           instant = v;
         }
       });
-      const undoBtn = ui.createBtn({
-        label: 'Undo',
-        color: 'violet',
-        title: 'Undo last modification (Ctrl+Z)',
-        onClick: () => performUndo(engine)
-      });
+      const undoBtn = ui.createUndoButton({ appId: 'arrayqueue', engine, getState });
 
       const baseButtons = [enqueueBtn, firstBtn, dequeueBtn, emptyCheckBtn, sizeBtn, newEmptyBtn, clearBtn, randomBtn];
 
@@ -288,8 +269,13 @@
         setValue(valStr) {
           valueCtrl.input.value = valStr;
         },
-        update({ isBusy, canUndo }) {
+        update({ isBusy, canUndo, domainState }) {
           for (const b of baseButtons) b.disabled = isBusy;
+          const isEmpty = !(domainState?.size > 0);
+          const emptyHint = 'Disabled: the queue is empty.';
+          ui.setBtnAvailability(firstBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(dequeueBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(clearBtn, isBusy, isEmpty, 'Disabled: the queue is already empty.');
           undoBtn.disabled = isBusy || !canUndo;
         }
       };

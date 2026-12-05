@@ -43,6 +43,9 @@
       WARM_CELL_BG: '#FFF59D',
       WARM_CELL_TEXT: '#E60000',
       WARM_CELL_BORDER: '#D4B106',
+      DICT_VAL_BG: '#FFD8A8',
+      DICT_VAL_TEXT: '#1F2328',
+      CIRCLE_DIVIDER: 'rgba(31, 35, 40, 0.22)',
 
       // Semantic pointer, edge & algorithm states
       PTR_BLUE: '#1565C0',
@@ -123,6 +126,9 @@
       WARM_CELL_BG: '#3D3518',
       WARM_CELL_TEXT: '#FFE082',
       WARM_CELL_BORDER: '#FBC02D',
+      DICT_VAL_BG: '#5C3D1E',
+      DICT_VAL_TEXT: '#FFE0B2',
+      CIRCLE_DIVIDER: 'rgba(230, 237, 243, 0.25)',
 
       // Semantic pointer, edge & algorithm states
       PTR_BLUE: '#58A6FF',
@@ -213,7 +219,10 @@
       '--swatch-empty-text': canvasTheme.EMPTY_TEXT,
       '--swatch-elem-ptr-bg': canvasTheme.STRUCT_ELEM_PTR_BG,
       '--swatch-meta-bg': canvasTheme.STRUCT_META_BG,
-      '--swatch-meta-text': canvasTheme.STRUCT_META_TEXT
+      '--swatch-meta-text': canvasTheme.STRUCT_META_TEXT,
+      '--swatch-dict-val-bg': canvasTheme.DICT_VAL_BG,
+      '--swatch-dict-val-text': canvasTheme.DICT_VAL_TEXT,
+      '--swatch-divider': canvasTheme.CIRCLE_DIVIDER
     };
 
     const chromeVars = isDark
@@ -310,6 +319,16 @@
     if (styleEl.textContent !== cssText) {
       styleEl.textContent = cssText;
     }
+  };
+
+  Object.freeze(core.CORE_THEMES.light.HEAP_LEVELS);
+  Object.freeze(core.CORE_THEMES.dark.HEAP_LEVELS);
+  Object.freeze(core.CORE_THEMES.light);
+  Object.freeze(core.CORE_THEMES.dark);
+  Object.freeze(core.CORE_THEMES);
+
+  core.getTheme = function getTheme(isDark = false) {
+    return isDark ? core.CORE_THEMES.dark : core.CORE_THEMES.light;
   };
 
   core.injectThemeVariables();

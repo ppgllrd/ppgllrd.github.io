@@ -1,27 +1,23 @@
 (function (root) {
   const AlgoStruct = (root.AlgoStruct = root.AlgoStruct || {});
+  const core = (AlgoStruct.core = AlgoStruct.core || {});
   const domains = (AlgoStruct.domains = AlgoStruct.domains || {});
   const heap = (domains.heap = domains.heap || {});
 
+  const std = core.VISUAL_STANDARD;
+  const T = std.tree;
+
   const HEAP_GEOM = Object.freeze({
-    radius: 28,
-    levelH: 82,
-    topY: 50,
-    arrayBoxSize: 46
+    radius: T.nodeRadius,
+    levelH: T.bstLevelHeight,
+    topY: T.topOffset,
+    arrayBoxSize: std.cell,
+    arrayGap: std.arrayGap,
+    arrayPitch: std.arrayPitch
   });
 
   const HeapLayout = {
-    getCacheKey(snapshot) {
-      return snapshot.state;
-    },
-
-    defaultCamera(viewWidth) {
-      return {
-        scale: 1,
-        x: viewWidth / 2,
-        y: 70
-      };
-    },
+    cameraPolicy: { profile: 'centered', emptyAnchorY: T.topOffset },
 
     resolve(snapshot) {
       const items = snapshot.state;
@@ -70,7 +66,8 @@
         maxY = Math.max(maxY, n.y + HEAP_GEOM.radius);
       }
 
-      const arrHalfW = (items.length * HEAP_GEOM.arrayBoxSize) / 2;
+      const totalArrW = items.length * HEAP_GEOM.arrayPitch - HEAP_GEOM.arrayGap;
+      const arrHalfW = totalArrW / 2;
       minX = Math.min(minX, -arrHalfW);
       maxX = Math.max(maxX, arrHalfW);
       maxY = Math.max(maxY, arrayY + HEAP_GEOM.arrayBoxSize + 24);

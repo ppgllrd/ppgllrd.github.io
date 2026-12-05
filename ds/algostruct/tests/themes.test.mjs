@@ -71,7 +71,7 @@ test('CORE_THEMES and UI_THEMES expose symmetric light and dark tokens', () => {
 test('all 20 app descriptors resolve legend colorKey tokens in both light and dark themes', () => {
   const catalogOnly = loadAlgoStruct([]);
   const catalog = catalogOnly.CATALOG;
-  assert.equal(catalog.length, 20);
+  assert.equal(catalog.length, 21);
 
   for (const entry of catalog) {
     const html = fs.readFileSync(path.join(ROOT_DIR, entry.href), 'utf8');

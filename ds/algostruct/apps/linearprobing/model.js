@@ -93,13 +93,12 @@
       processedIndices: [],
       flyingNode: null,
       isCleanup: false,
-      speedScale: 1,
       ...overrides
     };
   }
 
   function emitLPSnapshot(recorder, tableData, options = {}) {
-    const { text = '', pause = false, ...metaOverrides } = options;
+    const { text = '', pause = 0, speed, speedScale, ...metaOverrides } = options;
     const isFlying = Boolean(
       (metaOverrides.rehashMode && metaOverrides.phase === 'FLYING') || metaOverrides.flyingMove
     );
@@ -111,14 +110,14 @@
       flyingMove: metaOverrides.flyingMove ? { ...metaOverrides.flyingMove } : null,
       flyingNode: metaOverrides.flyingNode ? { ...metaOverrides.flyingNode } : null,
       shiftArrow: metaOverrides.shiftArrow ? { ...metaOverrides.shiftArrow } : null,
-      hashCalc: metaOverrides.hashCalc ? { ...metaOverrides.hashCalc } : null,
-      speedScale: metaOverrides.speedScale || (isFlying ? 0.65 : 1)
+      hashCalc: metaOverrides.hashCalc ? { ...metaOverrides.hashCalc } : null
     });
 
     recorder.emit(cloneTableState(tableData), {
       meta,
       text,
-      pause: isFlying ? 0.08 : pause
+      pause: isFlying ? 0.08 : pause,
+      speed: speed ?? speedScale ?? (isFlying ? 0.65 : 1)
     });
   }
 

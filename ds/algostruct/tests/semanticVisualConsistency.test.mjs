@@ -792,3 +792,218 @@ test('refactored Leftist Min-Heap app uses VISUAL_STANDARD.tree, visualComponent
   assert.equal(emptyScene.connectors.length, 0);
 });
 
+test('refactored Maxiphobic Min-Heap app uses VISUAL_STANDARD.tree, visualComponents, and semantic themes cleanly', () => {
+  const maxiRuntime = loadAlgoStruct([
+    'apps/maxiphobic/model.js',
+    'apps/maxiphobic/layout.js',
+    'apps/maxiphobic/adapter.js'
+  ]);
+  const maxiDomain = maxiRuntime.domains.maxiphobic;
+  const maxiHtml = fs.readFileSync(path.join(ROOT_DIR, 'maxiphobic.html'), 'utf8');
+  assert.ok(maxiHtml.includes('shared/js/core/visualPrimitives.js'), 'maxiphobic.html must load visualPrimitives.js');
+  assert.ok(maxiHtml.includes('shared/js/core/visualComponents.js'), 'maxiphobic.html must load visualComponents.js');
+  assert.ok(maxiHtml.includes('shared/js/core/semanticScene.js'), 'maxiphobic.html must load semanticScene.js');
+
+  for (const file of ['model.js', 'layout.js', 'adapter.js']) {
+    const src = fs.readFileSync(path.join(ROOT_DIR, 'apps/maxiphobic', file), 'utf8');
+    assert.equal(
+      /Segoe UI|Consolas/.test(src),
+      false,
+      `apps/maxiphobic/${file} must use VISUAL_STANDARD.fonts instead of hardcoded font families`
+    );
+  }
+
+  const model = new maxiDomain.MaxiphobicHeapModel(null);
+  const silent = { emit() {} };
+  for (const v of [5, 12, 18, 9, 25, 31]) model.insert(v, silent);
+  const snapRaw = {
+    state: maxiDomain.makeMaxiState([model.root], [0], model.root),
+    meta: maxiDomain.emptyMaxiMeta()
+  };
+
+  for (const structView of [false, true]) {
+    const viewOpts = { structView, showNulls: true };
+    const snap = { ...snapRaw, resolved: maxiDomain.MaxiphobicLayout.resolve(snapRaw, viewOpts) };
+    for (const themeName of ['light', 'dark']) {
+      const theme = maxiRuntime.core.CORE_THEMES[themeName];
+      const scene = maxiDomain.MaxiphobicSceneCompiler.compile({
+        snapA: snap,
+        snapB: null,
+        t: 0,
+        rawMorphProgress: 0,
+        playbackState: 'IDLE',
+        theme,
+        viewOpts,
+        hoveredRecordId: null
+      });
+      assert.equal(scene.records.length, 6);
+      if (structView) {
+        assert.equal(scene.pointers.length, 1);
+        assert.equal(scene.pointers[0].label, 'root');
+        assert.equal(scene.pointers[0].w, S.tree.structPtrW);
+        assert.equal(scene.pointers[0].h, S.tree.structH);
+        assert.equal(scene.pointers[0].insetStroke, true);
+        assert.equal(scene.pointers[0].stroke, scene.pointers[0].fill);
+        for (const rec of scene.records) {
+          assert.equal(rec.cells.length, 5);
+          for (const cell of rec.cells) {
+            assert.equal(cell.insetStroke, true);
+            assert.equal(cell.stroke, cell.fill);
+          }
+        }
+      } else {
+        for (const rec of scene.records) {
+          assert.equal(rec.shape, 'circle');
+          assert.equal(rec.r, S.tree.nodeRadius);
+          assert.equal(rec.fill, theme.NODE_VAL_BG);
+          assert.equal(rec.stroke, rec.fill);
+          assert.equal(rec.badges.length, 1);
+        }
+      }
+    }
+  }
+});
+
+test('refactored BST app uses VISUAL_STANDARD.tree, visualComponents, and semantic themes cleanly', () => {
+  const bstRuntime = loadAlgoStruct([
+    'apps/bst/model.js',
+    'apps/bst/layout.js',
+    'apps/bst/adapter.js'
+  ]);
+  const bstDomain = bstRuntime.domains.bst;
+  const bstHtml = fs.readFileSync(path.join(ROOT_DIR, 'bst.html'), 'utf8');
+  assert.ok(bstHtml.includes('shared/js/core/visualPrimitives.js'), 'bst.html must load visualPrimitives.js');
+  assert.ok(bstHtml.includes('shared/js/core/visualComponents.js'), 'bst.html must load visualComponents.js');
+  assert.ok(bstHtml.includes('shared/js/core/semanticScene.js'), 'bst.html must load semanticScene.js');
+
+  for (const file of ['model.js', 'layout.js', 'adapter.js']) {
+    const src = fs.readFileSync(path.join(ROOT_DIR, 'apps/bst', file), 'utf8');
+    assert.equal(
+      /Segoe UI|Consolas/.test(src),
+      false,
+      `apps/bst/${file} must use VISUAL_STANDARD.fonts instead of hardcoded font families`
+    );
+  }
+
+  const tree = new bstDomain.BST();
+  const silent = { emit() {} };
+  for (const v of [50, 25, 75, 10, 35]) tree.insert(v, silent);
+  const snapRaw = { state: tree.root, meta: bstDomain.emptyBSTMeta() };
+
+  for (const structView of [false, true]) {
+    const viewOpts = { structView, showDepthHeight: true, showNulls: true };
+    const snap = { ...snapRaw, resolved: bstDomain.BSTLayout.resolve(snapRaw, viewOpts) };
+    for (const themeName of ['light', 'dark']) {
+      const theme = bstRuntime.core.CORE_THEMES[themeName];
+      const scene = bstDomain.BSTSceneCompiler.compile({
+        snapA: snap,
+        snapB: null,
+        t: 0,
+        rawMorphProgress: 0,
+        playbackState: 'IDLE',
+        theme,
+        viewOpts,
+        hoveredRecordId: null
+      });
+      assert.equal(scene.records.length, 5);
+      if (structView) {
+        assert.equal(scene.pointers.length, 1);
+        assert.equal(scene.pointers[0].label, 'root');
+        assert.equal(scene.pointers[0].w, S.tree.structPtrW);
+        assert.equal(scene.pointers[0].h, S.tree.structH);
+        assert.equal(scene.pointers[0].insetStroke, true);
+        assert.equal(scene.pointers[0].stroke, scene.pointers[0].fill);
+        for (const rec of scene.records) {
+          assert.equal(rec.cells.length, 4);
+          for (const cell of rec.cells) {
+            assert.equal(cell.insetStroke, true);
+            assert.equal(cell.stroke, cell.fill);
+          }
+        }
+      } else {
+        for (const rec of scene.records) {
+          assert.equal(rec.shape, 'circle');
+          assert.equal(rec.r, S.tree.nodeRadius);
+          assert.equal(rec.fill, theme.NODE_VAL_BG);
+          assert.equal(rec.stroke, rec.fill);
+          assert.equal(rec.badges.length, 2);
+        }
+      }
+    }
+  }
+});
+
+test('refactored Binary Min-Heap app uses VISUAL_STANDARD, visualComponents, and semantic themes cleanly', () => {
+  const heapRuntime = loadAlgoStruct([
+    'apps/heap/model.js',
+    'apps/heap/layout.js',
+    'apps/heap/adapter.js'
+  ]);
+  const heapDomain = heapRuntime.domains.heap;
+  const heapHtml = fs.readFileSync(path.join(ROOT_DIR, 'heap.html'), 'utf8');
+  assert.ok(heapHtml.includes('shared/js/core/visualPrimitives.js'), 'heap.html must load visualPrimitives.js');
+  assert.ok(heapHtml.includes('shared/js/core/visualComponents.js'), 'heap.html must load visualComponents.js');
+  assert.ok(heapHtml.includes('shared/js/core/semanticScene.js'), 'heap.html must load semanticScene.js');
+
+  for (const file of ['model.js', 'layout.js', 'adapter.js']) {
+    const src = fs.readFileSync(path.join(ROOT_DIR, 'apps/heap', file), 'utf8');
+    assert.equal(
+      /Segoe UI|Consolas/.test(src),
+      false,
+      `apps/heap/${file} must use VISUAL_STANDARD.fonts instead of hardcoded font families`
+    );
+  }
+
+  const model = new heapDomain.MinHeapModel([]);
+  const silent = { emit() {} };
+  for (const v of [8, 15, 22, 30, 40]) model.insert(v, silent);
+  const snap = {
+    state: model.items,
+    meta: heapDomain.emptyHeapMeta(),
+    resolved: heapDomain.HeapLayout.resolve({ state: model.items })
+  };
+
+  for (const themeName of ['light', 'dark']) {
+    const theme = heapRuntime.core.CORE_THEMES[themeName];
+    const scene = heapDomain.HeapSceneCompiler.compile({
+      snapA: snap,
+      snapB: null,
+      t: 0,
+      rawMorphProgress: 0,
+      playbackState: 'IDLE',
+      theme,
+      viewOpts: { showIndices: true, showNulls: true },
+      hoveredRecordId: null
+    });
+
+    const treeNodes = scene.records.filter(r => r.id.startsWith('heap-tree:'));
+    const arrayCells = scene.records.filter(r => r.id.startsWith('heap-arr:') && r.id !== 'heap-arr-labels');
+    assert.equal(treeNodes.length, 5);
+    assert.equal(arrayCells.length, 5);
+
+    for (const rec of treeNodes) {
+      assert.equal(rec.shape, 'circle');
+      assert.equal(rec.r, S.tree.nodeRadius);
+      assert.equal(rec.fill, theme.NODE_VAL_BG);
+      assert.equal(rec.stroke, rec.fill);
+      assert.equal(rec.badges.length, 1);
+    }
+
+    arrayCells.sort((a, b) => a.x - b.x);
+    for (let i = 0; i < arrayCells.length; i++) {
+      const rec = arrayCells[i];
+      assert.equal(rec.w, S.cell);
+      assert.equal(rec.h, S.cell);
+      const cell = rec.cells[0];
+      assert.equal(cell.insetStroke, true);
+      assert.equal(cell.stroke, cell.fill);
+      assert.equal(cell.radius, S.radius);
+      if (i > 0) {
+        const gap = rec.x - (arrayCells[i - 1].x + arrayCells[i - 1].w);
+        assert.equal(gap, S.arrayGap, 'Heap array cells must be separated by VISUAL_STANDARD.arrayGap');
+      }
+    }
+  }
+});
+
+

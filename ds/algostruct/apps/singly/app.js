@@ -15,24 +15,6 @@
     return { state: items, snapshots: recorder.snapshots };
   }
 
-  function performUndo(engine) {
-    if (engine.isBusy()) return;
-    const restored = engine.restoreHistory();
-    if (!restored) return;
-    const model = new singly.SinglyLinkedListModel(restored);
-    const recorder = new singly.SinglySnapshotRecorder(restored);
-    recorder.emit('Undo successful.', model.buildBaseNodes(), {
-      statsItems: restored,
-      visualOnly: false,
-      preserveLinks: true
-    });
-    engine.runOperation(recorder.snapshots, {
-      instant: true,
-      recordHistory: false,
-      logText: 'Undo'
-    });
-  }
-
   AlgoStruct.registerApp('singly', {
     descriptor: singly.descriptor,
     layoutEngine: singly.SinglyLayout,
@@ -40,7 +22,19 @@
     initialViewOpts: {},
     viewOptionDefs: [],
     buildInitial: buildInitialSingly,
-    onUndo: engine => performUndo(engine),
+    undo: {
+      instant: true,
+      buildSnapshots(restored) {
+        const model = new singly.SinglyLinkedListModel(restored);
+        const recorder = new singly.SinglySnapshotRecorder(restored);
+        recorder.emit('Undo successful.', model.buildBaseNodes(), {
+          statsItems: restored,
+          visualOnly: false,
+          preserveLinks: true
+        });
+        return recorder.snapshots;
+      }
+    },
     getStats(domainState) {
       const size = singly.SinglyListUtils.getSize(domainState);
       const first = singly.SinglyListUtils.getFirst(domainState);
@@ -61,27 +55,27 @@
       if (payload && typeof payload.e === 'number') {
         const idxStr = payload.index !== undefined ? String(payload.index) : '';
         toolbarApi?.setInputs(String(payload.e), idxStr);
-        engine.setStatus(`Selected node ${payload.e} at index ${payload.index ?? '-'}`);
+        engine.setStatus(`Selected node ${payload.e} at index ${payload.index ?? '-'} — ready for Get, Set, Insert, or Delete.`);
       }
     },
     createToolbar({ engine, getState }) {
       let instant = false;
 
       const valueCtrl = ui.createLabeledInput({
+        preset: 'intValue',
         id: 'singly-value-input',
-        label: 'Value',
-        placeholder: 'value',
-        title: 'Integer value (-9999..99999). Press Enter to Append.',
-        className: 'w-singly-val',
-        onEnter: () => handleAppend()
+        title: 'Integer value (-9999..99999). Enter = Append, Shift+Enter = Prepend.'
+      });
+      valueCtrl.input.addEventListener?.('keydown', e => {
+        if (e.key === 'Enter') {
+          if (e.shiftKey) handlePrepend();
+          else handleAppend();
+        }
       });
 
       const indexCtrl = ui.createLabeledInput({
+        preset: 'index',
         id: 'singly-index-input',
-        label: 'Index',
-        placeholder: 'index',
-        title: '0-based index. Press Enter to Insert (if Value set) or Get.',
-        className: 'w-singly-idx',
         onEnter: () => {
           if (valueCtrl.input.value.trim() !== '') handleInsert();
           else handleGet();
@@ -92,12 +86,14 @@
         const raw = valueCtrl.input.value.trim();
         if (!raw || !/^-?\d+$/.test(raw)) {
           ui.flashInputError(valueCtrl.input, 600);
+          valueCtrl.input.focus?.();
           engine.setStatus('Please enter a valid integer value.');
           return null;
         }
         const num = parseInt(raw, 10);
         if (num < -9999 || num > 99999) {
           ui.flashInputError(valueCtrl.input, 600);
+          valueCtrl.input.focus?.();
           engine.setStatus('Value must be between -9999 and 99999.');
           return null;
         }
@@ -112,17 +108,20 @@
 
         if (!allowEnd && size === 0) {
           ui.flashInputError(indexCtrl.input, 600);
+          indexCtrl.input.focus?.();
           engine.setStatus('List is empty.');
           return null;
         }
         if (!raw || !/^-?\d+$/.test(raw)) {
           ui.flashInputError(indexCtrl.input, 600);
+          indexCtrl.input.focus?.();
           engine.setStatus(`Please enter a valid index (0..${maxAllowed}).`);
           return null;
         }
         const idx = parseInt(raw, 10);
         if (idx < 0 || idx > maxAllowed) {
           ui.flashInputError(indexCtrl.input, 600);
+          indexCtrl.input.focus?.();
           engine.setStatus(`Index out of bounds (expected 0..${maxAllowed}).`);
           return null;
         }
@@ -137,13 +136,9 @@
         const result = fn(model, recorder);
         const logMsg = typeof opts.logText === 'function' ? opts.logText(result) : opts.logText;
 
-        if (opts.clearInputs) {
-          valueCtrl.input.value = '';
-          indexCtrl.input.value = '';
-        }
-
         engine.runOperation(recorder.snapshots, {
           instant: opts.instant !== undefined ? opts.instant : instant,
+          clearInputsOnSuccess: Boolean(opts.clearInputs),
           recordHistory: opts.recordHistory,
           prevStateForHistory: domainState,
           logText: logMsg
@@ -174,9 +169,10 @@
 
       const handleInsert = () => {
         if (engine.isBusy()) return;
-        const idx = parseIdx(true);
         const val = parseVal();
-        if (idx === null || val === null) return;
+        if (val === null) return;
+        const idx = parseIdx(true);
+        if (idx === null) return;
         runOp((m, r) => m.insert(idx, val, r), {
           recordHistory: true,
           clearInputs: true,
@@ -208,9 +204,10 @@
 
       const handleSet = () => {
         if (engine.isBusy()) return;
-        const idx = parseIdx(false);
         const val = parseVal();
-        if (idx === null || val === null) return;
+        if (val === null) return;
+        const idx = parseIdx(false);
+        if (idx === null) return;
         runOp((m, r) => m.set(idx, val, r), {
           recordHistory: true,
           clearInputs: true,
@@ -363,12 +360,7 @@
           instant = v;
         }
       });
-      const undoBtn = ui.createBtn({
-        label: 'Undo',
-        color: 'violet',
-        title: 'Undo last modification (Ctrl+Z)',
-        onClick: () => performUndo(engine)
-      });
+      const undoBtn = ui.createUndoButton({ appId: 'singly', engine, getState });
 
       const baseButtons = [appendBtn, prependBtn, insertBtn, getBtn, setBtn, deleteBtn, sizeBtn, newBtn, clearBtn, randomBtn];
 
@@ -404,11 +396,19 @@
         },
         update({ isBusy, canUndo, domainState }) {
           for (const b of baseButtons) b.disabled = isBusy;
+          const isEmpty = !(domainState?.length > 0);
+          const emptyHint = 'Disabled: the list is empty.';
+          ui.setBtnAvailability(getBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(setBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(deleteBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(clearBtn, isBusy, isEmpty, 'Disabled: the list is already empty.');
           const sortedOk = singly.SinglyListUtils.isSortedAscending(domainState);
-          sortedBtn.disabled = isBusy || !sortedOk;
-          sortedBtn.title = sortedOk
-            ? 'Sorted Insert: insert value preserving ascending order'
-            : 'Disabled: the current list is not sorted ascending';
+          ui.setBtnAvailability(
+            sortedBtn,
+            isBusy,
+            !sortedOk,
+            'Disabled: the current list is not sorted ascending.'
+          );
           undoBtn.disabled = isBusy || !canUndo;
         }
       };

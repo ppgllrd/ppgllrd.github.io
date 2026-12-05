@@ -741,6 +741,7 @@
       y: spec.y ?? 0,
       w,
       h,
+      scale: spec.scale,
       alpha: spec.alpha ?? 1,
       interactive: Boolean(spec.interactive),
       ringColor: spec.ringColor,

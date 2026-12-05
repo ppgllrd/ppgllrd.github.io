@@ -98,27 +98,29 @@
         capacity: cap,
         storage: st,
         garbageValues,
-        shouldFit: Boolean(extra.fitCamera || extra.shouldFit),
+        shouldFit: Boolean(extra.shouldFit),
         ...extra
       };
       delete meta.pause;
       delete meta.visualOnly;
       delete meta.keepStatus;
-      delete meta.fitCamera;
 
-      return {
-        state: {
+      const shouldFit = Boolean(extra.shouldFit);
+      return AlgoStruct.core.createStepSnapshot(
+        {
           values: [...vals].slice(0, snapSize),
           capacity: cap,
           storage: [...st]
         },
-        meta,
-        visualOnly,
-        keepStatus: Boolean(extra.keepStatus),
-        pause: extra.pause !== undefined ? extra.pause : false,
-        shouldFit: Boolean(extra.fitCamera || extra.shouldFit),
-        text: cleanText || (visualOnly && !extra.keepStatus ? '' : 'Ready.')
-      };
+        {
+          meta,
+          kind: visualOnly ? 'transition' : 'step',
+          status: visualOnly ? (extra.keepStatus ? 'keep' : 'clear') : 'update',
+          pause: extra.pause !== undefined ? extra.pause : 0,
+          shouldFit,
+          text: cleanText || (visualOnly && !extra.keepStatus ? '' : 'Ready.')
+        }
+      );
     }
 
     buildIdleSnapshot(text = 'the ArrayStack is displayed.') {
@@ -211,7 +213,7 @@
           cap,
           newCap,
           0,
-          { fitCamera: true, pause: true }
+          { shouldFit: true, pause: true }
         )
       );
 
@@ -256,7 +258,7 @@
         this.reallocFinalSnapshot('The elements reference is updated to refer to the new internal array.', vals, newCap, {
           capacity: cap,
           flashElements: true,
-          fitCamera: true,
+          shouldFit: true,
           pause: true
         })
       );

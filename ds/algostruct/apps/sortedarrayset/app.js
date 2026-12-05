@@ -12,20 +12,6 @@
     };
   }
 
-  function performUndo(engine) {
-    if (engine.isBusy()) return;
-    const restored = engine.restoreHistory();
-    if (!restored) return;
-    const model = new sortedarrayset.SortedArraySetModel(restored);
-    const snap = model.buildIdleSnapshot('Undo successful. Restored previous SortedArraySet state.');
-    engine.runOperation([snap], {
-      instant: true,
-      recordHistory: false,
-      nextState: restored,
-      logText: 'Undo'
-    });
-  }
-
   AlgoStruct.registerApp('sortedarrayset', {
     descriptor: sortedarrayset.descriptor,
     layoutEngine: sortedarrayset.SortedArraySetLayout,
@@ -33,7 +19,14 @@
     initialViewOpts: {},
     viewOptionDefs: [],
     buildInitial: buildInitialSortedArraySet,
-    onUndo: engine => performUndo(engine),
+    undo: {
+      instant: true,
+      buildSnapshots: restored => [
+        new sortedarrayset.SortedArraySetModel(restored).buildIdleSnapshot(
+          'Undo successful. Restored previous SortedArraySet state.'
+        )
+      ]
+    },
     getStats(domainState) {
       const vals = domainState?.values || [];
       const cap = domainState?.capacity ?? 0;
@@ -55,30 +48,23 @@
       let instant = false;
 
       const valueCtrl = ui.createLabeledInput({
+        preset: 'intList',
         id: 'set-val-input',
-        label: 'Element',
-        placeholder: '15 or 5,12',
-        title: 'Single integer or comma/space-separated integers (-9999..99999). Press Enter to Insert.',
-        className: 'w-set-val',
         onEnter: () => handleInsert()
       });
 
       const capCtrl = ui.createLabeledInput({
+        preset: 'capacity',
         id: 'set-cap-input',
-        label: 'Cap',
         placeholder: '8',
-        title: 'Initial array capacity (1..64) used by Empty / Random.',
-        className: 'w-array-cap',
+        title: 'Initial array capacity (1..64) used by Empty / Random. Enter = Empty.',
         onEnter: () => handleEmpty()
       });
       capCtrl.input.value = '8';
 
       const otherCtrl = ui.createLabeledInput({
+        preset: 'otherSet',
         id: 'set-other-input',
-        label: 'Other set',
-        placeholder: '2, 5, 9',
-        title: 'Comma or space-separated integers for Union / Intersection / Difference.',
-        className: 'w-set-other',
         onEnter: () => handleSetOp('Union')
       });
       otherCtrl.input.value = '1, 6, 12, 21';
@@ -154,12 +140,12 @@
         const res = fn(model);
         if (!res) return;
 
-        if (opts.clearInputs) valueCtrl.input.value = '';
         const shouldRecord = typeof opts.recordHistory === 'function' ? opts.recordHistory(res) : Boolean(opts.recordHistory);
         const logMsg = typeof opts.logText === 'function' ? opts.logText(res) : opts.logText;
 
         engine.runOperation(res.snapshots, {
           instant: opts.instant !== undefined ? opts.instant : instant,
+          clearInputsOnSuccess: Boolean(opts.clearInputs),
           recordHistory: shouldRecord,
           prevStateForHistory: domainState,
           nextState: res.nextState,
@@ -328,12 +314,7 @@
           instant = v;
         }
       });
-      const undoBtn = ui.createBtn({
-        label: 'Undo',
-        color: 'violet',
-        title: 'Undo last modification (Ctrl+Z)',
-        onClick: () => performUndo(engine)
-      });
+      const undoBtn = ui.createUndoButton({ appId: 'sortedarrayset', engine, getState });
 
       const baseButtons = [
         insertBtn,
@@ -377,8 +358,14 @@
         setValue(valStr) {
           valueCtrl.input.value = valStr;
         },
-        update({ isBusy, canUndo }) {
+        update({ isBusy, canUndo, domainState }) {
           for (const b of baseButtons) b.disabled = isBusy;
+          const isEmpty = !(domainState?.values?.length > 0);
+          const emptyHint = 'Disabled: the set is empty.';
+          ui.setBtnAvailability(deleteBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(containsBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(iterateBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(clearBtn, isBusy, isEmpty, 'Disabled: the set is already empty.');
           undoBtn.disabled = isBusy || !canUndo;
         }
       };

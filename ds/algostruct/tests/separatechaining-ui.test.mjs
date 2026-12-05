@@ -47,7 +47,7 @@ test('Separate Chaining controls preserve history, validation and capacity selec
   assert.equal(state.size, 12);
   assert.equal(state.capacity, 11);
   assert.ok(snapshots.every(step => step.meta.shouldFit));
-  assert.ok(snapshots.some(step => step.meta.phase === 'FLYING' && step.meta.speedScale === 0.55));
+  assert.ok(snapshots.some(step => step.meta.phase === 'FLYING' && step.speed === 0.55));
   toolbar.update({ isBusy: false, canUndo: true, domainState: state });
   assert.equal(selects['chaining-capacity'].value, '5');
   input.value = 'f';

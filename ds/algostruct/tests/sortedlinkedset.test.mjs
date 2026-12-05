@@ -123,11 +123,11 @@ test('SortedLinkedSetLayout resolves clones, scene bounds, and legend-safe deskt
   assert.ok(resolved.bounds.hasNodes);
   assert.ok(resolved.bounds.minX <= domain.VISUAL.struct.x - 195);
 
-  const camDesktop = domain.layout.fitCamera(resolved.bounds, 1440, 900);
+  const camDesktop = AlgoStruct.core.computeFittedCamera(domain.layout, resolved.bounds, 1440, 900);
   assert.ok(camDesktop.scale > 0.2 && camDesktop.scale <= 1.25);
   assert.ok(resolved.bounds.minX * camDesktop.scale + camDesktop.x >= 247.9);
 
-  const defCam = domain.layout.defaultCamera(1440, 900);
+  const defCam = AlgoStruct.core.computeDefaultCamera(domain.layout, 1440, 900);
   assert.ok(defCam.scale > 0.2 && defCam.scale <= 1.25);
 });
 

@@ -261,3 +261,93 @@ test('SortedArraySetModel binary search, batch insert/delete, contains, iterate 
     }
   }
 });
+
+test('SortedArraySet Finder cells are always green and persist until end-of-operation GC cross', () => {
+  const compileSnap = (snap, theme) =>
+    sortedarrayset.SortedArraySetSceneCompiler.compile({
+      snapA: { ...snap, resolved: sortedarrayset.SortedArraySetLayout.resolve(snap) },
+      snapB: null,
+      t: 0,
+      rawMorphProgress: 0,
+      playbackState: 'IDLE',
+      theme,
+      hoveredRecordId: null
+    });
+
+  const assertFinderLifecycle = (label, snapshots) => {
+    const firstIdx = snapshots.findIndex(s => Boolean(s.meta.finder));
+    assert.ok(firstIdx > 0, `${label}: Finder should be created after initial snapshot`);
+    const gcIdx = snapshots.length - 2;
+    const finalIdx = snapshots.length - 1;
+
+    for (let i = firstIdx; i <= gcIdx; i++) {
+      assert.ok(snapshots[i].meta.finder, `${label}: Finder missing at snapshot ${i} (${snapshots[i].text})`);
+    }
+    assert.equal(Boolean(snapshots[gcIdx].meta.crossFinder), true, `${label}: penultimate snapshot must cross Finder for GC`);
+    assert.match(snapshots[gcIdx].text, /GC/i, `${label}: GC snapshot must mention GC`);
+    for (let i = 0; i < gcIdx; i++) {
+      assert.equal(Boolean(snapshots[i].meta.crossFinder), false, `${label}: crossFinder appeared early at ${i}`);
+    }
+    assert.equal(snapshots[finalIdx].meta.finder ?? null, null, `${label}: Finder must be absent on final Ready snapshot`);
+    assert.equal(Boolean(snapshots[finalIdx].meta.crossFinder), false, `${label}: crossFinder must be cleared on final snapshot`);
+  };
+
+  const base = { values: [2, 6, 11], capacity: 4, storage: [2, 6, 11] };
+  const full = { values: [2, 6], capacity: 2, storage: [2, 6] };
+
+  const containsHit = new sortedarrayset.SortedArraySetModel(base).contains(6).snapshots;
+  const containsMiss = new sortedarrayset.SortedArraySetModel(base).contains(8).snapshots;
+  const insertNew = new sortedarrayset.SortedArraySetModel(base).insertMany([5]).snapshots;
+  const insertUpdate = new sortedarrayset.SortedArraySetModel(base).insertMany([6]).snapshots;
+  const insertRealloc = new sortedarrayset.SortedArraySetModel(full).insertMany([4]).snapshots;
+  const deleteMiddle = new sortedarrayset.SortedArraySetModel(base).deleteMany([6]).snapshots;
+  const deleteLast = new sortedarrayset.SortedArraySetModel(base).deleteMany([11]).snapshots;
+  const deleteMiss = new sortedarrayset.SortedArraySetModel(base).deleteMany([99]).snapshots;
+
+  for (const [label, snaps] of [
+    ['contains(hit)', containsHit],
+    ['contains(miss)', containsMiss],
+    ['insert(new)', insertNew],
+    ['insert(update)', insertUpdate],
+    ['insert(realloc)', insertRealloc],
+    ['delete(middle)', deleteMiddle],
+    ['delete(last)', deleteLast],
+    ['delete(miss)', deleteMiss]
+  ]) {
+    assertFinderLifecycle(label, snaps);
+  }
+
+  // Both uninitialized (?) and populated Finder cells render in green (theme.NODE_VAL_BG) in light and dark themes
+  const uninitSnap = containsHit.find(s => s.meta.finder && s.meta.finder.found == null && s.meta.finder.index == null);
+  const popSnap = containsHit.find(s => s.meta.finder && s.meta.finder.found === true && s.meta.finder.index === 1);
+  const gcSnap = containsHit[containsHit.length - 2];
+  const finalSnap = containsHit[containsHit.length - 1];
+  assert.ok(uninitSnap && popSnap);
+
+  for (const theme of [CORE_THEMES.light, CORE_THEMES.dark]) {
+    for (const snap of [uninitSnap, popSnap]) {
+      const scene = compileSnap(snap, theme);
+      const foundRec = scene.records.find(r => r.id === 'finder:found');
+      const indexRec = scene.records.find(r => r.id === 'finder:index');
+      assert.ok(foundRec && indexRec);
+      assert.equal(foundRec.cells[0].fill, theme.NODE_VAL_BG);
+      assert.equal(indexRec.cells[0].fill, theme.NODE_VAL_BG);
+    }
+    const gcScene = compileSnap(gcSnap, theme);
+    assert.ok(gcScene.overlays.some(ov => ov.kind === 'cross' && ov.id === 'finder:cross'));
+  }
+
+  // Smooth fade-out between GC snapshot and final snapshot
+  const midScene = sortedarrayset.SortedArraySetSceneCompiler.compile({
+    snapA: { ...gcSnap, resolved: sortedarrayset.SortedArraySetLayout.resolve(gcSnap) },
+    snapB: { ...finalSnap, resolved: sortedarrayset.SortedArraySetLayout.resolve(finalSnap) },
+    t: 0.425,
+    rawMorphProgress: 0.425,
+    playbackState: 'PLAYING',
+    theme: CORE_THEMES.light,
+    hoveredRecordId: null
+  });
+  const fadingFound = midScene.records.find(r => r.id === 'finder:found');
+  assert.ok(fadingFound && fadingFound.alpha > 0 && fadingFound.alpha < 1);
+});
+

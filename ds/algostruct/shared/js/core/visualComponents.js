@@ -224,7 +224,7 @@
             cornerRadius: f.cornerRadius,
             showHead: f.showHead,
             dashed: f.dashed ?? Boolean(f.isDangling),
-            alpha: f.alpha ?? alpha
+            alpha: f.arrowAlpha ?? f.alpha ?? alpha
           });
           if (multiRecord) {
             scene.addConnector(con, bundleOpts);
@@ -1324,7 +1324,7 @@
       const head = spec.arrowHead ?? std.stroke.arrowHeadLength;
       const prevColor = spec.prevColor ?? theme.PTR_BLUE;
       const nextColor = spec.nextColor ?? theme.PTR_BLUE;
-      const lblFont = spec.ptrLabelFont || std.fonts.indexLabel * 0.9;
+      const lblFont = spec.ptrLabelFont || std.fonts.indexLabel;
 
       const prevCell = vp.pointerCell(theme, {
         offsetX: 0,
@@ -1392,7 +1392,7 @@
             y: n.y + c / 2,
             r: dotR,
             color: prevColor,
-            alpha
+            alpha: (spec.prevDotAlpha ?? 1) * alpha
           }),
           bundleOpts
         );
@@ -1405,7 +1405,7 @@
             y: n.y + c / 2,
             r: dotR,
             color: nextColor,
-            alpha
+            alpha: (spec.nextDotAlpha ?? 1) * alpha
           }),
           bundleOpts
         );
@@ -1424,7 +1424,7 @@
             lineWidth: std.stroke.normalWidth,
             head,
             dashed: false,
-            alpha
+            alpha: spec.prevArrow.alpha ?? alpha
           }),
           bundleOpts
         );
@@ -1443,7 +1443,7 @@
             lineWidth: std.stroke.normalWidth,
             head,
             dashed: false,
-            alpha
+            alpha: spec.nextArrow.alpha ?? alpha
           }),
           bundleOpts
         );
@@ -2038,6 +2038,8 @@
       id: spec.id,
       entityId: spec.entityId,
       payload: spec.payload,
+      relatedIds: spec.relatedIds,
+      groupKey: spec.groupKey,
       interactive: spec.interactive !== false,
       shape: 'circle',
       x: spec.x ?? 0,
@@ -2057,6 +2059,13 @@
       tooltip: spec.tooltip ?? null
     };
     if (spec.topTag !== undefined) rec.topTag = spec.topTag;
+    if (spec.abovePointers) rec.abovePointers = true;
+    if (spec.subText !== undefined) {
+      rec.subText = String(spec.subText);
+      rec.subTextColor = spec.subTextColor ?? theme.TEXT_DARK;
+      rec.subFont = spec.subFont || `600 ${vp.valueFontSize(rec.subText, 12, 'tree')}px ${vp.FONT_VALUE}`;
+      rec.dividerColor = spec.dividerColor ?? theme.CIRCLE_DIVIDER;
+    }
 
     scene.addRecord(rec, bundleOpts);
     return rec;
@@ -2242,27 +2251,61 @@
       return { ...m, record: rec };
     }
 
-    const valW = spec.valW ?? vp.treeStructValWidth(spec.value);
+    const pair = spec.pairValue || null;
     const valH = spec.valH ?? T.structValH;
     const valGap = spec.valGap ?? T.structValGap;
+    const valW = pair
+      ? pair.keyW + m.gap + pair.valW
+      : (spec.valW ?? vp.treeStructValWidth(spec.value));
     const valLeft = -m.hw - valGap - valW;
     const valTop = -m.hh;
     const str = String(spec.value ?? '');
     const valFontSize = vp.valueFontSize(str, spec.valueBaseFontSize ?? 20, 'tree');
 
+    const externalCells = pair
+      ? [
+          vp.valueCell(theme, {
+            offsetX: valLeft + m.hw,
+            offsetY: valTop + m.hh,
+            w: pair.keyW,
+            h: valH,
+            radius,
+            fill: pair.keyFill ?? theme.NODE_VAL_BG,
+            value: String(pair.keyText ?? ''),
+            valueType: 'int',
+            textColor: pair.keyTextColor ?? theme.VAL_TEXT,
+            font: pair.keyFont || `700 ${vp.valueFontSize(String(pair.keyText ?? ''), 15, 'tree')}px ${vp.FONT_VALUE}`
+          }),
+          vp.valueCell(theme, {
+            offsetX: valLeft + m.hw + pair.keyW + m.gap,
+            offsetY: valTop + m.hh,
+            w: pair.valW,
+            h: valH,
+            radius,
+            fill: pair.valFill ?? theme.DICT_VAL_BG,
+            value: String(pair.valText ?? ''),
+            valueType: 'str',
+            textColor: pair.valTextColor ?? theme.DICT_VAL_TEXT,
+            font: pair.valFont || `600 ${vp.valueFontSize(String(pair.valText ?? ''), 13, 'tree')}px ${vp.FONT_VALUE}`
+          })
+        ]
+      : [
+          vp.valueCell(theme, {
+            offsetX: valLeft + m.hw,
+            offsetY: valTop + m.hh,
+            w: valW,
+            h: valH,
+            radius,
+            fill: spec.valFill ?? theme.NODE_VAL_BG,
+            value: str,
+            valueType: 'int',
+            textColor: spec.valTextColor ?? theme.VAL_TEXT,
+            font: spec.valFont || `600 ${valFontSize}px ${vp.FONT_VALUE}`
+          })
+        ];
+
     const cells = [
-      vp.valueCell(theme, {
-        offsetX: valLeft + m.hw,
-        offsetY: valTop + m.hh,
-        w: valW,
-        h: valH,
-        radius,
-        fill: spec.valFill ?? theme.NODE_VAL_BG,
-        value: str,
-        valueType: 'int',
-        textColor: spec.valTextColor ?? theme.VAL_TEXT,
-        font: spec.valFont || `600 ${valFontSize}px ${vp.FONT_VALUE}`
-      }),
+      ...externalCells,
       vp.pointerCell(theme, {
         offsetX: m.xElem + m.hw,
         offsetY: 0,
@@ -2348,6 +2391,8 @@
       ],
       tooltip: spec.tooltip ?? null
     });
+    if (spec.relatedIds) rec.relatedIds = spec.relatedIds;
+    if (spec.groupKey !== undefined) rec.groupKey = spec.groupKey;
     scene.addRecord(rec, bundleOpts);
 
     if (scale > 0.02 && alpha > 0.02) {
@@ -2579,6 +2624,7 @@
       createTreeCircleNode(theme, scene, {
         id: 'floating:node',
         interactive: false,
+        abovePointers: true,
         x,
         y,
         r,
@@ -2588,7 +2634,12 @@
         stroke: theme.NEW,
         lineWidth: 3,
         value: spec.value,
-        textColor: theme.TEXT_ON_SOLID
+        textColor: theme.TEXT_ON_SOLID,
+        font: spec.font,
+        subText: spec.subText,
+        subTextColor: spec.subTextColor ?? theme.TEXT_ON_SOLID,
+        subFont: spec.subFont,
+        dividerColor: spec.dividerColor
       });
     }
 
@@ -2785,6 +2836,39 @@
     return con;
   }
 
+  function buildSubtreeGroups(nodes) {
+    const children = new Map();
+    for (const n of nodes || []) {
+      if (n.parentId !== null && n.parentId !== undefined) {
+        let list = children.get(n.parentId);
+        if (!list) {
+          list = [];
+          children.set(n.parentId, list);
+        }
+        list.push(n);
+      }
+    }
+    const groups = new Map();
+    const collect = id => {
+      if (groups.has(id)) return groups.get(id);
+      const set = new Set([id]);
+      const kids = children.get(id);
+      if (kids) {
+        for (const k of kids) {
+          const sub = collect(k.id);
+          for (const sid of sub) set.add(sid);
+        }
+      }
+      groups.set(id, set);
+      return set;
+    };
+    for (const n of nodes || []) {
+      if (n.isEmptySlot) continue;
+      collect(n.id);
+    }
+    return groups;
+  }
+
   const api = {
     createStructPanel,
     createValueArray,
@@ -2805,7 +2889,8 @@
     createTreeFloatingProbe,
     createTreeRotationArrow,
     createTreeTransfer,
-    createTreeSwapArrow
+    createTreeSwapArrow,
+    buildSubtreeGroups
   };
 
   core.visualComponents = api;

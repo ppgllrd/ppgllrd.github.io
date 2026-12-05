@@ -161,7 +161,6 @@
       focusIndices: null,
       activeIds: null,
       shouldFit: false,
-      speedScale: 1,
       ...overrides
     };
   }
@@ -194,14 +193,15 @@
       pathIds: options.pathIds ? [...options.pathIds] : [],
       focusIndices: options.focusIndices ? [...options.focusIndices] : null,
       activeIds: options.activeIds ? new Set(options.activeIds) : null,
-      shouldFit: Boolean(options.shouldFit),
-      speedScale: options.speedScale || 1
+      shouldFit: Boolean(options.shouldFit)
     });
 
     recorder.emit(state, {
       meta,
       text: options.text ?? '',
-      pause
+      pause,
+      speed: options.speed ?? options.speedScale ?? 1,
+      shouldFit: Boolean(options.shouldFit)
     });
   }
 
@@ -226,7 +226,7 @@
       const tree2Ids = options.tree2Ids || new Set();
       const focusIndices = options.focusIndices || null;
       const shouldFit = Boolean(options.shouldFit);
-      const speedScale = options.speedScale || 1;
+      const speed = options.speed ?? options.speedScale ?? 1;
       const msgPrefix = options.msgPrefix || '';
       const statsRoot = options.statsRoot !== undefined ? options.statsRoot : null;
 
@@ -250,9 +250,9 @@
           focusIndices,
           activeIds: opts.activeIds !== undefined ? opts.activeIds : null,
           shouldFit,
-          speedScale,
+          speed,
           text: `${msgPrefix}${opts.msg}`,
-          pause: opts.pause || false
+          pause: opts.pause || 0
         });
       };
 

@@ -141,29 +141,31 @@
         size,
         storage,
         garbageValues,
-        shouldFit: Boolean(extra.fitCamera || extra.shouldFit),
+        shouldFit: Boolean(extra.shouldFit),
         ...extra
       };
       delete meta.pause;
       delete meta.visualOnly;
       delete meta.keepStatus;
-      delete meta.fitCamera;
 
-      return {
-        state: {
+      const shouldFit = Boolean(extra.shouldFit);
+      return AlgoStruct.core.createStepSnapshot(
+        {
           capacity: cap,
           storage: [...storage],
           first,
           last,
           size
         },
-        meta,
-        visualOnly,
-        keepStatus: Boolean(extra.keepStatus),
-        pause: extra.pause !== undefined ? extra.pause : false,
-        shouldFit: Boolean(extra.fitCamera || extra.shouldFit),
-        text: cleanText || (visualOnly && !extra.keepStatus ? '' : 'Ready.')
-      };
+        {
+          meta,
+          kind: visualOnly ? 'transition' : 'step',
+          status: visualOnly ? (extra.keepStatus ? 'keep' : 'clear') : 'update',
+          pause: extra.pause !== undefined ? extra.pause : 0,
+          shouldFit,
+          text: cleanText || (visualOnly && !extra.keepStatus ? '' : 'Ready.')
+        }
+      );
     }
 
     buildIdleSnapshot(text = 'the ArrayQueue is displayed.') {
@@ -272,7 +274,7 @@
           this.capacity,
           newCap,
           0,
-          { fitCamera: true, pause: true }
+          { shouldFit: true, pause: true }
         )
       );
 
@@ -339,7 +341,7 @@
           vals,
           newCap,
           {
-            fitCamera: true,
+            shouldFit: true,
             flashElements: true,
             flashFirst: true,
             flashLast: true,

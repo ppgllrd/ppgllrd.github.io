@@ -64,34 +64,15 @@
     return { minX, maxX, minY, maxY };
   }
 
-  function camera(bounds, width, height) {
-    const rawW = bounds.maxX - bounds.minX;
-    const rawH = bounds.maxY - bounds.minY;
-    let scale = Math.min(1.15, Math.max(0.2, Math.min(
-      width / (rawW + 120),
-      height / (rawH + 100)
-    )));
-    const sceneCX = (bounds.minX + bounds.maxX) / 2;
-    const sceneCY = (bounds.minY + bounds.maxY) / 2;
-    let x = width / 2 - sceneCX * scale;
-
-    const legendSafeLeft = 248;
-    const rightSafePad = 28;
-    if (width >= 880 && bounds.minX * scale + x < legendSafeLeft) {
-      const availW = Math.max(200, width - legendSafeLeft - rightSafePad);
-      scale = Math.min(1.15, Math.max(0.2, Math.min(availW / (rawW + 40), height / (rawH + 100))));
-      x = legendSafeLeft + availW / 2 - sceneCX * scale;
-    }
-
-    return {
-      scale,
-      x,
-      y: height / 2 - sceneCY * scale
-    };
-  }
-
   const TaskSchedulerLayout = {
-    fitGlobalOnStart: true,
+    cameraPolicy: {
+      profile: 'horizontalFlow',
+      padX: 120,
+      padY: 100,
+      safePadX: 40,
+      maxScale: 1.15,
+      defaultBounds: () => getSceneBounds(null)
+    },
     baseMorphSpeed: 2.5,
     layoutScene,
     resolveLastBox,
@@ -115,12 +96,6 @@
 
     getBounds(resolved) {
       return resolved?.bounds || { ...getSceneBounds(null), hasNodes: true };
-    },
-
-    fitCamera: camera,
-
-    defaultCamera(width, height) {
-      return camera(getSceneBounds(null), width, height);
     }
   };
 

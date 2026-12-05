@@ -274,10 +274,10 @@
     };
   }
 
-  const AVLSceneCompiler = {
+  const AVLSceneCompiler = core.semanticScene.createCompiler({
     handlesInterpolation: true,
 
-    compile(ctx) {
+    buildScene(ctx) {
       const { AVL_METRICS, getFloatingPos, halfH, halfW, levelHeight, topOffset } = avl;
       const vc = core.visualComponents;
       const std = core.VISUAL_STANDARD;
@@ -442,6 +442,7 @@
       }
 
       const nodeMap = new Map(nodesToDraw.map(n => [n.id, n]));
+      const subtreeGroups = vc.buildSubtreeGroups(nodesToDraw);
       const pathEdgeSet = buildPathEdgeSet(pathIds);
       const unbalancedEdgeSet = buildPathEdgeSet(unbalancedPathIds);
 
@@ -496,6 +497,7 @@
             id: `node:${n.id}`,
             entityId: n.id,
             payload: n,
+            relatedIds: subtreeGroups.get(n.id),
             x: n.x,
             y: n.y,
             value: n.value,
@@ -681,6 +683,7 @@
             id: `node:${n.id}`,
             entityId: n.id,
             payload: n,
+            relatedIds: subtreeGroups.get(n.id),
             x: n.x,
             y: n.y,
             r,
@@ -733,7 +736,7 @@
 
       return scene.build();
     }
-  };
+  });
 
   avl.AVLSceneCompiler = AVLSceneCompiler;
 })(globalThis);

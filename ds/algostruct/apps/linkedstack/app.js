@@ -1,20 +1,16 @@
 (function (root) {
   const AlgoStruct = root.AlgoStruct;
+  const core = AlgoStruct.core;
   const ui = AlgoStruct.ui;
   const stack = AlgoStruct.domains.linkedstack;
 
   function snapshots(recorder) {
-    return recorder.snapshots.map(scene => ({
-      state: scene.statsState,
-      meta: scene,
-      text: scene.text,
-      pause: scene.pause,
-      visualOnly: scene.visualOnly,
-      keepStatus: scene.keepStatus
-    }));
+    return core.TraceRecorder.fromMetaSnapshots(recorder.snapshots, {
+      getState: scene => scene.statsState
+    });
   }
 
-  function idle(state, text, visualOnly = false) {
+  function idle(state, text, isTransition = false) {
     const model = new stack.LinkedStackModel();
     model.state = state;
     const recorder = new stack.SnapshotRecorder(state);
@@ -22,28 +18,16 @@
       topId: state.items[0]?.id ?? null,
       size: state.items.length,
       statsState: state,
-      visualOnly
+      kind: isTransition ? 'transition' : 'step',
+      status: isTransition ? 'clear' : 'update'
     });
     return snapshots(recorder);
   }
 
-  function randomState() {
-    const count = 2 + Math.floor(Math.random() * 4);
-    const values = [];
-    while (values.length < count) {
-      const value = 1 + Math.floor(Math.random() * 9);
-      if (!values.includes(value)) values.push(value);
-    }
+  function randomState(rng = Math.random) {
+    const count = 2 + Math.floor(rng() * 4);
+    const values = core.pickUniqueInts(count, 1, 9, rng);
     return new stack.LinkedStackState(values.map(value => new stack.StackItem(value)));
-  }
-
-  function undo(engine) {
-    if (engine.isBusy()) return;
-    const state = engine.restoreHistory();
-    if (state === undefined) return;
-    engine.runOperation(idle(state, 'Undo successful.'), {
-      instant: true, nextState: state, logText: 'Undo'
-    });
   }
 
   AlgoStruct.registerApp('linkedstack', {
@@ -53,10 +37,14 @@
     initialViewOpts: {},
     viewOptionDefs: [],
     buildInitial() {
-      const state = randomState();
-      return { state, snapshots: idle(state, 'Visualization only: a random LinkedStack is displayed.', true) };
+      const rng = core.createSeededRng(core.resolveInitialSeed('linkedstack'));
+      const state = randomState(rng);
+      return { state, snapshots: idle(state, 'Visualization only: a sample LinkedStack is displayed.', true) };
     },
-    onUndo: undo,
+    undo: {
+      instant: true,
+      buildSnapshots: restored => idle(restored, 'Undo successful.')
+    },
     getStats(state) {
       const values = stack.StackUtils.toArray(state);
       const top = stack.StackUtils.getTop(state);
@@ -78,16 +66,9 @@
     },
     createToolbar({ engine, getState }) {
       let instant = false;
-      const value = ui.createLabeledInput({
-        id: 'linkedstack-value',
-        label: 'Element',
-        placeholder: '#',
-        title: 'Element integer (Enter = Push)',
-        onEnter: push
-      });
-      value.input.type = 'number';
+      let toolbar;
 
-      function run(method, args, log) {
+      function run(method, args, log, clearInputsOnSuccess = false) {
         if (engine.isBusy()) return;
         const previous = getState();
         const model = new stack.LinkedStackModel();
@@ -96,6 +77,7 @@
         const result = model[method](...args, recorder);
         engine.runOperation(snapshots(recorder), {
           instant,
+          clearInputsOnSuccess,
           recordHistory: model.state !== previous,
           prevStateForHistory: previous,
           nextState: model.state,
@@ -105,48 +87,54 @@
 
       function push() {
         if (engine.isBusy()) return;
-        const n = parseInt(value.input.value, 10);
-        if (Number.isNaN(n)) {
-          ui.flashInputError(value.input, 600);
-          engine.setStatus('Please enter an element integer.');
-          return;
-        }
-        value.input.value = '';
-        run('push', [n], `Push ${n}`);
+        const n = ui.parseIntInput(toolbar.refs.value.input, engine, {
+          duration: 600,
+          emptyMessage: 'Please enter an element integer.',
+          invalidMessage: 'Please enter an element integer.'
+        });
+        if (n === null) return;
+        run('push', [n], `Push ${n}`, true);
       }
 
-      function replace(state, text, log, visualOnly = false) {
+      function replace(state, text, log, isTransition = false) {
         if (engine.isBusy()) return;
         const previous = getState();
-        engine.runOperation(idle(state, text, visualOnly), {
+        engine.runOperation(idle(state, text, isTransition), {
           instant: true, recordHistory: previous !== state,
           prevStateForHistory: previous, nextState: state, logText: log
         });
       }
 
-      const buttons = [
-        ui.createBtn({ label: 'Push', color: 'emerald', title: 'Push a value onto the stack', onClick: push }),
-        ui.createBtn({ label: 'Pop', color: 'rose', title: 'Remove the top element', onClick: () => run('pop', [], n => n !== null ? `Pop -> ${n}` : null) }),
-        ui.createBtn({ label: 'Top', color: 'violet', title: 'Read the top element', onClick: () => run('getTop', [], n => n !== null ? `Top -> ${n}` : null) }),
-        ui.createBtn({ label: 'Empty', color: 'amber', title: 'Create a new empty stack', onClick: () => replace(stack.EMPTY_STATE, 'A new empty stack has top = null and size = 0.', 'Empty stack') }),
-        ui.createBtn({ label: 'Clear', color: 'slate', title: 'Clear the stack', onClick: () => run('clear', [], 'Clear stack') }),
-        ui.createBtn({ label: 'Build Random', color: 'amber', title: 'Build a random stack', onClick: () => {
-          if (engine.isBusy()) return;
-          const state = randomState();
-          replace(state, 'Visualization only: a random LinkedStack is displayed.', `Build random [${stack.StackUtils.toArray(state).join(', ')}]`, true);
-        } })
-      ];
-      const toggle = ui.createInstantToggle({ onChange: checked => { instant = checked; } });
-      const undoBtn = ui.createBtn({ label: 'Undo', color: 'violet', title: 'Undo the last modification (Ctrl+Z)', onClick: () => undo(engine) });
+      const whenEmpty = ({ domainState }) => stack.StackUtils.toArray(domainState).length === 0;
+      toolbar = ui.createToolbarFromSchema([
+        {
+          type: 'input', preset: 'intValue', ref: 'value', id: 'linkedstack-value',
+          title: 'Integer value (-9999..99999). Enter = Push.',
+          onEnter: push
+        },
+        { type: 'button', label: 'Push', color: 'emerald', title: 'Push a value onto the stack', onClick: push },
+        { type: 'button', label: 'Pop', color: 'rose', title: 'Remove the top element', onClick: () => run('pop', [], n => n !== null ? `Pop -> ${n}` : null), isDisabled: whenEmpty, disabledTitle: 'Disabled: the stack is empty.' },
+        { type: 'button', label: 'Top', color: 'violet', title: 'Read the top element', onClick: () => run('getTop', [], n => n !== null ? `Top -> ${n}` : null), isDisabled: whenEmpty, disabledTitle: 'Disabled: the stack is empty.' },
+        { type: 'button', label: 'Empty', color: 'amber', title: 'Create a new empty stack', onClick: () => replace(stack.EMPTY_STATE, 'A new empty stack has top = null and size = 0.', 'Empty stack') },
+        { type: 'button', label: 'Clear', color: 'slate', title: 'Clear the stack', onClick: () => run('clear', [], 'Clear stack'), isDisabled: whenEmpty, disabledTitle: 'Disabled: the stack is already empty.' },
+        {
+          type: 'button', label: 'Build Random', color: 'amber', title: 'Build a random stack',
+          onClick: () => {
+            if (engine.isBusy()) return;
+            const state = randomState();
+            replace(state, 'Visualization only: a random LinkedStack is displayed.', `Build random [${stack.StackUtils.toArray(state).join(', ')}]`, true);
+          }
+        },
+        { type: 'instant', onChange: checked => { instant = checked; } },
+        { type: 'divider' },
+        { type: 'undo', appId: 'linkedstack', title: 'Undo the last modification (Ctrl+Z)' }
+      ], { engine, getState });
+
       return {
-        element: ui.el('div', { className: 'toolbar-row' }, [
-          value.wrapper, ...buttons, toggle.wrapper, ui.createDivider(), undoBtn
-        ]),
-        setValue(text) { value.input.value = text; },
-        update({ isBusy, canUndo }) {
-          for (const button of buttons) button.disabled = isBusy;
-          undoBtn.disabled = isBusy || !canUndo;
-        }
+        element: toolbar.element,
+        clearInputs: toolbar.clearInputs,
+        setValue(text) { toolbar.refs.value.input.value = text; },
+        update: toolbar.update
       };
     }
   });

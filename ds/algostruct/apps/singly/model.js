@@ -62,17 +62,17 @@
       }),
       bounds: Object.freeze({
         defaultMinX: 20,
-        defaultMinY: 35,
+        defaultMinY: -4,
         defaultMaxX: 760,
-        defaultMaxY: 460,
+        defaultMaxY: 400,
         nodeLeftPadding: 170,
         nodeRightPadding: 230,
-        nodeTopPadding: 150,
-        nodeBottomPadding: 210,
+        nodeTopPadding: 56,
+        nodeBottomPadding: 110,
         pnodeLeftPadding: 30,
         pnodeRightPadding: 220,
         pnodeTopPadding: 40,
-        pnodeBottomPadding: 120,
+        pnodeBottomPadding: 100,
         pointerLeftPadding: 80,
         pointerRightPadding: 120,
         pointerTopPadding: 50,
@@ -141,9 +141,9 @@
     return 'initialized';
   }
 
-  class SinglySnapshotRecorder {
+  class SinglySnapshotRecorder extends AlgoStruct.core.TraceRecorder {
     constructor(initialItems = EMPTY_SLL_ITEMS) {
-      this.snapshots = [];
+      super(initialItems, {}, '', 0, { empty: true });
       this.defaultStats = initialItems;
     }
 
@@ -198,14 +198,17 @@
         preserveLinks: extra.preserveLinks
       };
 
-      return {
-        state: statsItems,
+      return AlgoStruct.core.createStepSnapshot(statsItems, {
         meta,
-        visualOnly,
-        keepStatus: Boolean(extra.keepStatus),
-        text: visualOnly && !extra.keepStatus ? '' : originalText,
-        pause: Boolean(extra.pause)
-      };
+        text: originalText,
+        pause: extra.pause,
+        kind: extra.kind,
+        status: extra.status,
+        visualOnly: extra.visualOnly,
+        keepStatus: extra.keepStatus,
+        speed: extra.speed ?? extra.speedScale,
+        defaultPauseSec: this.defaultPauseSec
+      });
     }
 
     emit(text, nodes, extra = {}) {
@@ -308,68 +311,24 @@
       );
       const sources = Array.isArray(source) ? source : [source];
 
-      if (accessPtr) {
-        const p1 = this.cloneSnap(baseBefore);
-        this.applyColor(p1.meta, accessPtr, 'green');
-        targets.forEach(t => this.applyFlash(p1.meta, t));
-        p1.text = phase1Text;
-        p1.visualOnly = false;
-        p1.pause = true;
-        this.snapshots.push(p1);
-
-        const p2 = this.cloneSnap(baseBefore);
-        sources.forEach(src => this.applyColor(p2.meta, src, 'green'));
-        targets.forEach(t => this.applyFlash(p2.meta, t));
-        p2.text = phase2Text;
-        p2.visualOnly = false;
-        p2.pause = true;
-        this.snapshots.push(p2);
-
-        const p3 = this.cloneSnap(baseAfter);
-        sources.forEach(src => this.applyColor(p3.meta, src, 'green'));
-        targets.forEach(t => this.applyColor(p3.meta, t, 'red'));
-        p3.text = phase3Text;
-        p3.visualOnly = false;
-        p3.pause = true;
-        this.snapshots.push(p3);
-
-        const p4 = this.cloneSnap(baseAfter);
-        p4.text = phase3Text;
-        p4.visualOnly = true;
-        p4.keepStatus = true;
-        p4.pause = false;
-        this.snapshots.push(p4);
-      } else {
-        const p1 = this.cloneSnap(baseBefore);
-        sources.forEach(src => this.applyColor(p1.meta, src, 'green'));
-        p1.text = phase1Text;
-        p1.visualOnly = false;
-        p1.pause = true;
-        this.snapshots.push(p1);
-
-        const p2 = this.cloneSnap(baseBefore);
-        sources.forEach(src => this.applyColor(p2.meta, src, 'green'));
-        targets.forEach(t => this.applyFlash(p2.meta, t));
-        p2.text = phase2Text;
-        p2.visualOnly = false;
-        p2.pause = true;
-        this.snapshots.push(p2);
-
-        const p3 = this.cloneSnap(baseAfter);
-        sources.forEach(src => this.applyColor(p3.meta, src, 'green'));
-        targets.forEach(t => this.applyColor(p3.meta, t, 'red'));
-        p3.text = phase3Text;
-        p3.visualOnly = false;
-        p3.pause = true;
-        this.snapshots.push(p3);
-
-        const p4 = this.cloneSnap(baseAfter);
-        p4.text = phase3Text;
-        p4.visualOnly = true;
-        p4.keepStatus = true;
-        p4.pause = false;
-        this.snapshots.push(p4);
-      }
+      const adapter = {
+        cloneSnap: s => this.cloneSnap(s),
+        applyColor: (s, ref, col) => this.applyColor(s.meta, ref, col),
+        applyFlash: (s, ref) => this.applyFlash(s.meta, ref),
+        pushSnapshot: s => this.pushSnapshot(s)
+      };
+      AlgoStruct.core.emitFourPhaseAssignment(adapter, {
+        baseBefore,
+        baseAfter,
+        sources,
+        targets,
+        isCaseB: Boolean(accessPtr),
+        accessList: accessPtr ? [accessPtr] : [],
+        phase1Text,
+        phase2Text,
+        phase3Text,
+        defaultPauseSec: this.defaultPauseSec
+      });
     }
   }
 

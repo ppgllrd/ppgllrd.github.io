@@ -20,32 +20,31 @@
     return model;
   }
   function wrap(data, meta = {}) {
-    const flying = meta.rehashMode && meta.phase === 'FLYING';
+    const flying = Boolean(meta.rehashMode && meta.phase === 'FLYING');
     const pause = flying ? 0.08 * 0.55 : meta.isCleanup ? 0.25 : meta.pause ? 0.7 : 0.35;
-    return { state: data, meta: { ...meta, shouldFit: true, speedScale: flying ? 0.55 : 1 }, text: meta.text, pause };
-  }
-  function undo(engine, state) {
-    if (engine.isBusy()) return;
-    const restored = engine.restoreHistory();
-    if (restored === undefined) return;
-    syncControls(restored);
-    engine.runOperation([wrap(state), wrap(restored, { text: 'Undo successful.' })], {
-      nextState: restored, logText: 'Undo'
+    return AlgoStruct.core.createStepSnapshot(data, {
+      meta: { ...meta, shouldFit: true },
+      text: meta.text ?? '',
+      pause,
+      speed: flying ? 0.55 : 1,
+      shouldFit: true
     });
   }
-
   AlgoStruct.registerApp('separatechaining', {
     descriptor: domain.descriptor,
     layoutEngine: domain.layout,
     sceneCompiler: domain.sceneCompiler,
-    themes: domain.themes,
     initialViewOpts: {},
     viewOptionDefs: [],
     buildInitial() {
       const state = new SeparateChainingHashTable(5, 2).getSnapshotData();
       return { state, snapshots: [wrap(state, { text: 'Ready.' })] };
     },
-    onUndo: undo,
+    undo: {
+      instant: false,
+      buildSnapshots: (restored, state) => [wrap(state), wrap(restored, { text: 'Undo successful.' })],
+      onRestored: restored => syncControls(restored)
+    },
     getStats(state) {
       return {
         metaText: `Size: ${state.size} | Cap: ${state.capacity} | α: ${(state.size / state.capacity).toFixed(2)} | Max Chain: ${state.maxDepth}`,
@@ -60,48 +59,21 @@
     },
     createToolbar({ engine, getState }) {
       let instant = false;
-      const input = ui.createLabeledInput({
-        id: 'chaining-key', label: 'Key', placeholder: 'A, 42, cat',
-        title: 'Key or comma-separated keys (maximum 6 characters). Enter inserts.',
-        onEnter: () => operate('insert')
-      });
-      const capacity = ui.createSelect({
-        id: 'chaining-capacity', label: 'Cap', title: 'Initial number of chains',
-        value: '5', options: [5, 7, 11].map(n => ({ value: String(n), label: String(n) })),
-        onChange: () => reconfigure()
-      });
-      const maxLoad = ui.createSelect({
-        id: 'chaining-load', label: 'Max α', title: 'Maximum load factor before rehashing',
-        value: '2', options: [0.75, 1, 1.5, 2].map(n => ({ value: String(n), label: n.toFixed(n === 0.75 ? 2 : 1) })),
-        onChange: () => changeLoad()
-      });
+      let toolbar;
+      let toolbarApi;
+
       syncControls = state => {
-        if ([5, 7, 11].includes(state.capacity)) capacity.select.value = String(state.capacity);
-        maxLoad.select.value = String(state.maxLoadFactor);
+        if ([5, 7, 11].includes(state.capacity)) toolbar.refs.capacity.select.value = String(state.capacity);
+        toolbar.refs.maxLoad.select.value = String(state.maxLoadFactor);
       };
-      function parseKeys(single) {
-        const raw = input.input.value.trim();
-        let error = '';
-        const keys = raw.split(/[\s,;]+/).filter(Boolean);
-        if (!keys.length) error = 'Please enter a key first.';
-        else if (single && keys.length > 1) error = 'Search accepts a single key.';
-        else {
-          const invalid = keys.find(k => k.length > 6);
-          if (invalid) error = `Key "${invalid}" is too long (max 6 chars).`;
-        }
-        if (error) {
-          ui.flashInputError(input.input, 700);
-          engine.setStatus(error);
-          return null;
-        }
-        return keys;
-      }
+
       function execute(model, previous, work, options = {}) {
         const snaps = [wrap(model.getSnapshotData())];
         const rec = (data, meta) => snaps.push(wrap(data, meta));
         const result = work(rec);
         engine.runOperation(snaps, {
           instant: options.instant ?? instant,
+          clearInputsOnSuccess: Boolean(options.clearInputsOnSuccess),
           nextState: model.getSnapshotData(),
           prevStateForHistory: previous,
           recordHistory: model.history.length > 0,
@@ -110,9 +82,12 @@
       }
       function operate(kind) {
         if (engine.isBusy()) return;
-        const keys = parseKeys(kind === 'search');
+        const keys = ui.parseKeyListInput(toolbar.refs.input.input, engine, {
+          singleOnly: kind === 'search',
+          maxLength: 6,
+          duration: 700
+        });
         if (!keys) return;
-        if (kind !== 'search') input.input.value = '';
         const prev = getState();
         const model = modelFrom(prev);
         execute(model, prev, rec => {
@@ -124,7 +99,10 @@
             else deleted = model.delete(key, rec, keys.length === 1) || deleted;
           }
           if (kind === 'delete' && keys.length > 1 && !deleted) model.discardLastHistory();
-        }, { log: result => kind === 'search' ? `Search '${keys[0]}' -> ${result ? 'Hit' : 'Miss'}` : `${kind === 'insert' ? 'Insert' : 'Delete'} (${keys.join(', ')})` });
+        }, {
+          clearInputsOnSuccess: kind !== 'search',
+          log: result => kind === 'search' ? `Search '${keys[0]}' -> ${result ? 'Hit' : 'Miss'}` : `${kind === 'insert' ? 'Insert' : 'Delete'} (${keys.join(', ')})`
+        });
       }
       function replace(model, previous, text, log) {
         const data = model.getSnapshotData();
@@ -136,7 +114,8 @@
       function reconfigure() {
         if (engine.isBusy()) return;
         const previous = getState();
-        const cap = Number(capacity.select.value), lf = Number(maxLoad.select.value);
+        const cap = Number(toolbar.refs.capacity.select.value);
+        const lf = Number(toolbar.refs.maxLoad.select.value);
         replace(new SeparateChainingHashTable(cap, lf), previous,
           `Table reset (Cap=${cap}, Max α=${lf}).`, `Reset capacity -> ${cap}`);
       }
@@ -144,7 +123,7 @@
         if (engine.isBusy()) return;
         const previous = getState();
         const model = modelFrom(previous);
-        const lf = Number(maxLoad.select.value);
+        const lf = Number(toolbar.refs.maxLoad.select.value);
         model.maxLoadFactor = lf;
         if (model.loadFactor() > lf) {
           execute(model, { ...previous, maxLoadFactor: lf }, rec => {
@@ -166,7 +145,8 @@
       function random() {
         if (engine.isBusy()) return;
         const previous = getState();
-        const cap = Number(capacity.select.value), lf = Number(maxLoad.select.value);
+        const cap = Number(toolbar.refs.capacity.select.value);
+        const lf = Number(toolbar.refs.maxLoad.select.value);
         const model = new SeparateChainingHashTable(cap, lf);
         if (previous.size > 0) model.saveToHistory();
         const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!?+-*&%$'.split('');
@@ -179,28 +159,44 @@
           for (const key of chosen) model.insert(key, rec, false);
         }, { log: `Random Fill (${chosen.join(', ')})` });
       }
-      const button = (label, color, title, action) => ui.createBtn({ label, color, title, onClick: action });
-      const buttons = [
-        button('Insert', 'emerald', 'Insert or update key(s)', () => operate('insert')),
-        button('Delete', 'rose', 'Delete key(s)', () => operate('delete')),
-        button('Search', 'sky', 'Search for a key', () => operate('search')),
-        button('Random Fill', 'amber', 'Fill with random keys', random),
-        button('Clear', 'slate', 'Clear the table', clear)
-      ];
-      const toggle = ui.createInstantToggle({ onChange: checked => { instant = checked; } });
-      const undoBtn = button('Undo', 'violet', 'Undo last modification (Ctrl+Z)', () => undo(engine, getState()));
-      return {
-        element: ui.el('div', { className: 'toolbar-row' }, [
-          input.wrapper, ...buttons.slice(0, 3), ui.createDivider(), capacity.wrapper, maxLoad.wrapper,
-          buttons[3], toggle.wrapper, ui.createDivider(), undoBtn, buttons[4]
-        ]),
-        setKey(key) { input.input.value = key; },
-        update({ isBusy, canUndo }) {
-          for (const b of buttons) b.disabled = isBusy;
-          undoBtn.disabled = isBusy || !canUndo;
-          capacity.select.disabled = maxLoad.select.disabled = isBusy;
-        }
+
+      const whenEmpty = ({ domainState }) => !(domainState?.size > 0);
+      toolbar = ui.createToolbarFromSchema([
+        {
+          type: 'input', preset: 'hashKeyList', ref: 'input', id: 'chaining-key',
+          onEnter: () => operate('insert')
+        },
+        { type: 'button', label: 'Insert', color: 'emerald', title: 'Insert or update key(s)', onClick: () => operate('insert') },
+        { type: 'button', label: 'Delete', color: 'rose', title: 'Delete key(s)', onClick: () => operate('delete'), isDisabled: whenEmpty, disabledTitle: 'Disabled: the hash table is empty.' },
+        { type: 'button', label: 'Search', color: 'sky', title: 'Search for a key', onClick: () => operate('search'), isDisabled: whenEmpty, disabledTitle: 'Disabled: the hash table is empty.' },
+        { type: 'divider' },
+        {
+          type: 'select', preset: 'selectCap', ref: 'capacity', id: 'chaining-capacity',
+          value: '5',
+          options: [5, 7, 11].map(n => ({ value: String(n), label: String(n) })),
+          onChange: () => reconfigure()
+        },
+        {
+          type: 'select', preset: 'selectMaxLoad', ref: 'maxLoad', id: 'chaining-load',
+          value: '2',
+          options: [0.75, 1, 1.5, 2].map(n => ({ value: String(n), label: n.toFixed(n === 0.75 ? 2 : 1) })),
+          onChange: () => changeLoad()
+        },
+        { type: 'button', label: 'Random Fill', color: 'amber', title: 'Fill with random keys', onClick: random },
+        { type: 'instant', onChange: checked => { instant = checked; } },
+        { type: 'divider' },
+        { type: 'undo', appId: 'separatechaining', toolbarApi: () => toolbarApi },
+        { type: 'button', label: 'Clear', color: 'slate', title: 'Clear the table', onClick: clear, isDisabled: whenEmpty, disabledTitle: 'Disabled: the hash table is already empty.' }
+      ], { engine, getState });
+
+      toolbarApi = {
+        element: toolbar.element,
+        clearInputs: toolbar.clearInputs,
+        setKey(key) { toolbar.refs.input.input.value = key; },
+        syncControls,
+        update: toolbar.update
       };
+      return toolbarApi;
     }
   });
 })(globalThis);

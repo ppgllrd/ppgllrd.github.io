@@ -1,22 +1,26 @@
 (function (root) {
   const AlgoStruct = (root.AlgoStruct = root.AlgoStruct || {});
+  const core = (AlgoStruct.core = AlgoStruct.core || {});
   const domains = (AlgoStruct.domains = AlgoStruct.domains || {});
   const maxiphobic = (domains.maxiphobic = domains.maxiphobic || {});
 
+  const T = core.VISUAL_STANDARD.tree;
+  const vp = core.visualPrimitives;
+
   const MAXI_METRICS = Object.freeze({
-    nodeRadius: 28,
-    levelHeight: 76,
-    topOffset: 65,
-    structPtrW: 18,
-    structWeightW: 30,
-    structCellGap: 1.5,
-    structW: 18 * 3 + 30 + 1.5 * 3,
-    structH: 40,
-    structValGap: 22,
-    structValMinW: 34,
-    structValH: 40,
-    structLevelHeight: 104,
-    structTopOffset: 112
+    nodeRadius: T.nodeRadius,
+    levelHeight: T.levelHeight,
+    topOffset: T.topOffset,
+    structPtrW: T.structPtrW,
+    structWeightW: T.structMetaW,
+    structCellGap: T.structCellGap,
+    structW: T.structPtrW * 3 + T.structMetaW + T.structCellGap * 3,
+    structH: T.structH,
+    structValGap: T.structValGap,
+    structValMinW: T.structValMinW,
+    structValH: T.structValH,
+    structLevelHeight: T.structLevelHeight,
+    structTopOffset: T.structTopOffset
   });
 
   function halfW(structView) {
@@ -36,11 +40,11 @@
   }
 
   function getValBoxWidth(val) {
-    return Math.max(MAXI_METRICS.structValMinW, String(val).length * 10 + 14);
+    return vp.treeStructValWidth(val);
   }
 
   function getEmptySlotPointerY(nodeY, scale = 1) {
-    return nodeY - (MAXI_METRICS.structH / 2) * scale - 58;
+    return nodeY - (MAXI_METRICS.structH / 2) * scale - T.rootOffsetY;
   }
 
   function calculateForestLayout(roots, rootDepths, structView) {
@@ -48,7 +52,7 @@
     if (!roots || roots.length === 0) return layout;
 
     let counter = 0;
-    const spacingX = structView ? 162 : MAXI_METRICS.nodeRadius * 2.65;
+    const spacingX = structView ? T.structSpacingX : MAXI_METRICS.nodeRadius * T.circleSpacingFactor;
     const lvlH = levelHeight(structView);
     const topOff = topOffset(structView);
 
@@ -158,6 +162,8 @@
       };
     },
 
+    cameraPolicy: { profile: 'centered' },
+
     getBounds(resolved, _viewOpts, snap) {
       const b = resolved.bounds;
 
@@ -173,7 +179,7 @@
         );
       }
 
-      const shouldFit = Boolean(snap?.meta?.shouldFit);
+      const shouldFit = Boolean(snap?.shouldFit ?? snap?.meta?.shouldFit);
 
       return {
         ...b,
@@ -184,48 +190,9 @@
     getFocusBounds(resolved, _viewOpts, snap) {
       const b = resolved.focusBounds || resolved.bounds;
       if (!b || !b.hasNodes) return b || { minX: -200, maxX: 200, minY: 0, maxY: 300, hasNodes: false };
-      const shouldFit = Boolean(snap?.meta?.shouldFit);
+      const shouldFit = Boolean(snap?.shouldFit ?? snap?.meta?.shouldFit);
       const hasFocus = Boolean(snap?.meta?.focusIndices);
       return { ...b, centerVertically: shouldFit || hasFocus };
-    },
-
-    mergeBounds(b1, b2) {
-      if (!b1 || !b1.hasNodes) return b2 || { minX: -200, maxX: 200, minY: 0, maxY: 300, hasNodes: false };
-      if (!b2 || !b2.hasNodes) return b1;
-      return {
-        minX: Math.min(b1.minX, b2.minX),
-        maxX: Math.max(b1.maxX, b2.maxX),
-        minY: Math.min(b1.minY, b2.minY),
-        maxY: Math.max(b1.maxY, b2.maxY),
-        hasNodes: true,
-        centerVertically: Boolean(b1.centerVertically || b2.centerVertically)
-      };
-    },
-
-    getRelatedIds(domainState, entityId) {
-      if (entityId === null || entityId === undefined || !domainState?.roots) return null;
-      const findTarget = n => {
-        if (!n) return null;
-        if (n.id === entityId) return n;
-        return findTarget(n.left) || findTarget(n.right);
-      };
-
-      let target = null;
-      for (const r of domainState.roots) {
-        target = findTarget(r);
-        if (target) break;
-      }
-      if (!target || target.isEmptySlot) return null;
-
-      const set = new Set();
-      const collect = n => {
-        if (!n) return;
-        set.add(n.id);
-        collect(n.left);
-        collect(n.right);
-      };
-      collect(target);
-      return set;
     }
   };
 

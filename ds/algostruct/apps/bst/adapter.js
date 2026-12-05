@@ -1,5 +1,6 @@
 (function (root) {
   const AlgoStruct = (root.AlgoStruct = root.AlgoStruct || {});
+  const core = (AlgoStruct.core = AlgoStruct.core || {});
   const domains = (AlgoStruct.domains = AlgoStruct.domains || {});
   const bst = (domains.bst = domains.bst || {});
 
@@ -228,241 +229,33 @@
     return { fill: theme.NODE_VAL_BG, textColor: theme.VAL_TEXT };
   }
 
-  function compileCircleNode(n, theme, showDH, isHovered, alpha) {
-    const { BST_METRICS } = bst;
-    const r = BST_METRICS.nodeRadius;
-    const { fill, textColor } = getNodeColors(n.colorKey, theme);
-    const str = String(n.val);
-    const fontSize = str.length <= 2 ? 21 : str.length === 3 ? 17 : str.length === 4 ? 14 : 11;
-
-    const badges = [];
-    if (showDH) {
-      badges.push({
-        x: -r * 0.72,
-        y: -r * 0.72,
-        r: 10,
-        fill: theme.BADGE_BG,
-        stroke: theme.BADGE_DEPTH,
-        lineWidth: 1.5,
-        text: `${n.depth}`,
-        textColor: theme.BADGE_DEPTH,
-        font: '700 9px "Segoe UI", Arial, sans-serif'
-      });
-      badges.push({
-        x: r * 0.72,
-        y: -r * 0.72,
-        r: 10,
-        fill: theme.BADGE_BG,
-        stroke: theme.PTR_BLUE,
-        lineWidth: 1.5,
-        text: `${n.height}`,
-        textColor: theme.PTR_BLUE,
-        font: '700 9px "Segoe UI", Arial, sans-serif'
-      });
-    }
-
+  function buildTooltip(n, theme, anchorHalfH) {
     return {
-      id: `node:${n.id}`,
-      entityId: n.id,
-      payload: n,
-      interactive: true,
-      shape: 'circle',
-      x: n.x,
-      y: n.y,
-      r,
-      scale: n.scale,
-      alpha,
-      fill,
-      stroke: fill,
-      lineWidth: 2.2,
-      ringColor: isHovered ? theme.RING_FOCUS : null,
-      text: str,
-      textColor,
-      font: `700 ${fontSize}px "Segoe UI", Arial, sans-serif`,
-      badges,
-      hitBoxes: [{ shape: 'circle', offsetX: 0, offsetY: 0, r }],
-      tooltip: {
-        text: `Value: ${n.val} | Depth: ${n.depth} | Height: ${n.height}`,
-        color: theme.PTR_BLUE,
-        anchorY: n.y - r
-      }
+      text: `Value: ${n.val} | Depth: ${n.depth} | Height: ${n.height}`,
+      color: theme.PTR_BLUE,
+      anchorY: n.y - anchorHalfH
     };
   }
 
-  function compileStructNode(n, theme, showNulls, activeNull, isHovered, alpha, connectors, dots, overlays) {
-    const { BST_METRICS, getValBoxWidth } = bst;
-    const ptrW = BST_METRICS.structPtrW;
-    const gap = BST_METRICS.structCellGap;
-    const w = BST_METRICS.structW;
-    const h = BST_METRICS.structH;
-    const hw = w / 2;
-    const hh = h / 2;
-    const valW = getValBoxWidth(n.val);
-    const valH = BST_METRICS.structValH;
-    const valLeft = -hw - BST_METRICS.structValGap - valW;
-    const valTop = -hh;
-
-    const xElem = -hw;
-    const xLeft = xElem + ptrW + gap;
-    const xRight = xLeft + ptrW + gap;
-
-    const { fill: hiFill, textColor: hiText } = getNodeColors(n.colorKey, theme);
-    const isHighlighted = Boolean(n.colorKey);
-    const valFill = isHighlighted ? hiFill : theme.NODE_VAL_BG;
-    const valText = isHighlighted ? hiText : theme.VAL_TEXT;
-
-    const str = String(n.val);
-    const fontSize = str.length <= 2 ? 20 : str.length === 3 ? 16 : str.length === 4 ? 13 : 11;
-
-    const sc = n.scale ?? 1;
-    if (sc > 0.02 && alpha > 0.02) {
-      const dotWorldX = n.x + (xElem + ptrW / 2) * sc;
-      const dotWorldY = n.y;
-      const tipWorldX = n.x + (valLeft + valW + 2) * sc;
-      connectors.push({
-        id: `struct:elem:${n.id}`,
-        route: 'straight',
-        x1: dotWorldX,
-        y1: dotWorldY,
-        x2: tipWorldX,
-        y2: dotWorldY,
-        color: theme.PTR_BLUE,
-        alpha,
-        lineWidth: 2.2 * sc,
-        head: 10 * sc
-      });
-      dots.push({
-        x: dotWorldX,
-        y: dotWorldY,
-        r: 4.2 * sc,
-        color: theme.PTR_BLUE,
-        alpha
-      });
-
-      const handleNullCell = (cellCenterOffsetX, side, hasChild) => {
-        const isActiveNull = Boolean(!hasChild && activeNull && activeNull.side === side);
-        if (!hasChild && (showNulls || isActiveNull)) {
-          const dotCol = isActiveNull && activeNull ? resolveColorKey(theme, activeNull.colorKey) : theme.PTR_BLUE;
-          const cx = n.x + cellCenterOffsetX * sc;
-          dots.push({
-            x: cx,
-            y: n.y,
-            r: (isActiveNull ? 5.2 : 4.2) * sc,
-            color: dotCol,
-            alpha
-          });
-
-          if (isActiveNull) {
-            overlays.push({
-              id: `nullpill:${n.id}:${side}`,
-              kind: 'pill',
-              x: cx,
-              y: n.y + (hh + 5 + 7.5) * sc,
-              h: 15,
-              padX: 10,
-              radius: 4,
-              fill: theme.PILL_BG,
-              stroke: dotCol,
-              lineWidth: 1.4,
-              text: 'null',
-              textColor: dotCol,
-              font: '700 9.5px "Consolas", monospace',
-              alpha
-            });
-          }
-        }
-      };
-
-      handleNullCell(xLeft + ptrW / 2, 'L', n.hasLeft);
-      handleNullCell(xRight + ptrW / 2, 'R', n.hasRight);
-    }
-
-    return {
-      id: `node:${n.id}`,
-      entityId: n.id,
-      payload: n,
-      interactive: true,
-      shape: 'cells',
-      x: n.x - hw,
-      y: n.y - hh,
-      w,
-      h,
-      scale: n.scale,
-      alpha,
-      ringColor: isHovered ? theme.RING_FOCUS : null,
-      outlineColor: isHighlighted ? valFill : null,
-      cells: [
-        {
-          offsetX: valLeft + hw,
-          offsetY: valTop + hh,
-          w: valW,
-          h: valH,
-          radius: 4,
-          fill: valFill,
-          text: str,
-          textColor: valText,
-          font: `600 ${fontSize}px "Segoe UI", Arial, sans-serif`
-        },
-        {
-          offsetX: xElem + hw,
-          offsetY: 0,
-          w: ptrW,
-          h,
-          radius: 4,
-          fill: theme.STRUCT_ELEM_PTR_BG
-        },
-        {
-          offsetX: xLeft + hw,
-          offsetY: 0,
-          w: ptrW,
-          h,
-          radius: 4,
-          fill: theme.NODE_PTR_BG
-        },
-        {
-          offsetX: xRight + hw,
-          offsetY: 0,
-          w: ptrW,
-          h,
-          radius: 4,
-          fill: theme.NODE_PTR_BG
-        }
-      ],
-      badges: [],
-      hitBoxes: [
-        { shape: 'rect', x: 0, y: 0, w, h },
-        { shape: 'rect', x: valLeft + hw, y: valTop + hh, w: valW, h: valH }
-      ],
-      tooltip: {
-        text: `Value: ${n.val} | Depth: ${n.depth} | Height: ${n.height}`,
-        color: theme.PTR_BLUE,
-        anchorY: n.y - hh
-      }
-    };
-  }
-
-  const BSTSceneCompiler = {
+  const BSTSceneCompiler = core.semanticScene.createCompiler({
     handlesInterpolation: true,
 
-    compile(ctx) {
+    buildScene(ctx) {
       const { BST_METRICS, getFloatingPos, halfH, levelHeight, topOffset } = bst;
+      const vc = core.visualComponents;
+      const std = core.VISUAL_STANDARD;
+      const T = std.tree;
+
       const { snapA, snapB, t, theme, viewOpts, hoveredRecordId, dimGroupIds } = ctx;
       const structView = Boolean(viewOpts?.structView);
       const showNulls = viewOpts?.showNulls !== false;
       const showDH = Boolean(viewOpts?.showDepthHeight);
 
-      const guides = [];
-      const backConnectors = [];
-      const records = [];
-      const pointers = [];
-      const connectors = [];
-      const dots = [];
-      const overlays = [];
-      const screenOverlays = [];
+      const scene = core.createSceneCanvas();
 
       const activeMeta = (t > 0.5 && snapB ? snapB.meta : snapA?.meta) || {};
       if (activeMeta.sequence && activeMeta.sequence.length > 0) {
-        screenOverlays.push({
+        scene.screenOverlays.push({
           kind: 'sequenceRibbon',
           label: 'In-Order:',
           sequence: activeMeta.sequence
@@ -472,23 +265,15 @@
       const hasTree = Boolean(snapA?.state || snapB?.state);
       if (!snapA || !hasTree) {
         if (structView) {
-          pointers.push({
+          vc.createTreeRootPointer(theme, scene, {
             id: 'ptr:root',
-            label: 'root',
-            labelPosition: 'left',
-            labelColor: theme.TEXT_DARK,
-            labelFont: '600 15px "Consolas", monospace',
-            x: -BST_METRICS.structPtrW / 2,
-            y: 70 - BST_METRICS.structH / 2,
+            cx: 0,
+            cy: T.rootDefaultY,
             w: BST_METRICS.structPtrW,
-            h: BST_METRICS.structH,
-            fill: theme.NODE_PTR_BG,
-            dotColor: theme.PTR_BLUE,
-            dotR: 4.2,
-            alpha: 1
+            h: BST_METRICS.structH
           });
         }
-        return { guides, backConnectors, records, pointers, connectors, dots, overlays, screenOverlays };
+        return scene.build();
       }
 
       const hh = halfH(structView);
@@ -519,7 +304,8 @@
               }
             }
 
-            const activeFloat = t > 0.95 ? snapB.meta.floating : snapA.meta?.floating || snapB.meta.floating;
+            const activeFloat =
+              t > 0.95 ? snapB.meta.floating : snapA.meta?.floating || snapB.meta.floating;
             floatingInfo = {
               x: startX + (posB.x - startX) * t,
               y: startY + (posB.y - startY) * t,
@@ -608,11 +394,12 @@
         const lvlH = levelHeight(structView);
         const topOff = topOffset(structView);
         for (let d = 0; d <= maxDepth; d++) {
-          guides.push({ y: d * lvlH + topOff, label: `L${d}` });
+          scene.guides.push({ y: d * lvlH + topOff, label: `L${d}` });
         }
       }
 
       const nodeMap = new Map(nodesToDraw.map(n => [n.id, n]));
+      const subtreeGroups = vc.buildSubtreeGroups(nodesToDraw);
       const pathEdgeSet = new Set();
       for (let i = 0; i < pathIds.length - 1; i++) {
         pathEdgeSet.add(`${pathIds[i]}->${pathIds[i + 1]}`);
@@ -634,167 +421,145 @@
         const rootNode = nodesToDraw.find(n => n.parentId === null);
         if (rootNode) {
           const rx = rootNode.x;
-          const ry = rootNode.y - (BST_METRICS.structH / 2) * rootNode.scale - 58;
-          const ra = getAlpha(rootNode);
-          pointers.push({
+          const ry = rootNode.y - (BST_METRICS.structH / 2) * rootNode.scale - T.rootOffsetY;
+          vc.createTreeRootPointer(theme, scene, {
             id: 'ptr:root',
-            label: 'root',
-            labelPosition: 'left',
-            labelColor: theme.TEXT_DARK,
-            labelFont: '600 15px "Consolas", monospace',
-            x: rx - BST_METRICS.structPtrW / 2,
-            y: ry - BST_METRICS.structH / 2,
+            arrowId: 'ptr:root:arrow',
+            cx: rx,
+            cy: ry,
             w: BST_METRICS.structPtrW,
             h: BST_METRICS.structH,
-            fill: theme.NODE_PTR_BG,
-            showDot: false,
-            alpha: ra
+            externalDot: true,
+            target: {
+              x: rootNode.x,
+              y: rootNode.y - (BST_METRICS.structH / 2) * rootNode.scale - 3
+            },
+            alpha: getAlpha(rootNode)
           });
-          connectors.push({
-            id: 'ptr:root:arrow',
-            route: 'straight',
-            x1: rx,
-            y1: ry,
-            x2: rootNode.x,
-            y2: rootNode.y - (BST_METRICS.structH / 2) * rootNode.scale - 3,
-            color: theme.PTR_BLUE,
-            alpha: ra,
-            lineWidth: 2.5,
-            head: 13
-          });
-          dots.push({ x: rx, y: ry, r: 4.2, color: theme.PTR_BLUE, alpha: ra });
         }
 
         nodesToDraw.forEach(n => {
           const alpha = getAlpha(n);
           const isHovered = hoveredRecordId === `node:${n.id}`;
           const nodeActiveNull = activeNull && activeNull.nodeId === n.id ? activeNull : null;
-          records.push(
-            compileStructNode(n, theme, showNulls, nodeActiveNull, isHovered, alpha, connectors, dots, overlays)
-          );
+          const isHighlighted = Boolean(n.colorKey);
+          const { fill: hiFill, textColor: hiText } = getNodeColors(n.colorKey, theme);
+          const valFill = isHighlighted ? hiFill : theme.NODE_VAL_BG;
+          const valTextColor = isHighlighted ? hiText : theme.VAL_TEXT;
+
+          const buildNullSide = side =>
+            nodeActiveNull && nodeActiveNull.side === side
+              ? { isActive: true, color: resolveColorKey(theme, nodeActiveNull.colorKey) }
+              : undefined;
+
+          vc.createTreeStructNode(theme, scene, {
+            id: `node:${n.id}`,
+            entityId: n.id,
+            payload: n,
+            relatedIds: subtreeGroups.get(n.id),
+            x: n.x,
+            y: n.y,
+            value: n.val,
+            scale: n.scale,
+            alpha,
+            ptrW: BST_METRICS.structPtrW,
+            metaW: 0,
+            gap: BST_METRICS.structCellGap,
+            h: BST_METRICS.structH,
+            valGap: BST_METRICS.structValGap,
+            valH: BST_METRICS.structValH,
+            valFill,
+            valTextColor,
+            outlineColor: isHighlighted ? valFill : null,
+            ringColor: isHovered ? theme.RING_FOCUS : null,
+            hasLeft: n.hasLeft,
+            hasRight: n.hasRight,
+            showNulls,
+            leftNull: buildNullSide('L'),
+            rightNull: buildNullSide('R'),
+            tooltip: buildTooltip(n, theme, BST_METRICS.structH / 2)
+          });
         });
 
-        const compileStructEdge = (n, isPath) => {
-          if (n.parentX === undefined || n.parentY === undefined) return;
-          const pNode = nodeMap.get(n.parentId);
-          const pScale = pNode ? pNode.scale : 1;
-          const hw = BST_METRICS.structW / 2;
-          const pHH = (BST_METRICS.structH / 2) * pScale;
-          const gap = BST_METRICS.structCellGap;
-          const ptrW = BST_METRICS.structPtrW;
-          const leftCenter = -hw + ptrW + gap + ptrW / 2;
-          const rightCenter = leftCenter + ptrW + gap;
-          const x1 = n.parentX + (n.side === 'L' ? leftCenter : rightCenter) * pScale;
-          const y1 = n.parentY;
-          const x2 = n.x;
-          const y2 = n.y - (BST_METRICS.structH / 2) * n.scale - 3;
-          const exitY = y1 + (2 * pHH) / 3 + 8 * pScale;
-          const lineWidth = isPath ? 3.6 : 2.5;
-          const edgeAlpha = isPath ? (n.edgeAlpha !== undefined ? n.edgeAlpha : n.alpha) : getEdgeAlpha(n, pNode);
+        const emitStructEdgeGroup = isPath => {
+          nodesToDraw.forEach(n => {
+            if (n.parentX === undefined || n.parentY === undefined) return;
+            const edgeKey = `${n.parentId}->${n.id}`;
+            if (pathEdgeSet.has(edgeKey) !== isPath) return;
+            const pNode = nodeMap.get(n.parentId);
+            const edgeAlpha = isPath
+              ? n.edgeAlpha !== undefined
+                ? n.edgeAlpha
+                : n.alpha
+              : getEdgeAlpha(n, pNode);
 
-          connectors.push({
-            id: `edge:${n.parentId}->${n.id}`,
-            route: 'verticalExitArrow',
-            x1,
-            y1,
-            x2,
-            y2,
-            exitY,
-            useVerticalExit: y2 > exitY + 12,
-            bend: 8 * pScale,
-            color: isPath ? theme.PATH_EDGE : theme.PTR_BLUE,
-            lineWidth,
-            head: Math.min(15, Math.max(11, lineWidth * 4.8)),
-            alpha: edgeAlpha
+            vc.createTreeStructEdge(theme, scene, {
+              id: `edge:${edgeKey}`,
+              parentX: n.parentX,
+              parentY: n.parentY,
+              childX: n.x,
+              childY: n.y,
+              side: n.side,
+              pScale: pNode ? pNode.scale : 1,
+              cScale: n.scale,
+              ptrW: BST_METRICS.structPtrW,
+              metaW: 0,
+              gap: BST_METRICS.structCellGap,
+              h: BST_METRICS.structH,
+              color: isPath ? theme.PATH_EDGE : theme.PTR_BLUE,
+              lineWidth: isPath ? T.structPathEdgeWidth : T.structEdgeWidth,
+              dotColor: theme.PTR_BLUE,
+              alpha: edgeAlpha
+            });
           });
-          dots.push({ x: x1, y: y1, r: 4.2 * pScale, color: theme.PTR_BLUE, alpha: edgeAlpha });
         };
 
-        nodesToDraw.forEach(n => {
-          if (!pathEdgeSet.has(`${n.parentId}->${n.id}`)) compileStructEdge(n, false);
-        });
-        nodesToDraw.forEach(n => {
-          if (pathEdgeSet.has(`${n.parentId}->${n.id}`)) compileStructEdge(n, true);
-        });
+        emitStructEdgeGroup(false);
+        emitStructEdgeGroup(true);
       } else {
         const r = BST_METRICS.nodeRadius;
-        const emitCircleEdge = (n, isPath) => {
-          if (n.parentX === undefined || n.parentY === undefined) return;
-          const pNode = nodeMap.get(n.parentId);
-          const dx = n.x - n.parentX;
-          const dy = n.y - n.parentY;
-          const len = Math.hypot(dx, dy);
-          const rStart = r * (pNode ? pNode.scale : 1);
-          const rEnd = r * n.scale;
-          if (len <= rStart + rEnd) return;
-          const ux = dx / len;
-          const uy = dy / len;
-          const edgeAlpha = isPath ? (n.edgeAlpha !== undefined ? n.edgeAlpha : n.alpha) : getEdgeAlpha(n, pNode);
 
-          backConnectors.push({
-            id: isPath ? `pathedge:${n.parentId}->${n.id}` : `edge:${n.parentId}->${n.id}`,
-            route: 'line',
-            x1: n.parentX + ux * rStart,
-            y1: n.parentY + uy * rStart,
-            x2: n.x - ux * rEnd,
-            y2: n.y - uy * rEnd,
-            color: isPath ? theme.PATH_EDGE : theme.PTR_BLUE,
-            lineWidth: isPath ? 4.5 : 2.5,
-            roundCap: isPath,
-            alpha: edgeAlpha
+        const emitCircleEdgeGroup = isPath => {
+          nodesToDraw.forEach(n => {
+            if (n.parentX === undefined || n.parentY === undefined) return;
+            const edgeKey = `${n.parentId}->${n.id}`;
+            if (pathEdgeSet.has(edgeKey) !== isPath) return;
+            const pNode = nodeMap.get(n.parentId);
+            const edgeAlpha = isPath
+              ? n.edgeAlpha !== undefined
+                ? n.edgeAlpha
+                : n.alpha
+              : getEdgeAlpha(n, pNode);
+
+            vc.createTreeCircleEdge(theme, scene, {
+              id: isPath ? `pathedge:${edgeKey}` : `edge:${edgeKey}`,
+              from: { x: n.parentX, y: n.parentY, scale: pNode ? pNode.scale : 1 },
+              to: n,
+              r,
+              variant: isPath ? 'path' : 'normal',
+              alpha: edgeAlpha
+            });
           });
         };
 
-        nodesToDraw.forEach(n => {
-          if (!pathEdgeSet.has(`${n.parentId}->${n.id}`)) emitCircleEdge(n, false);
-        });
-        nodesToDraw.forEach(n => {
-          if (pathEdgeSet.has(`${n.parentId}->${n.id}`)) emitCircleEdge(n, true);
-        });
+        emitCircleEdgeGroup(false);
+        emitCircleEdgeGroup(true);
 
         const compileNullSide = (n, side, baseAlpha) => {
           const isActive = Boolean(activeNull && activeNull.nodeId === n.id && activeNull.side === side);
           if (!showNulls && !isActive) return;
           const col = isActive && activeNull ? resolveColorKey(theme, activeNull.colorKey) : theme.PTR_BLUE;
-          const spread = isActive ? 8 : 8;
-          const drop = isActive ? 15 : 15;
-          const dir = side === 'L' ? -1 : 1;
-          const x1 = n.x + r * 0.5 * dir;
-          const y1 = n.y + r * 0.8;
-          const x2 = n.x + (r + spread) * dir;
-          const y2 = n.y + r + drop;
-
-          backConnectors.push({
+          vc.createTreeNullIndicator(theme, scene, {
             id: `null:${n.id}:${side}`,
-            route: 'nullTick',
-            x1,
-            y1,
-            x2,
-            y2,
-            perpSize: isActive ? 9 : 6,
+            pillId: `nullpill:${n.id}:${side}`,
+            x: n.x,
+            y: n.y,
+            r,
+            side,
+            isActive,
             color: col,
-            lineWidth: isActive ? 3.5 : 2.5,
             alpha: baseAlpha
           });
-
-          if (isActive) {
-            overlays.push({
-              id: `nullpill:${n.id}:${side}`,
-              kind: 'pill',
-              x: x2,
-              y: y2 + 3 + 7.5,
-              h: 15,
-              padX: 10,
-              radius: 4,
-              fill: theme.PILL_BG,
-              stroke: col,
-              lineWidth: 1.4,
-              text: 'null',
-              textColor: col,
-              font: '700 9.5px "Consolas", monospace',
-              alpha: baseAlpha
-            });
-          }
         };
 
         nodesToDraw.forEach(n => {
@@ -805,162 +570,83 @@
 
           const alpha = getAlpha(n);
           const isHovered = hoveredRecordId === `node:${n.id}`;
-          records.push(compileCircleNode(n, theme, showDH, isHovered, alpha));
+          const { fill, textColor } = getNodeColors(n.colorKey, theme);
+
+          const badges = [];
+          if (showDH) {
+            badges.push(
+              {
+                x: -r * T.badgeOffsetFactor,
+                y: -r * T.badgeOffsetFactor,
+                r: T.badgeRadius,
+                fill: theme.BADGE_BG,
+                stroke: theme.BADGE_DEPTH,
+                lineWidth: 1.5,
+                text: `${n.depth}`,
+                textColor: theme.BADGE_DEPTH,
+                font: std.fonts.treeDepthBadge
+              },
+              {
+                x: r * T.badgeOffsetFactor,
+                y: -r * T.badgeOffsetFactor,
+                r: T.badgeRadius,
+                fill: theme.BADGE_BG,
+                stroke: theme.PTR_BLUE,
+                lineWidth: 1.5,
+                text: `${n.height}`,
+                textColor: theme.PTR_BLUE,
+                font: std.fonts.treeDepthBadge
+              }
+            );
+          }
+
+          vc.createTreeCircleNode(theme, scene, {
+            id: `node:${n.id}`,
+            entityId: n.id,
+            payload: n,
+            relatedIds: subtreeGroups.get(n.id),
+            x: n.x,
+            y: n.y,
+            r,
+            scale: n.scale,
+            alpha,
+            fill,
+            textColor,
+            value: n.val,
+            ringColor: isHovered ? theme.RING_FOCUS : null,
+            badges,
+            tooltip: buildTooltip(n, theme, r)
+          });
         });
       }
 
-      const getLineGeometry = (fromX, fromY, toX, toY) => {
-        const dx = toX - fromX;
-        const dy = toY - fromY;
-        const len = Math.hypot(dx, dy) || 1;
-        const ux = dx / len;
-        const uy = dy / len;
-        const pad = (structView ? hh : BST_METRICS.nodeRadius) + 5;
-        return {
-          startX: fromX + ux * pad,
-          startY: fromY + uy * pad,
-          endX: toX - ux * (pad + 1),
-          endY: toY - uy * (pad + 1)
-        };
-      };
-
-      for (const arr of arrowsToDraw) {
-        const n1 = nodeMap.get(arr.from);
-        const n2 = nodeMap.get(arr.to);
-        if (n1 && n2) {
-          const { startX, startY, endX, endY } = getLineGeometry(n1.x, n1.y, n2.x, n2.y);
-          connectors.push({
-            id: `replace:${arr.from}->${arr.to}`,
-            route: 'straight',
-            x1: startX,
-            y1: startY,
-            x2: endX,
-            y2: endY,
-            color: theme.RED,
-            lineWidth: 3,
-            head: 15,
-            alpha: 1
-          });
-        }
-      }
-
-      if (transferInfo) {
-        const n1 = nodeMap.get(transferInfo.from);
-        const n2 = nodeMap.get(transferInfo.to);
-        if (n1 && n2) {
-          const { startX, startY, endX, endY } = getLineGeometry(n1.x, n1.y, n2.x, n2.y);
-          connectors.push({
-            id: 'transfer:line',
-            route: 'straight',
-            x1: startX,
-            y1: startY,
-            x2: endX,
-            y2: endY,
-            color: theme.RED,
-            lineWidth: 3,
-            dashed: true,
-            showHead: false,
-            alpha: 0.55
-          });
-
-          const px = startX + (endX - startX) * transferInfo.t;
-          const py = startY + (endY - startY) * transferInfo.t;
-          overlays.push({
-            id: 'transfer:pill',
-            kind: 'pill',
-            x: px,
-            y: py,
-            h: 24,
-            padX: 14,
-            radius: 12,
-            fill: theme.PIVOT,
-            stroke: theme.TEXT_ON_SOLID,
-            lineWidth: 2,
-            text: String(transferInfo.val),
-            textColor: theme.TEXT_ON_SOLID,
-            font: '700 13px "Segoe UI", Arial, sans-serif',
-            alpha: 1
-          });
-        }
-      }
+      vc.createTreeTransfer(theme, scene, {
+        nodeHalfH: structView ? hh : BST_METRICS.nodeRadius,
+        arrows: arrowsToDraw.map(arr => ({
+          ...arr,
+          fromNode: nodeMap.get(arr.from),
+          toNode: nodeMap.get(arr.to)
+        })),
+        transfer: transferInfo
+          ? {
+              ...transferInfo,
+              fromNode: nodeMap.get(transferInfo.from),
+              toNode: nodeMap.get(transferInfo.to)
+            }
+          : null
+      });
 
       if (floatingInfo) {
-        const { x, y, scale, alpha, value, targetX, targetY, targetVal, isNullTarget, pillOnly, showDecision } =
-          floatingInfo;
-        const r = BST_METRICS.nodeRadius;
-
-        if (!pillOnly) {
-          if (!isNullTarget && y < targetY - hh) {
-            overlays.push({
-              id: 'floating:tether',
-              kind: 'dashedLine',
-              x1: x,
-              y1: y + r * scale,
-              x2: targetX,
-              y2: targetY - hh,
-              color: theme.NEW,
-              lineWidth: 2,
-              alpha
-            });
-          }
-
-          const str = String(value);
-          const fontSize = str.length <= 2 ? 21 : str.length === 3 ? 17 : str.length === 4 ? 14 : 11;
-          records.push({
-            id: 'floating:node',
-            interactive: false,
-            shape: 'circle',
-            x,
-            y,
-            r,
-            scale,
-            alpha,
-            fill: theme.NEW,
-            stroke: theme.NEW,
-            lineWidth: 3,
-            text: str,
-            textColor: theme.TEXT_ON_SOLID,
-            font: `700 ${fontSize}px "Segoe UI", Arial, sans-serif`,
-            badges: []
-          });
-        }
-
-        if (showDecision && targetVal !== undefined) {
-          let text;
-          let pillColor;
-          if (value < targetVal) {
-            text = `${value} < ${targetVal} → L`;
-            pillColor = theme.VISIT;
-          } else if (value > targetVal) {
-            text = `${value} > ${targetVal} → R`;
-            pillColor = theme.VISIT;
-          } else {
-            text = `${value} = ${targetVal}`;
-            pillColor = theme.FOUND;
-          }
-
-          overlays.push({
-            id: 'floating:decision',
-            kind: 'pill',
-            x: pillOnly ? x : x + r + 10 + (text.length * 3.5 + 8),
-            y,
-            h: 22,
-            padX: 14,
-            radius: 11,
-            fill: theme.PILL_BG,
-            stroke: pillColor,
-            lineWidth: 1.5,
-            text,
-            textColor: theme.PILL_TEXT,
-            font: '700 11.5px "Segoe UI", Arial, sans-serif',
-            alpha
-          });
-        }
+        vc.createTreeFloatingProbe(theme, scene, {
+          ...floatingInfo,
+          r: BST_METRICS.nodeRadius,
+          targetHalfH: hh
+        });
       }
 
-      return { guides, backConnectors, records, pointers, connectors, dots, overlays, screenOverlays };
+      return scene.build();
     }
-  };
+  });
 
   bst.BSTSceneCompiler = BSTSceneCompiler;
 })(globalThis);

@@ -112,27 +112,29 @@
         cells: extra.cells || buildCells(vals, cap, this.storage, storageOverride, extra),
         size: snapSize,
         capacity: cap,
-        shouldFit: Boolean(extra.fitCamera || extra.shouldFit),
+        shouldFit: Boolean(extra.shouldFit),
         ...extra
       };
       delete meta.pause;
       delete meta.visualOnly;
       delete meta.keepStatus;
-      delete meta.fitCamera;
 
-      return {
-        state: {
+      const shouldFit = Boolean(extra.shouldFit);
+      return AlgoStruct.core.createStepSnapshot(
+        {
           values: [...vals].slice(0, snapSize),
           capacity: cap,
           storage: storageOverride ? [...storageOverride] : [...this.storage]
         },
-        meta,
-        visualOnly,
-        keepStatus: Boolean(extra.keepStatus),
-        pause: extra.pause !== undefined ? extra.pause : false,
-        shouldFit: Boolean(extra.fitCamera || extra.shouldFit),
-        text: cleanText || (visualOnly && !extra.keepStatus ? '' : 'Ready.')
-      };
+        {
+          meta,
+          kind: visualOnly ? 'transition' : 'step',
+          status: visualOnly ? (extra.keepStatus ? 'keep' : 'clear') : 'update',
+          pause: extra.pause !== undefined ? extra.pause : 0,
+          shouldFit,
+          text: cleanText || (visualOnly && !extra.keepStatus ? '' : 'Ready.')
+        }
+      );
     }
 
     buildIdleSnapshot(text = 'Sample SortedArraySet initialized. Select an operation or enter a value.') {
@@ -216,7 +218,7 @@
           range: [left, right],
           finder,
           searchBoxes: boxes(),
-          fitCamera: false,
+          shouldFit: false,
           pause: true,
           ...extra
         });
@@ -224,7 +226,7 @@
       snaps.push(
         snap(`Finder created for ${e}; binary search starts on [0 .. ${Math.max(0, vals.length - 1)}].`, {
           flashFinder: 'left',
-          fitCamera: true
+          shouldFit: true
         })
       );
 
@@ -270,7 +272,7 @@
               searchCompare: cmpResult
             })
           );
-          return { snaps, found: true, index: mid };
+          return { snaps, found: true, index: mid, finder: { ...finder } };
         } else if (e > midVal) {
           left = mid + 1;
           finder = { ...finder };
@@ -300,7 +302,27 @@
           flashCells: left < cap ? [left] : []
         })
       );
-      return { snaps, found: false, index: left };
+      return { snaps, found: false, index: left, finder: { ...finder } };
+    }
+
+    attachFinder(snaps, startIndex, finder) {
+      if (!finder) return;
+      for (let i = startIndex; i < snaps.length; i++) {
+        const meta = snaps[i]?.meta;
+        if (meta && !meta.finder) {
+          meta.finder = { ...finder };
+        }
+      }
+    }
+
+    finderGcSnapshot(vals, cap, finder, extra = {}) {
+      return this.snapshot('Method returns; local Finder leaves scope and is reclaimed by GC.', vals, cap, {
+        size: vals.length,
+        finder: { ...finder },
+        crossFinder: true,
+        pause: true,
+        ...extra
+      });
     }
 
     reallocCells(vals, oldCap, newCap, copiedCount = 0) {
@@ -348,7 +370,7 @@
         cells: this.reallocCells(vals, oldCap, newCap, copiedCount),
         labels: this.reallocLabels(oldCap, newCap, extra.greenArraySource),
         arrayPointerId: 'old0',
-        fitCamera: true,
+        shouldFit: true,
         ...extra
       });
     }
@@ -359,7 +381,7 @@
         size: vals.length,
         capacity: newCap,
         cells: finalCells,
-        fitCamera: true,
+        shouldFit: true,
         ...extra
       });
     }
@@ -430,7 +452,7 @@
         this.reallocFinalSnapshot('Visualization only: elements pointer assignment highlights cleared.', vals, newCap, {
           capacity: cap,
           visualOnly: true,
-          fitCamera: true
+          shouldFit: true
         })
       );
       snaps.push(this.reallocFinalSnapshot(`Capacity is now ${newCap}.`, vals, newCap, { pause: true }));
@@ -447,7 +469,9 @@
 
       for (const e of inputList) {
         const fs = this.finderSnaps(e, curVals, curCap);
+        const finder = fs.finder;
         snaps.push(...fs.snaps);
+        const opStart = snaps.length;
 
         if (fs.found) {
           anyUpdated = true;
@@ -533,6 +557,8 @@
           );
 
           curVals = updatedVals;
+          this.attachFinder(snaps, opStart, finder);
+          snaps.push(this.finderGcSnapshot(curVals, curCap, finder));
           continue;
         }
 
@@ -656,6 +682,8 @@
             pause: true
           })
         );
+        this.attachFinder(snaps, opStart, finder);
+        snaps.push(this.finderGcSnapshot(curVals, curCap, finder));
       }
 
       const finalStorage = makeDisplayStorage(curVals, curCap);
@@ -694,10 +722,18 @@
 
       for (const e of inputList) {
         const fs = this.finderSnaps(e, curVals, curCap);
+        const finder = fs.finder;
         snaps.push(...fs.snaps);
+        const opStart = snaps.length;
 
         if (!fs.found) {
           snaps.push(this.snapshot(`Element ${e} was not found. Deletion skipped.`, curVals, curCap, { pause: true }));
+          this.attachFinder(snaps, opStart, finder);
+          snaps.push(
+            this.finderGcSnapshot(curVals, curCap, finder, {
+              storage: makeDisplayStorage(curVals, curCap)
+            })
+          );
           continue;
         }
 
@@ -751,6 +787,8 @@
               pause: true
             })
           );
+          this.attachFinder(snaps, opStart, finder);
+          snaps.push(this.finderGcSnapshot(curVals, curCap, finder, { storage: finalStorage }));
           continue;
         }
 
@@ -867,6 +905,8 @@
             pause: true
           })
         );
+        this.attachFinder(snaps, opStart, finder);
+        snaps.push(this.finderGcSnapshot(curVals, curCap, finder, { storage: finalStorage }));
       }
 
       const finalStorage = makeDisplayStorage(curVals, curCap);
@@ -897,7 +937,11 @@
       const snaps = [
         this.snapshot(`Checking contains(${e})...`, this.values, this.capacity),
         ...fs.snaps,
-        this.snapshot(`contains(${e}) returned ${fs.found}.`, this.values, this.capacity, { pause: true }),
+        this.snapshot(`contains(${e}) returned ${fs.found}.`, this.values, this.capacity, {
+          finder: { ...fs.finder },
+          pause: true
+        }),
+        this.finderGcSnapshot(this.values, this.capacity, fs.finder),
         this.snapshot(`contains(${e}) = ${fs.found}. Ready.`, this.values, this.capacity, {
           visualOnly: true,
           keepStatus: true
@@ -1163,12 +1207,12 @@
           cells: [],
           size: B.length,
           capacity: resultCap,
-          shouldFit: Boolean(extra.fitCamera)
+          shouldFit: Boolean(extra.shouldFit)
         },
         visualOnly,
         keepStatus: Boolean(extra.keepStatus),
         pause: true,
-        shouldFit: Boolean(extra.fitCamera),
+        shouldFit: Boolean(extra.shouldFit),
         text: visualOnly && !extra.keepStatus ? '' : cleanText || 'Ready.'
       };
     }
@@ -1184,7 +1228,7 @@
 
       const snaps = [
         this.opScene(kind, L, R, B, i, j, 'Visualization only: laying out set1, set2, and empty result set.', {
-          fitCamera: true,
+          shouldFit: true,
           resultCap,
           set1Cap: LCap,
           visualOnly: true
@@ -1202,7 +1246,7 @@
           this.opScene(kind, L, R, B, i, j, `Result array full -> doubling capacity to ${resultCap}.`, {
             resultCap,
             flashBuilderElements: true,
-            fitCamera: true,
+            shouldFit: true,
             set1Cap: LCap
           })
         );
@@ -1288,7 +1332,7 @@
         this.opScene('', L, R, B, i, j, 'Visualization only: isolating result set.', {
           resultCap,
           onlyResult: true,
-          fitCamera: true,
+          shouldFit: true,
           set1Cap: LCap,
           visualOnly: true
         })
@@ -1298,7 +1342,7 @@
       snaps.push(
         this.snapshot(`Result moved to main SortedArraySet (${kind}).`, B, resultCap, {
           pause: true,
-          fitCamera: true,
+          shouldFit: true,
           storage: finalStorage,
           visualOnly: true
         })

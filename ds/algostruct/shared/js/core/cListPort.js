@@ -5,22 +5,18 @@
     const { Renderer, VISUAL } = domain;
     const renderer = new Renderer(null, null, core.CORE_THEMES.light);
     const maxScale = isArray ? 1.22 : 1.25;
-    function camera(bounds, width, height) {
-      const scale = Math.min(maxScale, Math.max(0.2, Math.min(
-        width / (bounds.maxX - bounds.minX + 150),
-        height / (bounds.maxY - bounds.minY + 150)
-      )));
-      return {
-        scale,
-        x: width / 2 - (bounds.minX + bounds.maxX) / 2 * scale,
-        y: height / 2 - (bounds.minY + bounds.maxY) / 2 * scale
-      };
-    }
-
     domain.themes = core.CORE_THEMES;
     domain.layout = {
       baseMorphSpeed: 2.5,
-      fitGlobalOnStart: true,
+      cameraPolicy: {
+        profile: 'horizontalFlow',
+        padX: 150,
+        padY: 150,
+        minScale: 0.2,
+        maxScale,
+        legendSafeLeft: 0,
+        defaultBounds: () => renderer.getSceneBounds(null)
+      },
       resolve(snapshot) {
         const scene = { ...snapshot.meta };
         if (isArray) {
@@ -31,9 +27,7 @@
         }
         return { scene, bounds: { ...renderer.getSceneBounds(scene), hasNodes: true } };
       },
-      getBounds(resolved) { return resolved.bounds; },
-      fitCamera: camera,
-      defaultCamera(width, height) { return camera(renderer.getSceneBounds(null), width, height); }
+      getBounds(resolved) { return resolved.bounds; }
     };
     domain.sceneCompiler = {
       handlesInterpolation: true,

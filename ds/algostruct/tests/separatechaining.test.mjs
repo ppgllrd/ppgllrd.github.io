@@ -52,12 +52,12 @@ test('SeparateChainingLayout resolves bounds and legend-safe camera in normal an
   for (const snap of [normal, rehash]) {
     const resolved = domain.layout.resolve(snap);
     assert.equal(resolved.bounds.hasNodes, true);
-    const cam = domain.layout.fitCamera(resolved.bounds, 1440, 900);
+    const cam = AlgoStruct.core.computeFittedCamera(domain.layout, resolved.bounds, 1440, 900);
     assert.ok(cam.scale >= 0.15 && cam.scale <= 1.8);
     assert.ok(resolved.bounds.minX * cam.scale + cam.x >= 247.9);
   }
 
-  const defCam = domain.layout.defaultCamera(1440, 900);
+  const defCam = AlgoStruct.core.computeDefaultCamera(domain.layout, 1440, 900);
   assert.ok(defCam.scale >= 0.15 && defCam.scale <= 1.8);
 });
 

@@ -4,26 +4,15 @@
   const ui = AlgoStruct.ui;
   const avl = AlgoStruct.domains.avl;
 
+  const createAVLRecorder = (state, text = '') =>
+    new core.TraceRecorder(state, avl.emptyAVLMeta(), text, 0, { getLayoutKey: s => s });
+
   function buildInitialAVL() {
     const tree = new avl.AVLTree(null);
     const silent = { emit() {} };
     for (const v of [30, 15, 45, 10, 25]) tree.insert(v, silent);
-    const rec = new core.TraceRecorder(tree.root, avl.emptyAVLMeta(), avl.descriptor.defaultStatus);
+    const rec = createAVLRecorder(tree.root, avl.descriptor.defaultStatus);
     return { state: tree.root, snapshots: rec.snapshots };
-  }
-
-  function performUndo(engine, domainState) {
-    if (engine.isBusy()) return;
-    const restored = engine.restoreHistory();
-    if (restored === undefined) return;
-    const rec = new core.TraceRecorder(domainState, avl.emptyAVLMeta());
-    rec.emit(restored, { meta: avl.emptyAVLMeta(), text: 'Undo successful.' });
-    engine.runOperation(rec.snapshots, {
-      nextState: restored,
-      instant: false,
-      recordHistory: false,
-      logText: 'Undo'
-    });
   }
 
   AlgoStruct.registerApp('avl', {
@@ -41,7 +30,14 @@
       { key: 'structView', label: 'Implementation', title: 'Toggle memory struct layout', relayout: true }
     ],
     buildInitial: buildInitialAVL,
-    onUndo: performUndo,
+    undo: {
+      instant: false,
+      buildSnapshots(restored, domainState) {
+        const rec = createAVLRecorder(domainState);
+        rec.emit(restored, { meta: avl.emptyAVLMeta(), text: 'Undo successful.' });
+        return rec.snapshots;
+      }
+    },
     getStats(domainState) {
       const stats = avl.TreeUtils.formatSummary(domainState);
       return {
@@ -63,52 +59,26 @@
     createToolbar({ engine, getState }) {
       let instant = false;
       const inputCtrl = ui.createLabeledInput({
+        preset: 'intList',
         id: 'avl-value-input',
-        label: 'Integer value(s)',
-        srOnlyLabel: true,
-        placeholder: 'e.g. 25 or 10,20,30',
-        title: 'Enter an integer or comma-separated integers (Enter = Insert)',
-        className: 'w-avl',
         onEnter: () => handleInsert()
       });
 
-      const parseInputValues = (singleOnly = false) => {
-        const raw = inputCtrl.input.value.trim();
-        if (!raw) {
-          ui.flashInputError(inputCtrl.input, 750);
-          engine.setStatus('Please enter an integer first.');
-          return null;
-        }
-        const parts = raw.split(/[\s,;]+/).filter(Boolean);
-        if (singleOnly && parts.length > 1) {
-          ui.flashInputError(inputCtrl.input, 750);
-          engine.setStatus('Search accepts a single integer.');
-          return null;
-        }
-        const values = [];
-        for (const p of parts) {
-          if (!/^-?\d+$/.test(p)) {
-            ui.flashInputError(inputCtrl.input, 750);
-            engine.setStatus(`Invalid integer: "${p}"`);
-            return null;
-          }
-          const num = parseInt(p, 10);
-          if (num < -9999 || num > 99999) {
-            ui.flashInputError(inputCtrl.input, 750);
-            engine.setStatus('Values must be between -9999 and 99999.');
-            return null;
-          }
-          values.push(num);
-        }
-        return values;
-      };
+      const parseInputValues = (singleOnly = false) =>
+        ui.parseIntListInput(inputCtrl.input, engine, {
+          singleOnly,
+          singleMessage: 'Search accepts a single integer.',
+          min: -9999,
+          max: 99999,
+          duration: 750
+        });
 
       const handleInsert = () => {
         const values = parseInputValues(false);
         if (!values || engine.isBusy()) return;
         const domainState = getState();
         const tree = new avl.AVLTree(domainState);
-        const recorder = new core.TraceRecorder(tree.root, avl.emptyAVLMeta());
+        const recorder = createAVLRecorder(tree.root);
         for (const v of values) tree.insert(v, recorder);
         engine.runOperation(recorder.snapshots, {
           nextState: tree.root,
@@ -125,7 +95,7 @@
         if (!values || engine.isBusy()) return;
         const domainState = getState();
         const tree = new avl.AVLTree(domainState);
-        const recorder = new core.TraceRecorder(tree.root, avl.emptyAVLMeta());
+        const recorder = createAVLRecorder(tree.root);
         for (const v of values) tree.delete(v, recorder);
         engine.runOperation(recorder.snapshots, {
           nextState: tree.root,
@@ -142,7 +112,7 @@
         if (!values || engine.isBusy()) return;
         const domainState = getState();
         const tree = new avl.AVLTree(domainState);
-        const recorder = new core.TraceRecorder(tree.root, avl.emptyAVLMeta());
+        const recorder = createAVLRecorder(tree.root);
         tree.search(values[0], recorder);
         engine.runOperation(recorder.snapshots, {
           nextState: tree.root,
@@ -159,7 +129,7 @@
         const tree = new avl.AVLTree(null);
         const silent = { emit() {} };
         for (const v of setupValues) tree.insert(v, silent);
-        const recorder = new core.TraceRecorder(tree.root, avl.emptyAVLMeta(), setupMsg);
+        const recorder = createAVLRecorder(tree.root, setupMsg);
         actionFn(tree, recorder);
         engine.runOperation(recorder.snapshots, {
           nextState: tree.root,
@@ -177,7 +147,7 @@
         const values = new Set();
         while (values.size < 12) values.add(Math.floor(Math.random() * 99) + 1);
         const arr = [...values];
-        const recorder = new core.TraceRecorder(null, avl.emptyAVLMeta());
+        const recorder = createAVLRecorder(null);
         for (const v of arr) tree.insert(v, recorder);
         engine.runOperation(recorder.snapshots, {
           nextState: tree.root,
@@ -289,12 +259,7 @@
           instant = v;
         }
       });
-      const undoBtn = ui.createBtn({
-        label: 'Undo',
-        color: 'violet',
-        title: 'Undo last modification (Ctrl+Z)',
-        onClick: () => performUndo(engine, getState())
-      });
+      const undoBtn = ui.createUndoButton({ appId: 'avl', engine, getState });
       const clearBtn = ui.createBtn({
         label: 'Clear',
         color: 'slate',
@@ -331,8 +296,13 @@
         setInputValue(val) {
           inputCtrl.input.value = val;
         },
-        update({ isBusy, canUndo }) {
+        update({ isBusy, canUndo, domainState }) {
           for (const b of actionButtons) b.disabled = isBusy;
+          const isEmpty = !domainState;
+          const emptyHint = 'Disabled: the tree is empty.';
+          ui.setBtnAvailability(deleteBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(searchBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(clearBtn, isBusy, isEmpty, 'Disabled: the tree is already empty.');
           undoBtn.disabled = isBusy || !canUndo;
         }
       };

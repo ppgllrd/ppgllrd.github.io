@@ -2,14 +2,16 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { loadAlgoStruct } from './helpers/loadRuntime.mjs';
 
-const AlgoStruct = loadAlgoStruct(['apps/singly/model.js', 'apps/singly/adapter.js']);
+const AlgoStruct = loadAlgoStruct(['apps/singly/model.js', 'apps/singly/layout.js', 'apps/singly/adapter.js']);
 const {
   EMPTY_SLL_ITEMS,
   SINGLY_VISUAL,
+  SinglyLayout,
   SinglyLinkedListModel,
   SinglyListNode,
   SinglyListUtils,
   SinglySnapshotRecorder,
+  getSinglySceneBounds,
   interpolateSinglyMeta
 } = AlgoStruct.domains.singly;
 
@@ -124,4 +126,32 @@ test('length emits size box at exact coordinates and clear produces dangling poi
     s => s.meta.firstDangling === true && s.meta.ptrs?.some(p => p.label === 'p_delete' && p.dangling)
   );
   assert.ok(danglingSnap, 'expected dangling p_first and p_delete after freeing head node');
+});
+
+test('SinglyLayout uses fitGlobalOnStart and keeps vertical/left bounds steady across operations', () => {
+  assert.equal(SinglyLayout.cameraPolicy.fitGlobalOnStart, true);
+
+  const runTrace = fn => {
+    const model = new SinglyLinkedListModel(seedList([12, 24, 37, 45]));
+    const rec = new SinglySnapshotRecorder(model.items);
+    fn(model, rec);
+    return rec.snapshots;
+  };
+
+  for (const [label, snaps] of [
+    ['prepend', runTrace((m, r) => m.prepend(5, r))],
+    ['append', runTrace((m, r) => m.append(60, r))],
+    ['insert', runTrace((m, r) => m.insert(2, 30, r))],
+    ['deleteAt', runTrace((m, r) => m.deleteAt(1, r))],
+    ['get', runTrace((m, r) => m.get(2, r))],
+    ['length', runTrace((m, r) => m.length(r))]
+  ]) {
+    const firstB = getSinglySceneBounds(snaps[0].meta);
+    for (let i = 1; i < snaps.length; i++) {
+      const b = getSinglySceneBounds(snaps[i].meta);
+      assert.equal(b.minX, firstB.minX, `${label} snap ${i}: minX shifted`);
+      assert.equal(b.minY, firstB.minY, `${label} snap ${i}: minY shifted`);
+      assert.equal(b.maxY, firstB.maxY, `${label} snap ${i}: maxY shifted`);
+    }
+  }
 });

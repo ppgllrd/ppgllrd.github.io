@@ -363,9 +363,14 @@
         ? {
             ...(rawT > 0.5 ? snapB.finder : snapA.finder),
             x: lerp(snapA.finder.x, snapB.finder.x, t),
-            y: lerp(snapA.finder.y, snapB.finder.y, t)
+            y: lerp(snapA.finder.y, snapB.finder.y, t),
+            alpha: lerp(snapA.finder.alpha ?? 1, snapB.finder.alpha ?? 1, t)
           }
-        : snapB.finder || null;
+        : snapB.finder
+          ? { ...snapB.finder, alpha: Math.min(1, t / 0.85) }
+          : snapA.finder && t < 0.85
+            ? { ...snapA.finder, alpha: Math.max(0, 1 - t / 0.85) }
+            : null;
 
     const hideCells = rawT > 0.5;
     const clearHighlights = rawT > 0.02 && rawT < 0.98;
@@ -400,6 +405,7 @@
       flashCells: flash('flashCells'),
       flashValueCells: flash('flashValueCells'),
       flashCellIds: flash('flashCellIds'),
+      crossFinder: clearHighlights ? false : Boolean(ref.crossFinder),
       crossObjectIds: clearHighlights ? [] : ref.crossObjectIds || [],
       crossObjects: clearHighlights ? [] : ref.crossObjects || [],
       crossCells: clearHighlights ? [] : ref.crossCells || []

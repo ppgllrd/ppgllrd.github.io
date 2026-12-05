@@ -11,25 +11,6 @@
     return { state, snapshots: trace.snapshots };
   }
 
-  function performUndo(engine) {
-    if (engine.isBusy()) return;
-    const restored = engine.restoreHistory();
-    if (!restored) return;
-    const tr = playlist.createPlayListTrace(restored);
-    tr.emit('Undo successful.', tr.nodes, {
-      first: restored.items[0]?.id ?? null,
-      playing: restored.playingId,
-      statsState: restored,
-      visualOnly: false
-    });
-    engine.runOperation(tr.snapshots, {
-      nextState: restored,
-      instant: true,
-      recordHistory: false,
-      logText: 'Undo'
-    });
-  }
-
   AlgoStruct.registerApp('playlist', {
     descriptor: playlist.descriptor,
     layoutEngine: playlist.DoublyLinkedListLayout,
@@ -37,7 +18,19 @@
     initialViewOpts: { stepMode: false },
     viewOptionDefs: [],
     buildInitial: buildInitialPlayList,
-    onUndo: engine => performUndo(engine),
+    undo: {
+      instant: true,
+      buildSnapshots(restored) {
+        const tr = playlist.createPlayListTrace(restored);
+        tr.emit('Undo successful.', tr.nodes, {
+          first: restored.items[0]?.id ?? null,
+          playing: restored.playingId,
+          statsState: restored,
+          visualOnly: false
+        });
+        return tr.snapshots;
+      }
+    },
     getStats(domainState) {
       const size = playlist.ListUtils.getSize(domainState);
       const first = playlist.ListUtils.getFirst(domainState);
@@ -72,22 +65,22 @@
       let instant = false;
 
       const songCtrl = ui.createLabeledInput({
+        preset: 'shortText',
         id: 'playlist-song-input',
         label: 'Song',
         maxLength: 24,
-        placeholder: 'song name',
-        title: 'Song title (max 24 chars). Press Enter to Insert end',
-        className: 'w-playlist',
+        placeholder: 'song title',
+        title: 'Song title (max 24 chars). Enter = Insert end.',
         onEnter: () => handleInsertEnd()
       });
 
       const targetCtrl = ui.createLabeledInput({
+        preset: 'shortText',
         id: 'playlist-target-input',
         label: 'Target',
         maxLength: 24,
         placeholder: 'existing song',
-        title: 'Existing song title used by Insert after / Insert before',
-        className: 'w-playlist'
+        title: 'Existing song title used by Insert after / Insert before.'
       });
 
       const readRequired = (ctrl, label) => {
@@ -353,12 +346,7 @@
           instant = v;
         }
       });
-      const undoBtn = ui.createBtn({
-        label: 'Undo',
-        color: 'violet',
-        title: 'Undo last modification (Ctrl+Z)',
-        onClick: () => performUndo(engine)
-      });
+      const undoBtn = ui.createUndoButton({ appId: 'playlist', engine, getState });
 
       const baseButtons = [
         insertFrontBtn,
@@ -416,11 +404,35 @@
         },
         update({ isBusy, canUndo, domainState }) {
           for (const b of baseButtons) b.disabled = isBusy;
+          const size = playlist.ListUtils.getSize(domainState);
+          const isEmpty = size === 0;
           const sortedOk = playlist.ListUtils.isSorted(domainState);
-          insertOrderBtn.disabled = isBusy || !sortedOk;
-          insertOrderBtn.title = sortedOk
-            ? 'Insert a new song in alphabetical order'
-            : 'Disabled: playlist is not sorted alphabetically';
+          const emptyHint = 'Disabled: the playlist is empty.';
+          ui.setBtnAvailability(
+            insertOrderBtn,
+            isBusy,
+            !sortedOk,
+            'Disabled: playlist is not sorted alphabetically.'
+          );
+          ui.setBtnAvailability(insertAfterBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(insertBeforeBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(delFrontBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(delSongBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(prevBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(nextBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(playingBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(printBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(
+            sortBtn,
+            isBusy,
+            size < 2 || sortedOk,
+            isEmpty
+              ? emptyHint
+              : size === 1
+                ? 'Disabled: add another song to sort.'
+                : 'Disabled: playlist is already sorted alphabetically.'
+          );
+          ui.setBtnAvailability(delAllBtn, isBusy, isEmpty, 'Disabled: the playlist is already empty.');
           undoBtn.disabled = isBusy || !canUndo;
         }
       };

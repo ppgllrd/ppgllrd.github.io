@@ -53,7 +53,19 @@
   }
 
   const LinearProbingLayout = {
-    fitGlobalOnStart: false,
+    cameraPolicy: {
+      profile: 'horizontalFlow',
+      fitGlobalOnStart: false,
+      verticalAlign: 'auto',
+      padX: null,
+      padXRatio: 0.1,
+      maxPadX: 96,
+      padY: 84,
+      safePadX: 0,
+      minScale: 0.12,
+      maxScale: 1.15,
+      defaultBounds: () => computeBounds(null)
+    },
     arrayWidth,
 
     resolve(snapshot) {
@@ -62,47 +74,8 @@
       };
     },
 
-    defaultCamera(viewWidth, viewHeight) {
-      const b = computeBounds(null);
-      const rawW = Math.max(1, b.maxX - b.minX);
-      const rawH = Math.max(1, b.maxY - b.minY);
-      const padX = Math.min(96, viewWidth * 0.1);
-      const padY = 84;
-      let scale = Math.min(1.15, Math.max(0.12, Math.min(viewWidth / (rawW + padX), viewHeight / (rawH + padY))));
-      const sceneCX = (b.minX + b.maxX) / 2;
-      const sceneCY = (b.minY + b.maxY) / 2;
-      let x = viewWidth / 2 - sceneCX * scale;
-
-      const legendSafeLeft = 248;
-      const rightSafePad = 28;
-      if (viewWidth >= 880 && b.minX * scale + x < legendSafeLeft) {
-        const availW = Math.max(200, viewWidth - legendSafeLeft - rightSafePad);
-        scale = Math.min(1.15, Math.max(0.12, Math.min(availW / rawW, viewHeight / (rawH + padY))));
-        x = legendSafeLeft + availW / 2 - sceneCX * scale;
-      }
-
-      return {
-        scale,
-        x,
-        y: viewHeight / 2 - sceneCY * scale
-      };
-    },
-
     getBounds(resolved) {
       return resolved?.bounds || computeBounds(null);
-    },
-
-    mergeBounds(b1, b2) {
-      if (!b1 || !b1.hasNodes) return b2 || computeBounds(null);
-      if (!b2 || !b2.hasNodes) return b1;
-      return {
-        minX: Math.min(b1.minX, b2.minX),
-        maxX: Math.max(b1.maxX, b2.maxX),
-        minY: Math.min(b1.minY, b2.minY),
-        maxY: Math.max(b1.maxY, b2.maxY),
-        hasNodes: true,
-        centerVertically: false
-      };
     }
   };
 

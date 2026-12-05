@@ -435,10 +435,14 @@
     }
   }
 
-  const LinearProbingSceneCompiler = {
+  const LinearProbingSceneCompiler = core.semanticScene.createCompiler({
     handlesInterpolation: true,
 
-    compile(ctx) {
+    resolveEmptyBounds() {
+      return linearprobing.LinearProbingLayout.getBounds(null);
+    },
+
+    buildScene(ctx) {
       const S = core.VISUAL_STANDARD;
       const L = linearprobing.LP_METRICS;
       const arrayWidth = linearprobing.LinearProbingLayout.arrayWidth;
@@ -653,7 +657,7 @@
         bounds: linearprobing.LinearProbingLayout.resolve(activeSnap).bounds
       });
     }
-  };
+  });
 
   linearprobing.LinearProbingSceneCompiler = LinearProbingSceneCompiler;
 })(globalThis);

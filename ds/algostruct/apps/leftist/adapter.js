@@ -282,7 +282,7 @@
     return { fill: theme.NODE_VAL_BG, textColor: theme.VAL_TEXT, isHighlighted: false };
   }
 
-  function emitCircleNode(n, theme, scene, isHovered, alpha) {
+  function emitCircleNode(n, theme, scene, isHovered, alpha, relatedIds) {
     const { LEFTIST_METRICS } = leftist;
     const vc = core.visualComponents;
     const std = core.VISUAL_STANDARD;
@@ -336,6 +336,7 @@
       id: `node:${n.id}`,
       entityId: n.id,
       payload: n,
+      relatedIds,
       x: n.x,
       y: n.y,
       r,
@@ -373,7 +374,7 @@
     });
   }
 
-  function emitStructNode(n, theme, scene, showNulls, isHovered, alpha, violationNull) {
+  function emitStructNode(n, theme, scene, showNulls, isHovered, alpha, violationNull, relatedIds) {
     const { LEFTIST_METRICS, getEmptySlotPointerY } = leftist;
     const vc = core.visualComponents;
     const vp = core.visualPrimitives;
@@ -442,6 +443,7 @@
       id: `node:${n.id}`,
       entityId: n.id,
       payload: n,
+      relatedIds,
       x: n.x,
       y: n.y,
       value: n.val,
@@ -478,10 +480,10 @@
     });
   }
 
-  const LeftistSceneCompiler = {
+  const LeftistSceneCompiler = core.semanticScene.createCompiler({
     handlesInterpolation: true,
 
-    compile(ctx) {
+    buildScene(ctx) {
       const { LEFTIST_METRICS, getEmptySlotPointerY, levelHeight, topOffset } = leftist;
       const vc = core.visualComponents;
       const std = core.VISUAL_STANDARD;
@@ -533,6 +535,7 @@
       }
 
       const nodeMap = new Map(nodesToDraw.map(n => [n.id, n]));
+      const subtreeGroups = vc.buildSubtreeGroups(nodesToDraw);
 
       const getEffectiveAlpha = n => {
         let a = n.alpha * (n.outsideCall ? 0.25 : 1);
@@ -586,7 +589,7 @@
         nodesToDraw.forEach(n => {
           const alpha = getEffectiveAlpha(n);
           const isHovered = hoveredRecordId === `node:${n.id}`;
-          emitStructNode(n, theme, scene, showNulls, isHovered, alpha, violationNull);
+          emitStructNode(n, theme, scene, showNulls, isHovered, alpha, violationNull, subtreeGroups.get(n.id));
           if (n.isSwapping) {
             vc.createTreeSwapArrow(theme, scene, {
               id: `swap:${n.id}`,
@@ -732,7 +735,7 @@
         nodesToDraw.forEach(n => {
           const alpha = getEffectiveAlpha(n);
           const isHovered = hoveredRecordId === `node:${n.id}`;
-          emitCircleNode(n, theme, scene, isHovered, alpha);
+          emitCircleNode(n, theme, scene, isHovered, alpha, subtreeGroups.get(n.id));
           if (n.isSwapping) {
             vc.createTreeSwapArrow(theme, scene, {
               id: `swap:${n.id}`,
@@ -750,7 +753,7 @@
 
       return scene.build();
     }
-  };
+  });
 
   leftist.LeftistSceneCompiler = LeftistSceneCompiler;
 })(globalThis);

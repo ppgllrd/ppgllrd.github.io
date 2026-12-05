@@ -23,7 +23,7 @@
 
   ui.createSession = function createSession(canvas, config) {
     const SceneEngine = core.SceneEngine;
-    const CORE_THEMES = config.themes || core.CORE_THEMES;
+    const CORE_THEMES = core.CORE_THEMES;
 
     let isDark = ui.readSavedTheme();
     document.documentElement.classList.toggle('dark', isDark);
@@ -101,7 +101,8 @@
         }
         if (opOpts.logText) addLog(opOpts.logText);
         notify();
-      }
+      },
+      undo: () => config.onUndo?.(engineHandle, domainState)
     };
 
     const engine = new SceneEngine(canvas, {
@@ -191,6 +192,7 @@
       stepForward: () => engine.stepForward(),
       stepBackward: () => engine.stepBackward(),
       skipToEnd: () => engine.skipToEnd(),
+      undo: () => engineHandle.undo(),
       zoomBy: mult => engine.zoomBy(mult),
       fitView: () => engine.fitCurrentScene(),
       destroy: () => engine.destroy()

@@ -106,7 +106,7 @@ test('AlgoStruct catalog exposes the apps with relative HTML links', () => {
       'singly', 'clinkedlist', 'carraylist', 'taskscheduler', 'playlist',
       'arraystack', 'arrayqueue', 'arraylist', 'sortedarrayset',
       'linkedstack', 'linkedqueue', 'linkedlist', 'sortedlinkedset',
-      'heap', 'leftist', 'maxiphobic', 'bst', 'avl',
+      'heap', 'leftist', 'maxiphobic', 'bst', 'avl', 'avldictionary',
       'separatechaining', 'linearprobing'
     ]
   );

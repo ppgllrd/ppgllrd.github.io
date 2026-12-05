@@ -45,12 +45,160 @@
   function mergeBounds(a, b) {
     if (!a || a.hasNodes === false) return b || { minX: -200, maxX: 200, minY: 0, maxY: 300, hasNodes: false };
     if (!b || b.hasNodes === false) return a;
-    return {
+    const merged = {
       minX: Math.min(a.minX, b.minX),
       maxX: Math.max(a.maxX, b.maxX),
       minY: Math.min(a.minY, b.minY),
       maxY: Math.max(a.maxY, b.maxY),
       hasNodes: true
+    };
+    if (a.centerVertically !== undefined || b.centerVertically !== undefined) {
+      merged.centerVertically = Boolean(a.centerVertically || b.centerVertically);
+    }
+    return merged;
+  }
+
+  /**
+   * Declarative camera framing profiles consumed by SceneEngine.
+   * - `centered`: free-centering profile for trees and heaps.
+   * - `horizontalFlow`: horizontal flow with fixed top margin and legend-safe clearance
+   *   for lists, arrays, and hash tables.
+   */
+  const CAMERA_PROFILES = Object.freeze({
+    centered: Object.freeze({
+      profile: 'centered',
+      verticalAlign: 'auto',
+      topMargin: 48,
+      topAlignThreshold: 0.72,
+      padX: null,
+      padXRatio: 0.1,
+      maxPadX: 96,
+      padY: 84,
+      safePadX: 0,
+      minScale: 0.12,
+      maxScale: 1.15,
+      safeMaxScale: null,
+      legendSafeLeft: 248,
+      rightSafePad: 28,
+      legendBreakpoint: 880,
+      emptyScale: 1,
+      emptyAnchorY: 60,
+      fitGlobalOnStart: false
+    }),
+    horizontalFlow: Object.freeze({
+      profile: 'horizontalFlow',
+      verticalAlign: 'top',
+      topMargin: 48,
+      topAlignThreshold: 0.72,
+      padX: 120,
+      padXRatio: null,
+      maxPadX: null,
+      padY: 100,
+      safePadX: 40,
+      minScale: 0.2,
+      maxScale: 1.15,
+      safeMaxScale: null,
+      legendSafeLeft: 248,
+      rightSafePad: 28,
+      legendBreakpoint: 880,
+      emptyScale: 1,
+      emptyAnchorY: 60,
+      fitGlobalOnStart: true
+    })
+  });
+
+  function resolveCameraPolicy(layoutOrPolicy) {
+    const raw =
+      layoutOrPolicy && typeof layoutOrPolicy === 'object' && layoutOrPolicy.cameraPolicy
+        ? layoutOrPolicy.cameraPolicy
+        : (layoutOrPolicy && typeof layoutOrPolicy === 'object' && 'profile' in layoutOrPolicy
+            ? layoutOrPolicy
+            : {});
+    const profileKey = raw.profile && CAMERA_PROFILES[raw.profile] ? raw.profile : 'centered';
+    const base = CAMERA_PROFILES[profileKey];
+    const resolved = { ...base, ...raw, profile: profileKey };
+    if (
+      layoutOrPolicy &&
+      typeof layoutOrPolicy === 'object' &&
+      typeof layoutOrPolicy.fitGlobalOnStart === 'boolean' &&
+      raw.fitGlobalOnStart === undefined
+    ) {
+      resolved.fitGlobalOnStart = layoutOrPolicy.fitGlobalOnStart;
+    }
+    return resolved;
+  }
+
+  function computeFittedCamera(layoutOrPolicy, bounds, viewWidth, viewHeight) {
+    const policy = resolveCameraPolicy(layoutOrPolicy);
+    if (!bounds || bounds.hasNodes === false) {
+      return computeDefaultCamera(policy, viewWidth, viewHeight);
+    }
+
+    const padX =
+      typeof policy.padX === 'number'
+        ? policy.padX
+        : Math.min(policy.maxPadX ?? 96, viewWidth * (policy.padXRatio ?? 0.1));
+    const padY = policy.padY ?? 84;
+    const rawW = Math.max(1, bounds.maxX - bounds.minX);
+    const rawH = Math.max(1, bounds.maxY - bounds.minY);
+    const sceneW = rawW + padX;
+    const sceneH = rawH + padY;
+
+    const minScale = policy.minScale ?? 0.12;
+    const maxScale = policy.maxScale ?? 1.15;
+    let scale = Math.min(maxScale, Math.max(minScale, Math.min(viewWidth / sceneW, viewHeight / sceneH)));
+    const sceneCX = (bounds.minX + bounds.maxX) / 2;
+    const sceneCY = (bounds.minY + bounds.maxY) / 2;
+    let targetX = viewWidth / 2 - sceneCX * scale;
+
+    const legendSafeLeft = policy.legendSafeLeft ?? 0;
+    const rightSafePad = policy.rightSafePad ?? 28;
+    const legendBreakpoint = policy.legendBreakpoint ?? 880;
+    if (legendSafeLeft > 0 && viewWidth >= legendBreakpoint && bounds.minX * scale + targetX < legendSafeLeft) {
+      const availW = Math.max(200, viewWidth - legendSafeLeft - rightSafePad);
+      const safeW = rawW + (policy.safePadX ?? 0);
+      const safeMax = typeof policy.safeMaxScale === 'number' ? policy.safeMaxScale : maxScale;
+      scale = Math.min(safeMax, Math.max(minScale, Math.min(availW / safeW, viewHeight / sceneH)));
+      const safeCenterX = legendSafeLeft + availW / 2;
+      targetX = safeCenterX - sceneCX * scale;
+    }
+
+    const topMargin = policy.topMargin ?? 48;
+    let targetY;
+    if (bounds.centerVertically) {
+      targetY = viewHeight / 2 - sceneCY * scale;
+    } else if (policy.verticalAlign === 'top') {
+      targetY = topMargin - bounds.minY * scale;
+    } else if (policy.verticalAlign === 'center') {
+      targetY = viewHeight / 2 - sceneCY * scale;
+    } else if (sceneH * scale < viewHeight * (policy.topAlignThreshold ?? 0.72)) {
+      targetY = topMargin - bounds.minY * scale;
+    } else {
+      targetY = viewHeight / 2 - sceneCY * scale;
+    }
+
+    return { scale, x: targetX, y: targetY };
+  }
+
+  function computeDefaultCamera(layoutOrPolicy, viewWidth, viewHeight) {
+    const policy = resolveCameraPolicy(layoutOrPolicy);
+    if (policy.defaultBounds) {
+      const rawBounds =
+        typeof policy.defaultBounds === 'function' ? policy.defaultBounds() : policy.defaultBounds;
+      if (
+        rawBounds &&
+        Number.isFinite(rawBounds.minX) &&
+        Number.isFinite(rawBounds.maxX) &&
+        Number.isFinite(rawBounds.minY) &&
+        Number.isFinite(rawBounds.maxY)
+      ) {
+        return computeFittedCamera(policy, { ...rawBounds, hasNodes: true }, viewWidth, viewHeight);
+      }
+    }
+    return {
+      scale: policy.emptyScale ?? 1,
+      x: viewWidth / 2,
+      y: policy.emptyAnchorY ?? 60
     };
   }
 
@@ -302,6 +450,10 @@
   core.easeInOut = easeInOut;
   core.lerp = lerp;
   core.mergeBounds = mergeBounds;
+  core.CAMERA_PROFILES = CAMERA_PROFILES;
+  core.resolveCameraPolicy = resolveCameraPolicy;
+  core.computeFittedCamera = computeFittedCamera;
+  core.computeDefaultCamera = computeDefaultCamera;
   core.interpolateScenes = interpolateScenes;
   core.shouldInterpolateNullPointerArrows = shouldInterpolateNullPointerArrows;
   core.setInterpolateNullPointerArrows = setInterpolateNullPointerArrows;

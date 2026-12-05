@@ -8,10 +8,14 @@
     return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
   }
 
-  const SeparateChainingSceneCompiler = {
+  const SeparateChainingSceneCompiler = core.semanticScene.createCompiler({
     handlesInterpolation: true,
 
-    compile({ snapA, snapB, rawMorphProgress, theme, hoveredRecordId }) {
+    resolveEmptyBounds() {
+      return domain.SeparateChainingLayout.getBounds(null);
+    },
+
+    buildScene({ snapA, snapB, rawMorphProgress, theme, hoveredRecordId }) {
       const S = core.VISUAL_STANDARD;
       const L = domain.SeparateChainingLayout.VISUAL;
       const arrayWidth = domain.SeparateChainingLayout.arrayWidth;
@@ -514,7 +518,7 @@
         bounds: domain.SeparateChainingLayout.getBounds((snapB || snapA).resolved)
       });
     }
-  };
+  });
 
   domain.themes = core.CORE_THEMES;
   domain.sceneCompiler = SeparateChainingSceneCompiler;

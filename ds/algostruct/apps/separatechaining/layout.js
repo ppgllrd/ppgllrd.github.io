@@ -71,35 +71,19 @@
     };
   }
 
-  function camera(bounds, width, height) {
-    const rawW = bounds.maxX - bounds.minX;
-    const rawH = bounds.maxY - bounds.minY;
-    let scale = Math.max(0.15, Math.min(1.2,
-      width / (rawW + 60),
-      height / (rawH + 60)
-    ));
-    const sceneCX = (bounds.minX + bounds.maxX) / 2;
-    const sceneCY = (bounds.minY + bounds.maxY) / 2;
-    let x = width / 2 - sceneCX * scale;
-
-    const legendSafeLeft = 248;
-    const rightSafePad = 28;
-    if (width >= 880 && bounds.minX * scale + x < legendSafeLeft) {
-      const availW = Math.max(200, width - legendSafeLeft - rightSafePad);
-      scale = Math.max(0.15, Math.min(1.8, Math.min(availW / (rawW + 24), height / (rawH + 60))));
-      x = legendSafeLeft + availW / 2 - sceneCX * scale;
-    }
-
-    return {
-      scale,
-      x,
-      y: height / 2 - sceneCY * scale
-    };
-  }
-
   const SeparateChainingLayout = {
     VISUAL,
-    fitGlobalOnStart: true,
+    cameraPolicy: {
+      profile: 'horizontalFlow',
+      padX: 60,
+      padY: 60,
+      safePadX: 24,
+      minScale: 0.15,
+      maxScale: 1.2,
+      safeMaxScale: 1.8,
+      defaultBounds: () =>
+        getSnapshotBounds({ tableData: new domain.SeparateChainingHashTable().getSnapshotData(), meta: {} })
+    },
     getSnapshotBounds,
     arrayWidth,
 
@@ -116,13 +100,6 @@
 
     getBounds(resolved) {
       return resolved?.bounds || { ...getSnapshotBounds(null), hasNodes: true };
-    },
-
-    fitCamera: camera,
-
-    defaultCamera(width, height) {
-      const table = new domain.SeparateChainingHashTable();
-      return camera(getSnapshotBounds({ tableData: table.getSnapshotData(), meta: {} }), width, height);
     }
   };
 

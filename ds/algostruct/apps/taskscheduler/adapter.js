@@ -261,12 +261,17 @@
     return Array.isArray(v) ? v.length > 0 : v != null;
   }
 
-  const TaskSchedulerSceneCompiler = {
+  const TaskSchedulerSceneCompiler = core.semanticScene.createCompiler({
     handlesInterpolation: true,
-    interpolateScene,
 
-    compile({ snapA, snapB, t, theme, hoveredRecordId }) {
+    resolveEmptyBounds() {
+      return domain.TaskSchedulerLayout.getBounds(null);
+    },
+
+    buildScene(ctx, semantic) {
+      const S = semantic.STANDARD;
       const vp = core.visualPrimitives;
+      const { snapA, snapB, t, theme, hoveredRecordId } = ctx;
       const canvas = vp.createSceneCanvas({ trackOrder: true });
 
       if (!snapA) {
@@ -300,12 +305,12 @@
             textAlign: 'right',
             textOffsetX: -10,
             textOffsetY: -1,
-            font: `700 ${fs}px "Segoe UI", Arial, sans-serif`,
+            font: `700 ${fs}px ${S.fonts.valueFamily}`,
             leftLabel: {
               text: k,
               offsetX: 9,
               offsetY: (rowH - 2) / 2,
-              font: '15px "Consolas", monospace',
+              font: `15px ${S.fonts.codeFamily}`,
               align: 'left',
               color: theme.TEXT_DARK
             }
@@ -321,7 +326,7 @@
           labelPosition: 'left',
           labelOffsetX: -10,
           labelOffsetY: V.lastBoxH / 2,
-          labelFont: '21px "Consolas", monospace',
+          labelFont: `21px ${S.fonts.codeFamily}`,
           x: lastBox.x,
           y: lastBox.y,
           w: V.lastBoxW,
@@ -361,7 +366,7 @@
             topLabel: {
               text: 'p_next',
               offsetY: 14,
-              font: '15px "Consolas", monospace',
+              font: `15px ${S.fonts.codeFamily}`,
               color: theme.TEXT_DARK
             }
           })
@@ -556,7 +561,7 @@
             labelPosition: 'left',
             labelOffsetX: -10,
             labelOffsetY: V.ptrBoxH / 2,
-            labelFont: '19px "Consolas", monospace',
+            labelFont: `19px ${S.fonts.codeFamily}`,
             x: p.x,
             y: p.y,
             w: V.ptrBoxW,
@@ -593,11 +598,11 @@
             alpha: sc.alpha ?? 1,
             value: sc.value,
             textOffsetY: -1,
-            font: '700 24px "Segoe UI", Arial, sans-serif',
+            font: `700 24px ${S.fonts.valueFamily}`,
             topLabel: {
               text: sc.label,
               offsetY: 16,
-              font: '18px "Consolas", monospace',
+              font: `18px ${S.fonts.codeFamily}`,
               color: theme.TEXT_DARK
             }
           })
@@ -623,7 +628,7 @@
             labelPosition: 'left',
             labelOffsetX: -10,
             labelOffsetY: V.ptrBoxH / 2,
-            labelFont: '20px "Consolas", monospace',
+            labelFont: `20px ${S.fonts.codeFamily}`,
             x: p.x,
             y: p.y,
             w: V.ptrBoxW,
@@ -669,7 +674,7 @@
             lineWidth: 1.5,
             text: s.message,
             textColor: theme.RED,
-            font: '600 17px "Segoe UI", Arial, sans-serif'
+            font: `600 17px ${S.fonts.valueFamily}`
           })
         );
       }
@@ -801,7 +806,9 @@
         bounds: (b ? snapB.resolved.bounds : snapA.resolved.bounds) || domain.TaskSchedulerLayout.getBounds(null)
       });
     }
-  };
+  });
+
+  TaskSchedulerSceneCompiler.interpolateScene = interpolateScene;
 
   domain.themes = core.CORE_THEMES;
   domain.sceneCompiler = TaskSchedulerSceneCompiler;

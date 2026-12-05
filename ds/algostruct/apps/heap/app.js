@@ -4,28 +4,17 @@
   const ui = AlgoStruct.ui;
   const heap = AlgoStruct.domains.heap;
 
+  const createHeapRecorder = (state, text = '') =>
+    new core.TraceRecorder(state, heap.emptyHeapMeta(), text, 0, { getLayoutKey: s => s });
+
   function buildInitialHeap() {
     const model = new heap.MinHeapModel([]);
     const silent = { emit() {} };
     for (const v of [8, 15, 22, 30, 18, 25]) {
       model.insert(v, silent);
     }
-    const rec = new core.TraceRecorder(model.items, heap.emptyHeapMeta(), heap.descriptor.defaultStatus);
+    const rec = createHeapRecorder(model.items, heap.descriptor.defaultStatus);
     return { state: model.items, snapshots: rec.snapshots };
-  }
-
-  function performUndo(engine, domainState) {
-    if (engine.isBusy()) return;
-    const restored = engine.restoreHistory();
-    if (!restored) return;
-    const rec = new core.TraceRecorder(domainState, heap.emptyHeapMeta());
-    rec.emit(restored, { meta: heap.emptyHeapMeta(), text: 'Undo successful.' });
-    engine.runOperation(rec.snapshots, {
-      nextState: restored,
-      instant: false,
-      recordHistory: false,
-      logText: 'Undo'
-    });
   }
 
   AlgoStruct.registerApp('heap', {
@@ -41,7 +30,14 @@
       { key: 'showNulls', label: 'Nulls', title: 'Show inactive null pointer markers', relayout: false }
     ],
     buildInitial: buildInitialHeap,
-    onUndo: performUndo,
+    undo: {
+      instant: false,
+      buildSnapshots(restored, domainState) {
+        const rec = createHeapRecorder(domainState);
+        rec.emit(restored, { meta: heap.emptyHeapMeta(), text: 'Undo successful.' });
+        return rec.snapshots;
+      }
+    },
     getStats(domainState) {
       const stats = heap.HeapUtils.formatSummary(domainState);
       return {
@@ -63,40 +59,18 @@
     createToolbar({ engine, getState }) {
       let instant = false;
       const inputCtrl = ui.createLabeledInput({
+        preset: 'intList',
         id: 'heap-value-input',
-        label: 'Integer value(s)',
-        srOnlyLabel: true,
-        placeholder: 'e.g. 25 or 10,20,30',
-        title: 'Enter an integer or comma-separated integers (Enter = Insert)',
-        className: 'w-heap',
         onEnter: () => handleInsert()
       });
 
       const parseNums = ({ allowEmpty = false } = {}) => {
-        const raw = inputCtrl.input.value.trim();
-        if (!raw) {
-          if (allowEmpty) return [];
-          ui.flashInputError(inputCtrl.input, 750);
-          engine.setStatus('Please enter an integer first.');
-          return null;
-        }
-        const parts = raw.split(/[\s,;]+/).filter(Boolean);
-        const out = [];
-        for (const p of parts) {
-          if (!/^-?\d+$/.test(p)) {
-            ui.flashInputError(inputCtrl.input, 750);
-            engine.setStatus(`Invalid integer: "${p}"`);
-            return null;
-          }
-          const num = parseInt(p, 10);
-          if (num < -9999 || num > 99999) {
-            ui.flashInputError(inputCtrl.input, 750);
-            engine.setStatus('Values must be between -9999 and 99999.');
-            return null;
-          }
-          out.push(num);
-        }
-        return out;
+        if (allowEmpty && !inputCtrl.input.value.trim()) return [];
+        return ui.parseIntListInput(inputCtrl.input, engine, {
+          min: -9999,
+          max: 99999,
+          duration: 750
+        });
       };
 
       const handleInsert = () => {
@@ -104,7 +78,7 @@
         if (!vals || engine.isBusy()) return;
         const domainState = getState();
         const model = new heap.MinHeapModel(domainState);
-        const rec = new core.TraceRecorder(model.items, heap.emptyHeapMeta());
+        const rec = createHeapRecorder(model.items);
         for (const v of vals) model.insert(v, rec);
         engine.runOperation(rec.snapshots, {
           nextState: model.items,
@@ -120,7 +94,7 @@
         if (engine.isBusy()) return;
         const domainState = getState();
         const model = new heap.MinHeapModel(domainState);
-        const rec = new core.TraceRecorder(model.items, heap.emptyHeapMeta());
+        const rec = createHeapRecorder(model.items);
         const removed = model.extractMin(rec);
         engine.runOperation(rec.snapshots, {
           nextState: model.items,
@@ -135,7 +109,7 @@
         if (engine.isBusy()) return;
         const domainState = getState();
         const model = new heap.MinHeapModel(domainState);
-        const rec = new core.TraceRecorder(model.items, heap.emptyHeapMeta());
+        const rec = createHeapRecorder(model.items);
         const minVal = model.minimum(rec);
         engine.runOperation(rec.snapshots, {
           nextState: model.items,
@@ -151,7 +125,7 @@
         const count = 12;
         const vals = Array.from({ length: count }, () => Math.floor(Math.random() * 99) + 1);
         const model = new heap.MinHeapModel([]);
-        const rec = new core.TraceRecorder([], heap.emptyHeapMeta(), 'Start Sequential Build O(n log n)');
+        const rec = createHeapRecorder([], 'Start Sequential Build O(n log n)');
         for (const v of vals) {
           model.insert(v, rec);
         }
@@ -177,7 +151,7 @@
           : Array.from({ length: 13 }, () => Math.floor(Math.random() * 99) + 1);
         const domainState = getState();
         const model = new heap.MinHeapModel([]);
-        const rec = new core.TraceRecorder([], heap.emptyHeapMeta());
+        const rec = createHeapRecorder([]);
         model.buildHeap(vals, rec);
         engine.runOperation(rec.snapshots, {
           nextState: model.items,
@@ -199,7 +173,7 @@
             model.insert(Math.floor(Math.random() * 99) + 1, silent);
           }
         }
-        const rec = new core.TraceRecorder(model.items, heap.emptyHeapMeta());
+        const rec = createHeapRecorder(model.items);
         model.visualizeArrayMapping(rec);
         engine.runOperation(rec.snapshots, {
           nextState: model.items,
@@ -263,12 +237,7 @@
           instant = v;
         }
       });
-      const undoBtn = ui.createBtn({
-        label: 'Undo',
-        color: 'violet',
-        title: 'Undo last modification (Ctrl+Z)',
-        onClick: () => performUndo(engine, getState())
-      });
+      const undoBtn = ui.createUndoButton({ appId: 'heap', engine, getState });
       const clearBtn = ui.createBtn({
         label: 'Clear',
         color: 'slate',
@@ -301,8 +270,14 @@
         setInputValue(val) {
           inputCtrl.input.value = val;
         },
-        update({ isBusy, canUndo }) {
+        update({ isBusy, canUndo, domainState }) {
           for (const b of actionButtons) b.disabled = isBusy;
+          const isEmpty = !(domainState?.length > 0);
+          const emptyHint = 'Disabled: the heap is empty.';
+          ui.setBtnAvailability(deleteBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(minBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(mappingBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(clearBtn, isBusy, isEmpty, 'Disabled: the heap is already empty.');
           undoBtn.disabled = isBusy || !canUndo;
         }
       };

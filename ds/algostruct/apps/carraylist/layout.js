@@ -42,35 +42,16 @@
     return b;
   }
 
-  function camera(bounds, width, height) {
-    const rawW = bounds.maxX - bounds.minX;
-    const rawH = bounds.maxY - bounds.minY;
-    let scale = Math.min(1.22, Math.max(0.2, Math.min(
-      width / (rawW + 150),
-      height / (rawH + 150)
-    )));
-    const sceneCX = (bounds.minX + bounds.maxX) / 2;
-    const sceneCY = (bounds.minY + bounds.maxY) / 2;
-    let x = width / 2 - sceneCX * scale;
-
-    const legendSafeLeft = 248;
-    const rightSafePad = 28;
-    if (width >= 880 && bounds.minX * scale + x < legendSafeLeft) {
-      const availW = Math.max(200, width - legendSafeLeft - rightSafePad);
-      scale = Math.min(1.22, Math.max(0.2, Math.min(availW / (rawW + 40), height / (rawH + 150))));
-      x = legendSafeLeft + availW / 2 - sceneCX * scale;
-    }
-
-    return {
-      scale,
-      x,
-      y: height / 2 - sceneCY * scale
-    };
-  }
-
   const CArrayListLayout = {
     baseMorphSpeed: 2.5,
-    fitGlobalOnStart: true,
+    cameraPolicy: {
+      profile: 'horizontalFlow',
+      padX: 150,
+      padY: 150,
+      safePadX: 40,
+      maxScale: 1.22,
+      defaultBounds: () => getSceneBounds(null)
+    },
 
     resolve(snapshot) {
       const m = snapshot?.meta || {};
@@ -91,12 +72,6 @@
 
     getBounds(resolved) {
       return resolved?.bounds || { ...getSceneBounds(null), hasNodes: true };
-    },
-
-    fitCamera: camera,
-
-    defaultCamera(width, height) {
-      return camera(getSceneBounds(null), width, height);
     }
   };
 

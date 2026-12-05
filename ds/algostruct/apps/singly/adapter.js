@@ -264,7 +264,7 @@
                 }
               : undefined,
           tooltip: {
-            text: `Index: ${idxStr} | Value: ${n.e} | p_next -> ${nextStr}`,
+            text: `Index: ${idxStr} | Value: ${n.e} | p_next -> ${nextStr} (click to select)`,
             color: theme.PTR_BLUE,
             anchorY: n.y - 16
           },

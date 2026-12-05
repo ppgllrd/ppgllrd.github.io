@@ -87,11 +87,11 @@ test('TaskSchedulerLayout resolves positions, bounds, and legend-safe camera fra
   assert.equal(resolved.scene.nodes[1].x, domain.V.originX + domain.V.step);
   assert.equal(resolved.bounds.hasNodes, true);
 
-  const cam = domain.layout.fitCamera(resolved.bounds, 1440, 900);
+  const cam = AlgoStruct.core.computeFittedCamera(domain.layout, resolved.bounds, 1440, 900);
   assert.ok(cam.scale > 0.2 && cam.scale <= 1.15);
   assert.ok(resolved.bounds.minX * cam.scale + cam.x >= 247.9);
 
-  const defCam = domain.layout.defaultCamera(1440, 900);
+  const defCam = AlgoStruct.core.computeDefaultCamera(domain.layout, 1440, 900);
   assert.ok(defCam.scale > 0.2 && defCam.scale <= 1.15);
 });
 

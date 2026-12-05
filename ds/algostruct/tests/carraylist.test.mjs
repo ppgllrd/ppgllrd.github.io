@@ -38,9 +38,9 @@ test('CArrayListLayout resolves cell, ghost, and ptr coordinates with camera fra
   assert.equal(resolved.scene.ptrs[0].x, resolved.scene.cells[1].x);
   assert.equal(resolved.bounds.hasNodes, true);
 
-  const cam = carraylist.layout.fitCamera(resolved.bounds, 1000, 700);
+  const cam = AlgoStruct.core.computeFittedCamera(carraylist.layout, resolved.bounds, 1000, 700);
   assert.ok(cam.scale > 0.2 && cam.scale <= 1.22);
-  const defCam = carraylist.layout.defaultCamera(1000, 700);
+  const defCam = AlgoStruct.core.computeDefaultCamera(carraylist.layout, 1000, 700);
   assert.ok(defCam.scale > 0.2 && defCam.scale <= 1.22);
 });
 

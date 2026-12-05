@@ -90,6 +90,12 @@
           x: f.x,
           y: f.y,
           alpha: f.alpha ?? 1,
+          cross: Boolean(s.crossFinder),
+          crossId: 'finder:cross',
+          crossX: f.x,
+          crossY: f.y,
+          crossW: S.struct.cellW,
+          crossH: 2 * S.struct.rowHeight,
           fields: [
             {
               key: 'found',
@@ -97,6 +103,7 @@
               kind: 'val',
               value: f.found == null ? '?' : String(f.found),
               valueType: 'boolean',
+              fill: theme.NODE_VAL_BG,
               uninitialized: f.found == null,
               flash: s.flashFinder === 'found',
               flashId: 'flash:finder:found',
@@ -108,6 +115,7 @@
               kind: 'val',
               value: f.index == null ? '?' : String(f.index),
               valueType: 'int',
+              fill: theme.NODE_VAL_BG,
               uninitialized: f.index == null,
               flash: s.flashFinder === 'index',
               flashId: 'flash:finder:index',

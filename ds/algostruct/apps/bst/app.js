@@ -12,20 +12,6 @@
     return { state: tree.root, snapshots: rec.snapshots };
   }
 
-  function performUndo(engine, domainState) {
-    if (engine.isBusy()) return;
-    const restored = engine.restoreHistory();
-    if (restored === undefined) return;
-    const rec = new core.TraceRecorder(domainState, bst.emptyBSTMeta());
-    rec.emit(restored, { meta: bst.emptyBSTMeta(), text: 'Undo successful.' });
-    engine.runOperation(rec.snapshots, {
-      nextState: restored,
-      instant: false,
-      recordHistory: false,
-      logText: 'Undo'
-    });
-  }
-
   AlgoStruct.registerApp('bst', {
     descriptor: bst.descriptor,
     layoutEngine: bst.BSTLayout,
@@ -41,7 +27,14 @@
       { key: 'structView', label: 'Implementation', title: 'Toggle memory struct layout', relayout: true }
     ],
     buildInitial: buildInitialBST,
-    onUndo: performUndo,
+    undo: {
+      instant: false,
+      buildSnapshots(restored, domainState) {
+        const rec = new core.TraceRecorder(domainState, bst.emptyBSTMeta());
+        rec.emit(restored, { meta: bst.emptyBSTMeta(), text: 'Undo successful.' });
+        return rec.snapshots;
+      }
+    },
     getStats(domainState) {
       const stats = bst.TreeUtils.getStats(domainState);
       return {
@@ -63,12 +56,8 @@
     createToolbar({ engine, getState }) {
       let instant = false;
       const inputCtrl = ui.createLabeledInput({
+        preset: 'intList',
         id: 'bst-value-input',
-        label: 'Value(s)',
-        srOnlyLabel: true,
-        placeholder: 'e.g. 42 or 10,20,30',
-        title: 'Enter an integer or comma-separated integers (-9999..99999). Press Enter to Insert.',
-        className: 'w-bst',
         onEnter: () => handleInsert()
       });
 
@@ -303,12 +292,7 @@
           instant = v;
         }
       });
-      const undoBtn = ui.createBtn({
-        label: 'Undo',
-        color: 'violet',
-        title: 'Undo last modification (Ctrl+Z)',
-        onClick: () => performUndo(engine, getState())
-      });
+      const undoBtn = ui.createUndoButton({ appId: 'bst', engine, getState });
       const clearBtn = ui.createBtn({
         label: 'Clear',
         color: 'slate',
@@ -354,8 +338,16 @@
         setInputValue(val) {
           inputCtrl.input.value = val;
         },
-        update({ isBusy, canUndo }) {
+        update({ isBusy, canUndo, domainState }) {
           for (const b of actionButtons) b.disabled = isBusy;
+          const isEmpty = !domainState;
+          const emptyHint = 'Disabled: the tree is empty.';
+          ui.setBtnAvailability(deleteBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(searchBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(minBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(maxBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(inOrderBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(clearBtn, isBusy, isEmpty, 'Disabled: the tree is already empty.');
           undoBtn.disabled = isBusy || !canUndo;
         }
       };

@@ -60,9 +60,9 @@
                 }
             }
 
-            class SnapshotRecorder {
+            class SnapshotRecorder extends AlgoStruct.core.TraceRecorder {
                 constructor(initialState) {
-                    this.snapshots = [];
+                    super(initialState, {}, '', 0, { empty: true });
                     this.defaultState = initialState;
                 }
 
@@ -80,9 +80,12 @@
 
                 emit(text, vals, cap, extra = {}) {
                     const originalText = String(text ?? '');
-                    const visualOnly = extra.visualOnly !== undefined
-                        ? Boolean(extra.visualOnly)
-                        : /^\s*Visualization only:/i.test(originalText);
+                    const isTransition =
+                        extra.kind === 'transition' ||
+                        (extra.visualOnly !== undefined
+                            ? Boolean(extra.visualOnly)
+                            : /^\s*Visualization only:/i.test(originalText));
+                    const status = extra.status || (isTransition ? (extra.keepStatus ? 'keep' : 'clear') : 'update');
 
                     const statsState = extra.statsState !== undefined ? extra.statsState : this.defaultState;
                     if (extra.statsState !== undefined) this.defaultState = extra.statsState;
@@ -91,16 +94,24 @@
                         ? extra.cells.map(c => ({ ...c }))
                         : this.buildCells(vals, cap, extra.storage ?? statsState.storage);
 
+                    const cleanExtra = { ...extra };
+                    delete cleanExtra.visualOnly;
+                    delete cleanExtra.keepStatus;
+                    delete cleanExtra.speedScale;
+
                     this.snapshots.push({
                         cells,
-                        size: extra.size ?? vals.length,
-                        capacity: extra.capacity ?? cap,
+                        size: cleanExtra.size ?? vals.length,
+                        capacity: cleanExtra.capacity ?? cap,
                         statsState,
-                        ...extra,
-                        visualOnly,
-                        keepStatus: Boolean(extra.keepStatus),
-                        text: (visualOnly && !extra.keepStatus) ? '' : originalText,
-                        pause: Boolean(extra.pause)
+                        ...cleanExtra,
+                        kind: isTransition ? 'transition' : 'step',
+                        status,
+                        text: status === 'clear' ? '' : originalText,
+                        pause: isTransition && extra.pause === undefined
+                            ? 0
+                            : AlgoStruct.core.normalizePause(extra.pause, this.defaultPauseSec),
+                        speed: AlgoStruct.core.normalizeSpeed(extra.speed ?? extra.speedScale, 1)
                     });
                 }
             }

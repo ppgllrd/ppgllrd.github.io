@@ -85,10 +85,10 @@
     };
   }
 
-  class LinkedJavaRecorder {
+  class LinkedJavaRecorder extends core.TraceRecorder {
     constructor(mode = 'list') {
+      super(null, {}, '', 0, { empty: true });
       this.mode = mode; // 'list' | 'queue' | 'stack'
-      this.snapshots = [];
     }
 
     buildSnap(text, nodes, extra = {}) {
@@ -349,7 +349,15 @@
   }
 
   const LinkedJavaLayout = {
-    fitGlobalOnStart: true,
+    cameraPolicy: {
+      profile: 'horizontalFlow',
+      padX: 80,
+      padY: 80,
+      minScale: 0.25,
+      maxScale: 1.12,
+      legendSafeLeft: 0,
+      defaultBounds: () => getSceneBounds(null)
+    },
 
     resolve(snapshot) {
       const st = snapshot?.state || {};
@@ -365,33 +373,8 @@
       };
     },
 
-    defaultCamera(viewWidth, viewHeight) {
-      const b = getSceneBounds(null);
-      const w = b.maxX - b.minX + 80;
-      const h = b.maxY - b.minY + 80;
-      const scale = Math.min(1.12, Math.max(0.25, Math.min(viewWidth / w, viewHeight / h)));
-      return {
-        scale,
-        x: viewWidth / 2 - ((b.minX + b.maxX) / 2) * scale,
-        y: viewHeight / 2 - ((b.minY + b.maxY) / 2) * scale
-      };
-    },
-
     getBounds(resolved) {
       return resolved?.bounds || getSceneBounds(null);
-    },
-
-    mergeBounds(b1, b2) {
-      if (!b1 || !b1.hasNodes) return b2 || getSceneBounds(null);
-      if (!b2 || !b2.hasNodes) return b1;
-      return {
-        minX: Math.min(b1.minX, b2.minX),
-        maxX: Math.max(b1.maxX, b2.maxX),
-        minY: Math.min(b1.minY, b2.minY),
-        maxY: Math.max(b1.maxY, b2.maxY),
-        hasNodes: true,
-        centerVertically: false
-      };
     }
   };
 

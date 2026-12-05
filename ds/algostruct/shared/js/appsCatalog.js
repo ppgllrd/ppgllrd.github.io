@@ -126,7 +126,14 @@
       shortLabel: 'AVL Tree',
       fullTitle: 'Adelson-Velskii & Landis (AVL) Tree',
       subtitle: 'Self-balancing binary search tree'
-    },    
+    },
+    {
+      id: 'avldictionary',
+      href: 'avldictionary.html',
+      shortLabel: 'AVL Dictionary',
+      fullTitle: 'AVLDictionary<K, V> · Sorted Dictionary',
+      subtitle: 'Self-balancing AVL tree storing ordered (key, value) entries with memory struct view'
+    },
     {
       id: 'separatechaining',
       href: 'separatechaining.html',
@@ -145,8 +152,48 @@
 
   AlgoStruct.apps = AlgoStruct.apps || {};
 
+  AlgoStruct.executeAppUndo = function executeAppUndo(plugin, engine, domainState, toolbarApi) {
+    if (!plugin || !engine) return;
+    if (typeof plugin._rawOnUndo === 'function') {
+      return plugin._rawOnUndo(engine, domainState, toolbarApi);
+    }
+    const spec = plugin.undo;
+    if (!spec || typeof spec.buildSnapshots !== 'function') return;
+    if (engine.isBusy?.()) return;
+    const restored = engine.restoreHistory?.();
+    if (restored === undefined) return;
+    const nextState = typeof spec.mapNextState === 'function' ? spec.mapNextState(restored) : restored;
+    const snapshots = spec.buildSnapshots(restored, domainState, engine);
+    spec.onRestored?.(restored, toolbarApi);
+    toolbarApi?.syncControls?.(restored);
+    engine.runOperation(snapshots, {
+      nextState,
+      instant: spec.instant !== undefined ? Boolean(spec.instant) : true,
+      recordHistory: false,
+      logText: spec.logText || 'Undo'
+    });
+  };
+
+  AlgoStruct.normalizeAppPlugin = function normalizeAppPlugin(id, plugin) {
+    if (!plugin || typeof plugin !== 'object') return plugin;
+    if (!plugin.id) plugin.id = id;
+    if (AlgoStruct.core?.CORE_THEMES) {
+      plugin.themes = AlgoStruct.core.CORE_THEMES;
+    }
+    if (!plugin.initialViewOpts) plugin.initialViewOpts = {};
+    if (!plugin.viewOptionDefs) plugin.viewOptionDefs = [];
+
+    if (typeof plugin.onUndo === 'function' && !plugin.undo && !plugin._normalizedUndo) {
+      plugin._rawOnUndo = plugin.onUndo;
+    }
+    plugin._normalizedUndo = true;
+    plugin.onUndo = (engine, domainState, toolbarApi) =>
+      AlgoStruct.executeAppUndo(plugin, engine, domainState, toolbarApi);
+    return plugin;
+  };
+
   AlgoStruct.registerApp = function registerApp(id, plugin) {
-    AlgoStruct.apps[id] = plugin;
+    AlgoStruct.apps[id] = AlgoStruct.normalizeAppPlugin(id, plugin);
   };
 
   AlgoStruct.getApp = function getApp(id) {

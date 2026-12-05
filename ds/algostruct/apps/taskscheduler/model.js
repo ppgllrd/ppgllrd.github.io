@@ -58,50 +58,61 @@
         }
       };
 
-      class SnapshotRecorder {
+      class SnapshotRecorder extends AlgoStruct.core.TraceRecorder {
         constructor(initialState = EMPTY_STATE) {
-          this.snapshots = [];
+          super(initialState, {}, '', 0, { empty: true, defaultPauseSec: 0.68 });
           this.defaultStats = initialState;
         }
 
         buildSnap(text, nodes, extra = {}) {
           const clonedNodes = (nodes || []).map(n => ({ ...n }));
           const originalText = String(text ?? '');
-          const visualOnly = extra.visualOnly !== undefined
-            ? Boolean(extra.visualOnly)
-            : /^\s*Visualization only:/i.test(originalText);
+          const isTransition =
+            extra.kind === 'transition' ||
+            (extra.visualOnly !== undefined
+              ? Boolean(extra.visualOnly)
+              : /^\s*Visualization only:/i.test(originalText));
+          const status = extra.status || (isTransition ? (extra.keepStatus ? 'keep' : 'clear') : 'update');
 
           const statsState = extra.statsState !== undefined ? extra.statsState : this.defaultStats;
           if (extra.statsState !== undefined) this.defaultStats = extra.statsState;
 
           const defaultLast = clonedNodes.length ? clonedNodes[clonedNodes.length - 1].uid : null;
 
+          const cleanExtra = { ...extra };
+          delete cleanExtra.visualOnly;
+          delete cleanExtra.keepStatus;
+          delete cleanExtra.speedScale;
+
           return {
             nodes: clonedNodes,
-            lastUid: extra.lastUid !== undefined ? extra.lastUid : defaultLast,
-            ptrs: (extra.ptrs || []).map(p => ({ ...p })),
-            scalars: (extra.scalars || []).map(sc => ({ ...sc })),
-            copy: extra.copy ? { ...extra.copy, task: { ...extra.copy.task } } : null,
+            lastUid: cleanExtra.lastUid !== undefined ? cleanExtra.lastUid : defaultLast,
+            ptrs: (cleanExtra.ptrs || []).map(p => ({ ...p })),
+            scalars: (cleanExtra.scalars || []).map(sc => ({ ...sc })),
+            copy: cleanExtra.copy ? { ...cleanExtra.copy, task: { ...cleanExtra.copy.task } } : null,
             statsState,
-            ...extra,
+            ...cleanExtra,
             // Standalone red* extras describe pointers that are only read/tested, so they render green.
-            greenPtrs: [...(extra.greenPtrs || []), ...(extra.redPtrs || [])],
-            greenNext: [...(extra.greenNext || []), ...(extra.redNext || [])],
-            greenLast: Boolean(extra.greenLast || extra.redLast),
+            greenPtrs: [...(cleanExtra.greenPtrs || []), ...(cleanExtra.redPtrs || [])],
+            greenNext: [...(cleanExtra.greenNext || []), ...(cleanExtra.redNext || [])],
+            greenLast: Boolean(cleanExtra.greenLast || cleanExtra.redLast),
             redPtrs: [],
             redNext: [],
             redLast: false,
-            flashPtrs: [...(extra.flashPtrs || [])],
-            flashNodes: [...(extra.flashNodes || [])],
-            flashTaskFields: [...(extra.flashTaskFields || [])],
-            flashScalars: [...(extra.flashScalars || [])],
-            crossNodes: [...(extra.crossNodes || [])],
-            crossPtrs: [...(extra.crossPtrs || [])],
-            crossScalars: [...(extra.crossScalars || [])],
-            visualOnly,
-            keepStatus: Boolean(extra.keepStatus),
-            text: (visualOnly && !extra.keepStatus) ? '' : originalText,
-            pause: Boolean(extra.pause)
+            flashPtrs: [...(cleanExtra.flashPtrs || [])],
+            flashNodes: [...(cleanExtra.flashNodes || [])],
+            flashTaskFields: [...(cleanExtra.flashTaskFields || [])],
+            flashScalars: [...(cleanExtra.flashScalars || [])],
+            crossNodes: [...(cleanExtra.crossNodes || [])],
+            crossPtrs: [...(cleanExtra.crossPtrs || [])],
+            crossScalars: [...(cleanExtra.crossScalars || [])],
+            kind: isTransition ? 'transition' : 'step',
+            status,
+            text: status === 'clear' ? '' : originalText,
+            pause: isTransition && extra.pause === undefined
+              ? 0
+              : AlgoStruct.core.normalizePause(extra.pause, this.defaultPauseSec),
+            speed: AlgoStruct.core.normalizeSpeed(extra.speed ?? extra.speedScale, 1)
           };
         }
 
@@ -221,40 +232,20 @@
             ? accessPtr
             : (isCaseB ? this.findAccessRef(fieldTargets[0], beforeExtra) : null);
 
-          const p1 = this.cloneSnap(baseBefore);
-          if (isCaseB) {
-            this.applyColor(p1, access, 'green');
-            targets.forEach(t => this.applyFlash(p1, t));
-          } else {
-            this.applyColor(p1, sources, 'green');
-          }
-          p1.text = phase1Text;
-          p1.visualOnly = false;
-          p1.pause = true;
-          this.snapshots.push(p1);
-
-          const p2 = this.cloneSnap(baseBefore);
-          this.applyColor(p2, sources, 'green');
-          targets.forEach(t => this.applyFlash(p2, t));
-          p2.text = phase2Text;
-          p2.visualOnly = false;
-          p2.pause = true;
-          this.snapshots.push(p2);
-
-          const p3 = this.cloneSnap(baseAfter);
-          this.applyColor(p3, sources, 'green');
-          this.applyColor(p3, targets, 'red');
-          p3.text = phase3Text;
-          p3.visualOnly = false;
-          p3.pause = true;
-          this.snapshots.push(p3);
-
-          const p4 = this.cloneSnap(baseAfter);
-          p4.text = phase3Text;
-          p4.visualOnly = true;
-          p4.keepStatus = true;
-          p4.pause = false;
-          this.snapshots.push(p4);
+          const accessList = access ? (Array.isArray(access) ? access : [access]) : [];
+          AlgoStruct.core.emitFourPhaseAssignment(this, {
+            baseBefore,
+            baseAfter,
+            sources,
+            targets,
+            isCaseB,
+            accessList,
+            phase1Text,
+            phase2Text,
+            phase3Text,
+            defaultPauseSec: this.defaultPauseSec,
+            pushRaw: true
+          });
         }
       }
 

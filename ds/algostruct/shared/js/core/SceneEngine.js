@@ -4,10 +4,20 @@
 
   class SceneEngine {
     constructor(canvas, config) {
-      const { easeInOut, interpolateScenes, mergeBounds } = core;
+      const {
+        easeInOut,
+        interpolateScenes,
+        mergeBounds,
+        resolveCameraPolicy,
+        computeFittedCamera,
+        computeDefaultCamera
+      } = core;
       this._easeInOut = easeInOut;
       this._interpolateScenes = interpolateScenes;
       this._mergeBounds = mergeBounds;
+      this._resolveCameraPolicy = resolveCameraPolicy;
+      this._computeFittedCamera = computeFittedCamera;
+      this._computeDefaultCamera = computeDefaultCamera;
 
       this.canvas = canvas;
       this.container = canvas.parentElement;
@@ -18,6 +28,7 @@
       this.ctx = ctx;
       this.theme = config.theme || core.CORE_THEMES.light;
       this.layoutEngine = config.layoutEngine;
+      this.cameraPolicy = this._resolveCameraPolicy(this.layoutEngine);
       this.sceneCompiler = config.sceneCompiler;
       this.viewOpts = config.viewOpts || {};
       this.callbacks = config.callbacks || {};
@@ -208,8 +219,10 @@
       const cache = new Map();
       let prevResolved = null;
 
-      return rawSnapshots.map(snap => {
-        const cacheKey = this.layoutEngine.getCacheKey?.(snap);
+      return rawSnapshots.map(rawSnap => {
+        const snap = core.normalizeStepSnapshot ? core.normalizeStepSnapshot(rawSnap) : rawSnap;
+        const cacheKey =
+          snap.layoutKey !== undefined ? snap.layoutKey : this.layoutEngine.getCacheKey?.(snap);
         let resolved;
         if (cacheKey !== undefined && cache.has(cacheKey)) {
           resolved = cache.get(cacheKey);
@@ -228,16 +241,17 @@
       if (!snap) {
         return { minX: -200, maxX: 200, minY: 0, maxY: 300, hasNodes: false };
       }
-      if (useFocus && this.layoutEngine.getFocusBounds) {
-        return this.layoutEngine.getFocusBounds(snap.resolved, this.viewOpts, snap);
+      if (useFocus) {
+        const directFocus = snap.focusBounds || snap.meta?.focusBounds;
+        if (directFocus) return directFocus;
+        if (this.layoutEngine.getFocusBounds) {
+          return this.layoutEngine.getFocusBounds(snap.resolved, this.viewOpts, snap);
+        }
       }
       return this.layoutEngine.getBounds(snap.resolved, this.viewOpts, snap);
     }
 
     combineBounds(b1, b2) {
-      if (this.layoutEngine.mergeBounds) {
-        return this.layoutEngine.mergeBounds(b1, b2);
-      }
       return this._mergeBounds(b1, b2);
     }
 
@@ -273,6 +287,30 @@
       return null;
     }
 
+    resolveHoverGroup(record) {
+      if (!record) return null;
+      if (record.relatedIds instanceof Set) return record.relatedIds;
+      if (Array.isArray(record.relatedIds)) return new Set(record.relatedIds);
+      if (record.groupKey !== undefined && record.groupKey !== null) {
+        const set = new Set();
+        for (const r of this.lastDrawnRecords) {
+          if (r.groupKey === record.groupKey && r.entityId !== undefined) {
+            set.add(r.entityId);
+          }
+        }
+        return set.size > 0 ? set : null;
+      }
+      if (
+        record.entityId !== undefined &&
+        this.snapshots.length > 0 &&
+        this.layoutEngine.getRelatedIds
+      ) {
+        const idx = Math.min(this.currentSnapshotIndex, this.snapshots.length - 1);
+        return this.layoutEngine.getRelatedIds(this.snapshots[idx].state, record.entityId);
+      }
+      return null;
+    }
+
     updateHover(nextHover) {
       const prevId = this.hoveredRecordId;
       const nextId = nextHover ? nextHover.id : null;
@@ -280,18 +318,7 @@
       this.canvas.style.cursor = nextHover ? 'pointer' : 'default';
 
       if (prevId !== nextId) {
-        if (
-          nextHover &&
-          nextHover.entityId !== undefined &&
-          this.snapshots.length > 0 &&
-          this.layoutEngine.getRelatedIds
-        ) {
-          const idx = Math.min(this.currentSnapshotIndex, this.snapshots.length - 1);
-          const snap = this.snapshots[idx];
-          this.hoveredGroupIds = this.layoutEngine.getRelatedIds(snap.state, nextHover.entityId);
-        } else {
-          this.hoveredGroupIds = null;
-        }
+        this.hoveredGroupIds = this.resolveHoverGroup(nextHover);
         this.requestRender();
       }
     }
@@ -457,20 +484,12 @@
         if (this.snapshots.length > 0) {
           const snap = this.snapshots[Math.min(this.currentSnapshotIndex, this.snapshots.length - 1)];
           this.fitBoundsToScreen(this.getSnapBounds(snap));
-          this.camera.scale = this.camera.targetScale;
-          this.camera.x = this.camera.targetX;
-          this.camera.y = this.camera.targetY;
-        } else if (this.layoutEngine.defaultCamera) {
-          const cam = this.layoutEngine.defaultCamera(this.viewWidth, this.viewHeight);
-          this.camera.targetScale = this.camera.scale = cam.scale;
-          this.camera.targetX = this.camera.x = cam.x;
-          this.camera.targetY = this.camera.y = cam.y;
         } else {
           this.fitBoundsToScreen(this.getSnapBounds(null));
-          this.camera.scale = this.camera.targetScale;
-          this.camera.x = this.camera.targetX;
-          this.camera.y = this.camera.targetY;
         }
+        this.camera.scale = this.camera.targetScale;
+        this.camera.x = this.camera.targetX;
+        this.camera.y = this.camera.targetY;
         this.hasInitializedView = true;
       } else if (this.autoFit && this.snapshots.length > 0) {
         const snap = this.snapshots[Math.min(this.currentSnapshotIndex, this.snapshots.length - 1)];
@@ -482,14 +501,10 @@
 
     fitCurrentScene() {
       if (this.snapshots.length === 0) {
-        if (this.layoutEngine.defaultCamera) {
-          const cam = this.layoutEngine.defaultCamera(this.viewWidth, this.viewHeight);
-          this.camera.targetScale = cam.scale;
-          this.camera.targetX = cam.x;
-          this.camera.targetY = cam.y;
-        } else {
-          this.fitBoundsToScreen(this.getSnapBounds(null));
-        }
+        const cam = this._computeDefaultCamera(this.cameraPolicy, this.viewWidth, this.viewHeight);
+        this.camera.targetScale = cam.scale;
+        this.camera.targetX = cam.x;
+        this.camera.targetY = cam.y;
       } else {
         const snap = this.snapshots[Math.min(this.currentSnapshotIndex, this.snapshots.length - 1)];
         this.fitBoundsToScreen(this.getSnapBounds(snap));
@@ -499,68 +514,10 @@
 
     fitBoundsToScreen(bounds) {
       if (this.viewWidth <= 0 || this.viewHeight <= 0) return;
-
-    if (bounds.hasNodes !== false && this.layoutEngine.fitCamera) {
-      const cam = this.layoutEngine.fitCamera(
-        bounds,
-        this.viewWidth,
-        this.viewHeight
-      );
-
+      const cam = this._computeFittedCamera(this.cameraPolicy, bounds, this.viewWidth, this.viewHeight);
       this.camera.targetScale = cam.scale;
       this.camera.targetX = cam.x;
-
-      if (bounds.centerVertically) {
-        this.camera.targetY = cam.y;
-      } else {
-        this.camera.targetY = 48 - bounds.minY * cam.scale;
-      }
-
-      return;
-    }
-
-      if (bounds.hasNodes === false) {
-        if (this.layoutEngine.defaultCamera) {
-          const cam = this.layoutEngine.defaultCamera(this.viewWidth, this.viewHeight);
-          this.camera.targetScale = cam.scale;
-          this.camera.targetX = cam.x;
-          this.camera.targetY = cam.y;
-          return;
-        }
-        this.camera.targetScale = 1;
-        this.camera.targetX = this.viewWidth / 2;
-        this.camera.targetY = 60;
-        return;
-      }
-
-      const padX = Math.min(96, this.viewWidth * 0.1);
-      const padY = 84;
-      const rawW = Math.max(1, bounds.maxX - bounds.minX);
-      const rawH = Math.max(1, bounds.maxY - bounds.minY);
-      const sceneW = rawW + padX;
-      const sceneH = rawH + padY;
-
-      let scale = Math.min(1.15, Math.max(0.12, Math.min(this.viewWidth / sceneW, this.viewHeight / sceneH)));
-      const sceneCX = (bounds.minX + bounds.maxX) / 2;
-      const sceneCY = (bounds.minY + bounds.maxY) / 2;
-      let targetX = this.viewWidth / 2 - sceneCX * scale;
-
-      const legendSafeLeft = 248;
-      const rightSafePad = 28;
-      if (this.viewWidth >= 880 && bounds.minX * scale + targetX < legendSafeLeft) {
-        const availW = Math.max(200, this.viewWidth - legendSafeLeft - rightSafePad);
-        scale = Math.min(1.15, Math.max(0.12, Math.min(availW / rawW, this.viewHeight / sceneH)));
-        const safeCenterX = legendSafeLeft + availW / 2;
-        targetX = safeCenterX - sceneCX * scale;
-      }
-
-      this.camera.targetScale = scale;
-      this.camera.targetX = targetX;
-      if (!bounds.centerVertically && sceneH * scale < this.viewHeight * 0.72) {
-        this.camera.targetY = 48 - bounds.minY * scale;
-      } else {
-        this.camera.targetY = this.viewHeight / 2 - sceneCY * scale;
-      }
+      this.camera.targetY = cam.y;
     }
 
     reset(statusText = 'Ready.') {
@@ -585,7 +542,7 @@
       if (!rawSnapshots || rawSnapshots.length === 0) return;
 
       const prepared = this.resolveAllSnapshots(rawSnapshots, this.viewOpts);
-      this.hasDynamicFit = prepared.some(s => Boolean(s.meta?.shouldFit || s.shouldFit));
+      this.hasDynamicFit = prepared.some(s => Boolean(s.shouldFit));
 
       let gBounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity, hasNodes: false };
       for (const s of prepared) {
@@ -614,7 +571,7 @@
         if (this.autoFit || startedFromEmpty) {
           this.fitBoundsToScreen(this.getSnapBounds(last, false));
         }
-        this.setStatus(last.visualOnly && !last.keepStatus ? 'Ready.' : last.text || 'Ready.');
+        this.setStatus(last.status === 'clear' ? 'Ready.' : last.text || 'Ready.');
         this.notifySnapshot(last);
         this.notifyState();
         this.requestRender();
@@ -624,7 +581,7 @@
       if (this.autoFit || startedFromEmpty) {
         if (this.hasDynamicFit) {
           this.fitBoundsToScreen(this.getSnapBounds(prepared[0], true));
-        } else if (this.layoutEngine.fitGlobalOnStart && gBounds.hasNodes !== false) {
+        } else if (this.cameraPolicy.fitGlobalOnStart && gBounds.hasNodes !== false) {
           this.fitBoundsToScreen(gBounds);
         } else {
           const firstActive = prepared.find(s => this.getSnapBounds(s).hasNodes !== false);
@@ -637,7 +594,7 @@
 
       const first = this.snapshots[0];
       this.notifySnapshot(first);
-      this.setStatus(first.visualOnly ? '\u00A0' : first.text || 'Ready.');
+      this.setStatus(first.status === 'clear' ? '\u00A0' : first.text || 'Ready.');
 
       if (this.autoFit || startedFromEmpty) {
         this.state = 'CAMERA';
@@ -655,7 +612,7 @@
         this.singleStepTarget = null;
         const last = this.snapshots[this.snapshots.length - 1];
         if (this.autoFit && last) this.fitBoundsToScreen(this.getSnapBounds(last, false));
-        this.setStatus(last?.text || 'Ready.');
+        this.setStatus(last && last.status !== 'clear' ? last.text || 'Ready.' : 'Ready.');
         this.notifyState();
         return;
       }
@@ -665,17 +622,17 @@
 
       if (this.autoFit) {
         if (this.hasDynamicFit) {
-          if (next?.meta?.shouldFit || next?.shouldFit) {
+          if (next?.shouldFit) {
             this.fitBoundsToScreen(this.getSnapBounds(next, true));
           }
-        } else if (!this.layoutEngine.fitGlobalOnStart) {
+        } else if (!this.cameraPolicy.fitGlobalOnStart) {
           this.fitBoundsToScreen(this.combineBounds(this.getSnapBounds(cur), this.getSnapBounds(next)));
         }
       }
 
-      if (!next.visualOnly) {
+      if (next.status === 'update') {
         this.setStatus(next.text || 'Ready.');
-      } else if (!next.keepStatus) {
+      } else if (next.status === 'clear') {
         this.setStatus('\u00A0');
       }
 
@@ -770,7 +727,7 @@
         }
         if (this.stepMode && this.currentSnapshotIndex > 0) {
           let target = this.currentSnapshotIndex - 1;
-          while (target > 0 && this.snapshots[target].visualOnly) target--;
+          while (target > 0 && this.snapshots[target].kind === 'transition') target--;
           this.currentSnapshotIndex = target;
         } else if (this.currentSnapshotIndex > 0 && this.state === 'STEP_WAIT') {
           this.currentSnapshotIndex--;
@@ -780,7 +737,7 @@
       } else if (this.currentSnapshotIndex > 0) {
         let target = this.currentSnapshotIndex - 1;
         if (this.stepMode) {
-          while (target > 0 && this.snapshots[target].visualOnly) target--;
+          while (target > 0 && this.snapshots[target].kind === 'transition') target--;
         }
         this.currentSnapshotIndex = target;
         this.morphProgress = 0;
@@ -789,10 +746,10 @@
 
       const cur = this.snapshots[this.currentSnapshotIndex];
       if (this.autoFit && cur) {
-        const useFocus = Boolean(this.hasDynamicFit && (cur.meta?.shouldFit || cur.shouldFit || this.currentSnapshotIndex === 0));
+        const useFocus = Boolean(this.hasDynamicFit && (cur.shouldFit || this.currentSnapshotIndex === 0));
         this.fitBoundsToScreen(this.getSnapBounds(cur, useFocus));
       }
-      this.setStatus(cur.visualOnly && !cur.keepStatus ? '\u00A0' : cur.text || 'Ready.');
+      this.setStatus(cur.status === 'clear' ? '\u00A0' : cur.text || 'Ready.');
       this.notifySnapshot(cur);
       this.notifyState();
       this.requestRender();
@@ -810,7 +767,7 @@
       if (this.autoFit && last) {
         this.fitBoundsToScreen(this.getSnapBounds(last));
       }
-      this.setStatus(last.visualOnly && !last.keepStatus ? 'Ready.' : last.text || 'Ready.');
+      this.setStatus(last.status === 'clear' ? 'Ready.' : last.text || 'Ready.');
       this.notifySnapshot(last);
       this.notifyState();
       this.requestRender();
@@ -878,14 +835,12 @@
         }
       } else if (this.state === 'MORPH') {
         const nextSnap = this.snapshots[this.currentSnapshotIndex + 1];
-        const slowSwap = nextSnap?.meta?.swapMove ? 0.38 : 1;
-        const stepSpeedScale = nextSnap?.meta?.speedScale || nextSnap?.speedScale || 1;
-        this.morphProgress += this.baseMorphSpeed * slowSwap * stepSpeedScale * this.speedMultiplier * dt;
+        const stepSpeed = nextSnap?.speed > 0 ? nextSnap.speed : 1;
+        this.morphProgress += this.baseMorphSpeed * stepSpeed * this.speedMultiplier * dt;
         if (this.morphProgress >= 1) {
           this.morphProgress = 1;
-          const isVisualOnly = Boolean(nextSnap?.visualOnly);
-          const rawPause = nextSnap ? nextSnap.pause : 0;
-          const pauseSec = typeof rawPause === 'number' ? rawPause : rawPause ? 0.72 : 0;
+          const isTransition = nextSnap?.kind === 'transition';
+          const pauseSec = typeof nextSnap?.pause === 'number' && nextSnap.pause > 0 ? nextSnap.pause : 0;
 
           if (playingSingleStep && this.singleStepTarget !== null) {
             this.currentSnapshotIndex = this.singleStepTarget;
@@ -896,20 +851,16 @@
             if (this.autoFit && this.currentSnapshotIndex === this.snapshots.length - 1) {
               this.fitBoundsToScreen(this.getSnapBounds(cur));
             }
-            if (cur && (!cur.visualOnly || cur.keepStatus)) {
-              this.setStatus(cur.text || 'Ready.');
-            } else {
-              this.setStatus('\u00A0');
-            }
+            this.setStatus(cur && cur.status !== 'clear' ? cur.text || 'Ready.' : '\u00A0');
             this.notifySnapshot(cur);
             this.notifyState();
-          } else if (this.stepMode && !isVisualOnly) {
+          } else if (this.stepMode && !isTransition) {
             this.state = 'STEP_WAIT';
             this.notifySnapshot(nextSnap);
             this.notifyState();
-          } else if (nextSnap && pauseSec > 0 && !isVisualOnly) {
+          } else if (nextSnap && pauseSec > 0 && !isTransition) {
             this.state = 'WAITING';
-            this.pauseTimer = pauseSec / (this.speedMultiplier * stepSpeedScale);
+            this.pauseTimer = pauseSec / (this.speedMultiplier * stepSpeed);
             this.notifySnapshot(nextSnap);
           } else {
             this.finalizeStep();
@@ -932,7 +883,7 @@
       } else {
         this.state = 'IDLE';
         if (this.autoFit && cur) this.fitBoundsToScreen(this.getSnapBounds(cur));
-        this.setStatus(cur && (!cur.visualOnly || cur.keepStatus) ? cur.text || 'Ready.' : 'Ready.');
+        this.setStatus(cur && cur.status !== 'clear' ? cur.text || 'Ready.' : 'Ready.');
         this.notifyState();
       }
     }
@@ -1026,17 +977,26 @@
       if (scene.drawWorld) {
         scene.drawWorld(c, this.camera, this.hoveredRecordId);
       } else if (scene.drawOrder) {
+        const topRecords = [];
         for (const item of scene.drawOrder) {
-          if (item.kind === 'record') this.drawRecord(item.value);
-          else if (item.kind === 'pointer') this.drawPointerBox(item.value);
+          if (item.kind === 'record') {
+            if (item.value?.abovePointers) topRecords.push(item.value);
+            else this.drawRecord(item.value);
+          } else if (item.kind === 'pointer') this.drawPointerBox(item.value);
           else if (item.kind === 'connector') this.drawConnector(item.value);
           else if (item.kind === 'dot') this.drawDot(item.value);
         }
+        for (const rec of topRecords) this.drawRecord(rec);
       } else {
-        for (const rec of scene.records || []) this.drawRecord(rec);
+        for (const rec of scene.records || []) {
+          if (!rec.abovePointers) this.drawRecord(rec);
+        }
         for (const ptr of scene.pointers || []) this.drawPointerBox(ptr);
         for (const con of scene.connectors || []) this.drawConnector(con);
         for (const dot of scene.dots || []) this.drawDot(dot);
+        for (const rec of scene.records || []) {
+          if (rec.abovePointers) this.drawRecord(rec);
+        }
       }
       for (const ov of scene.overlays || []) this.drawOverlay(ov);
 
@@ -1754,7 +1714,24 @@
         c.lineWidth = rec.lineWidth || 2.2;
         c.stroke();
 
-        if (rec.text) {
+        if (rec.subText !== undefined && rec.subText !== null) {
+          c.textAlign = 'center';
+          c.textBaseline = 'middle';
+          if (rec.text) {
+            c.fillStyle = rec.textColor || this.theme.VAL_TEXT;
+            c.font = rec.font || '700 14px sans-serif';
+            c.fillText(rec.text, 0, -r * 0.28);
+          }
+          c.beginPath();
+          c.moveTo(-r * 0.58, r * 0.04);
+          c.lineTo(r * 0.58, r * 0.04);
+          c.strokeStyle = rec.dividerColor || this.theme.CIRCLE_DIVIDER;
+          c.lineWidth = 1;
+          c.stroke();
+          c.fillStyle = rec.subTextColor || this.theme.TEXT_DARK;
+          c.font = rec.subFont || '600 11px sans-serif';
+          c.fillText(String(rec.subText), 0, r * 0.38);
+        } else if (rec.text) {
           c.fillStyle = rec.textColor || this.theme.VAL_TEXT;
           c.font = rec.font || '700 18px sans-serif';
           c.textAlign = 'center';
@@ -2204,12 +2181,24 @@
       ctx.stroke();
 
       ctx.beginPath();
-      ctx.moveTo(-5, -1);
-      ctx.lineTo(5, -1);
-      ctx.lineTo(0, 5);
+      ctx.moveTo(-w / 2 + 5, -h);
+      ctx.lineTo(w / 2 - 5, -h);
+      ctx.quadraticCurveTo(w / 2, -h, w / 2, -h + 5);
+      ctx.lineTo(w / 2, -5);
+      ctx.quadraticCurveTo(w / 2, 0, w / 2 - 5, 0);
+
+      ctx.lineTo(5, 0);
+      ctx.lineTo(0, 6);
+      ctx.lineTo(-5, 0);
+
+      ctx.lineTo(-w / 2 + 5, 0);
+      ctx.quadraticCurveTo(-w / 2, 0, -w / 2, -5);
+      ctx.lineTo(-w / 2, -h + 5);
+      ctx.quadraticCurveTo(-w / 2, -h, -w / 2 + 5, -h);
+
       ctx.closePath();
-      ctx.fillStyle = this.theme.PILL_BG;
       ctx.fill();
+      ctx.stroke();
 
       ctx.fillStyle = tooltip.color;
       ctx.textAlign = 'center';

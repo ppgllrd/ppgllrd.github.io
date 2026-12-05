@@ -19,25 +19,6 @@
     return { state: initState, snapshots: rec.snapshots };
   }
 
-  function performUndo(engine, domainState) {
-    if (engine.isBusy()) return;
-    const restored = engine.restoreHistory();
-    if (restored === undefined) return;
-    const rec = new core.TraceRecorder(
-      linearprobing.cloneTableState(domainState),
-      linearprobing.emptyLPMeta()
-    );
-    linearprobing.emitLPSnapshot(rec, restored, {
-      text: 'Undo successful.'
-    });
-    engine.runOperation(rec.snapshots, {
-      nextState: linearprobing.cloneTableState(restored),
-      instant: false,
-      recordHistory: false,
-      logText: 'Undo'
-    });
-  }
-
   AlgoStruct.registerApp('linearprobing', {
     descriptor: linearprobing.descriptor,
     layoutEngine: linearprobing.LinearProbingLayout,
@@ -45,7 +26,18 @@
     initialViewOpts: {},
     viewOptionDefs: [],
     buildInitial: buildInitialLP,
-    onUndo: performUndo,
+    undo: {
+      instant: false,
+      mapNextState: restored => linearprobing.cloneTableState(restored),
+      buildSnapshots(restored, domainState) {
+        const rec = new core.TraceRecorder(
+          linearprobing.cloneTableState(domainState),
+          linearprobing.emptyLPMeta()
+        );
+        linearprobing.emitLPSnapshot(rec, restored, { text: 'Undo successful.' });
+        return rec.snapshots;
+      }
+    },
     getStats(domainState) {
       const stats = linearprobing.formatStats(domainState);
       return {
@@ -68,22 +60,15 @@
       let deleteMode = 'rehashCluster';
 
       const inputCtrl = ui.createLabeledInput({
+        preset: 'hashKey',
         id: 'lp-key-input',
-        label: 'Key',
-        srOnlyLabel: true,
-        placeholder: 'Key (e.g. 25, abc)',
-        title: 'Enter an integer or string key (Enter = Insert)',
-        maxLength: 14,
-        className: 'w-lp',
         onEnter: () => handleInsert()
       });
 
       const capCtrl = ui.createSelect({
+        preset: 'selectCap',
         id: 'lp-cap-select',
-        label: 'Cap',
-        title: 'Change initial table capacity (clears table)',
         value: '11',
-        className: 'w-select-sm',
         options: [
           { value: '7', label: '7' },
           { value: '11', label: '11' },
@@ -93,11 +78,9 @@
       });
 
       const lfCtrl = ui.createSelect({
+        preset: 'selectMaxLoad',
         id: 'lp-lf-select',
-        label: 'Max α',
-        title: 'Change max load factor threshold before automatic rehash',
         value: '0.5',
-        className: 'w-select-sm',
         options: [
           { value: '0.5', label: '0.50' },
           { value: '0.65', label: '0.65' },
@@ -107,11 +90,9 @@
       });
 
       const delModeCtrl = ui.createSelect({
+        preset: 'selectDelMode',
         id: 'lp-del-select',
-        label: 'Del',
-        title: 'Select cluster repair strategy when deleting a key',
         value: 'rehashCluster',
-        className: 'w-select-md',
         options: [
           { value: 'rehashCluster', label: 'Rehash Cluster' },
           { value: 'backward', label: 'Backward Shift' }
@@ -121,15 +102,13 @@
         }
       });
 
-      const readKey = () => {
-        const key = inputCtrl.input.value.trim();
-        if (!key) {
-          ui.flashInputError(inputCtrl.input, 700);
-          engine.setStatus('Please enter a key first.');
-          return null;
-        }
-        return key;
-      };
+      const readKey = () =>
+        ui.parseShortStringInput(inputCtrl.input, engine, {
+          maxLength: 14,
+          label: 'key',
+          duration: 700,
+          emptyMessage: 'Please enter a key first.'
+        });
 
       const startRecorder = stateData =>
         new core.TraceRecorder(linearprobing.cloneTableState(stateData), linearprobing.emptyLPMeta());
@@ -314,12 +293,7 @@
           instant = v;
         }
       });
-      const undoBtn = ui.createBtn({
-        label: 'Undo',
-        color: 'violet',
-        title: 'Undo last modification (Ctrl+Z)',
-        onClick: () => performUndo(engine, getState())
-      });
+      const undoBtn = ui.createUndoButton({ appId: 'linearprobing', engine, getState });
       const clearBtn = ui.createBtn({
         label: 'Clear',
         color: 'slate',
@@ -365,6 +339,11 @@
         },
         update({ isBusy, canUndo, domainState }) {
           for (const c of actionControls) c.disabled = isBusy;
+          const isEmpty = !(domainState?.size > 0);
+          const emptyHint = 'Disabled: the hash table is empty.';
+          ui.setBtnAvailability(deleteBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(searchBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(clearBtn, isBusy, isEmpty, 'Disabled: the hash table is already empty.');
           undoBtn.disabled = isBusy || !canUndo;
           if (domainState) {
             const capVal = String(domainState.capacity);

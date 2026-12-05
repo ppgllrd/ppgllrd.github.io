@@ -41,6 +41,36 @@
     );
   };
 
+  ui.createUndoButton = function createUndoButton({
+    appId,
+    plugin,
+    engine,
+    getState,
+    onUndo,
+    toolbarApi,
+    title = 'Undo last modification (Ctrl+Z)'
+  } = {}) {
+    return ui.createBtn({
+      label: 'Undo',
+      color: 'violet',
+      title,
+      onClick: () => {
+        if (typeof engine?.undo === 'function') {
+          engine.undo();
+          return;
+        }
+        const targetPlugin = plugin || (appId ? AlgoStruct.getApp?.(appId) : null);
+        const state = typeof getState === 'function' ? getState() : undefined;
+        const resolvedToolbar = typeof toolbarApi === 'function' ? toolbarApi() : toolbarApi;
+        if (typeof onUndo === 'function') {
+          onUndo(engine, state, resolvedToolbar);
+        } else if (targetPlugin && typeof AlgoStruct.executeAppUndo === 'function') {
+          AlgoStruct.executeAppUndo(targetPlugin, engine, state, resolvedToolbar);
+        }
+      }
+    });
+  };
+
   ui.createDivider = function createDivider() {
     return el('span', { 'aria-hidden': 'true', className: 'toolbar-divider' });
   };
@@ -62,16 +92,114 @@
     return { wrapper: label, checkbox };
   };
 
-  ui.createLabeledInput = function createLabeledInput({
-    id,
-    label,
-    placeholder = '',
-    title = '',
-    maxLength,
-    className = '',
-    srOnlyLabel = false,
-    onEnter
-  }) {
+  /**
+   * Canonical toolbar entry presets ensuring identical sizes, labels, placeholders,
+   * input modes, and hint conventions for shared concepts across all 20 apps.
+   */
+  ui.ENTRY_PRESETS = Object.freeze({
+    intValue: Object.freeze({
+      label: 'Value',
+      placeholder: 'e.g. 25',
+      title: 'Integer value (-9999..99999).',
+      className: 'w-entry-sm',
+      inputMode: 'numeric',
+      srOnlyLabel: false
+    }),
+    intList: Object.freeze({
+      label: 'Value',
+      placeholder: '25 or 10, 20, 30',
+      title: 'Integer or comma-separated integers (-9999..99999). Enter = Insert.',
+      className: 'w-entry-lg',
+      srOnlyLabel: false
+    }),
+    otherSet: Object.freeze({
+      label: 'Other set',
+      placeholder: '2, 5, 9',
+      title: 'Comma-separated integers for Union / Intersection / Difference. Enter = Union.',
+      className: 'w-entry-md',
+      srOnlyLabel: false
+    }),
+    index: Object.freeze({
+      label: 'Index',
+      placeholder: '0..n',
+      title: '0-based index. Enter = Insert or Get.',
+      className: 'w-entry-xs',
+      inputMode: 'numeric',
+      srOnlyLabel: false
+    }),
+    capacity: Object.freeze({
+      label: 'Cap',
+      placeholder: '6',
+      title: 'Initial array capacity (1..64).',
+      className: 'w-entry-xs',
+      inputMode: 'numeric',
+      srOnlyLabel: false
+    }),
+    hashKey: Object.freeze({
+      label: 'Key',
+      placeholder: 'e.g. 42, cat',
+      title: 'Integer or short string key (max 14 chars). Enter = Insert.',
+      className: 'w-entry-lg',
+      maxLength: 14,
+      srOnlyLabel: false
+    }),
+    hashKeyList: Object.freeze({
+      label: 'Key',
+      placeholder: 'A, 42, cat',
+      title: 'Key or comma-separated keys (max 6 chars each). Enter = Insert.',
+      className: 'w-entry-lg',
+      srOnlyLabel: false
+    }),
+    dictKeyList: Object.freeze({
+      label: 'Key',
+      placeholder: '25 or 10:a, 20:b',
+      title: 'Integer key or comma-separated key:value pairs (-9999..99999). Enter = Insert.',
+      className: 'w-entry-lg',
+      srOnlyLabel: false
+    }),
+    shortText: Object.freeze({
+      className: 'w-entry-md',
+      srOnlyLabel: false
+    }),
+    compactInt: Object.freeze({
+      className: 'w-entry-xs',
+      inputMode: 'numeric',
+      srOnlyLabel: false
+    }),
+    selectCap: Object.freeze({
+      label: 'Cap',
+      title: 'Initial table capacity (clears table).',
+      className: 'w-select-sm'
+    }),
+    selectMaxLoad: Object.freeze({
+      label: 'Max α',
+      title: 'Max load factor threshold before automatic rehash.',
+      className: 'w-select-sm'
+    }),
+    selectDelMode: Object.freeze({
+      label: 'Del',
+      title: 'Cluster repair strategy when deleting a key.',
+      className: 'w-select-md'
+    })
+  });
+
+  function resolveEntrySpec(spec = {}) {
+    const base = spec.preset && ui.ENTRY_PRESETS[spec.preset] ? ui.ENTRY_PRESETS[spec.preset] : null;
+    return base ? { ...base, ...spec } : spec;
+  }
+
+  ui.createLabeledInput = function createLabeledInput(rawSpec) {
+    const {
+      id,
+      label,
+      placeholder = '',
+      title = '',
+      maxLength,
+      inputMode,
+      className = '',
+      srOnlyLabel = false,
+      onEnter
+    } = resolveEntrySpec(rawSpec);
     const input = el('input', {
       id,
       type: 'text',
@@ -80,6 +208,10 @@
       maxLength,
       className: `text-input ${className}`.trim()
     });
+    if (inputMode) {
+      input.inputMode = inputMode;
+      input.setAttribute?.('inputmode', inputMode);
+    }
     if (onEnter) {
       input.addEventListener('keydown', e => {
         if (e.key === 'Enter') onEnter(input.value);
@@ -97,15 +229,16 @@
     return { wrapper: labelEl, input };
   };
 
-  ui.createSelect = function createSelect({
-    id,
-    label,
-    title = '',
-    options = [],
-    value,
-    className = '',
-    onChange
-  }) {
+  ui.createSelect = function createSelect(rawSpec) {
+    const {
+      id,
+      label,
+      title = '',
+      options = [],
+      value,
+      className = '',
+      onChange
+    } = resolveEntrySpec(rawSpec);
     const select = el(
       'select',
       {
@@ -143,6 +276,356 @@
     }, duration);
   };
 
+  /* ── Shared input validators & parsers ─────────────────────────────── */
+
+  ui.failInput = function failInput(inputEl, engine, message, duration = 650) {
+    ui.flashInputError(inputEl, duration);
+    engine?.setStatus?.(message);
+    return null;
+  };
+
+  ui.parseIntInput = function parseIntInput(inputEl, engine, opts = {}) {
+    const {
+      min = -Infinity,
+      max = Infinity,
+      allowNegative = min < 0,
+      label = 'integer value',
+      duration = 650,
+      emptyMessage,
+      invalidMessage,
+      rangeMessage
+    } = opts;
+    const raw = String(inputEl?.value ?? '').trim();
+    if (!raw) {
+      return ui.failInput(inputEl, engine, emptyMessage || `Please enter a valid ${label}.`, duration);
+    }
+    const pattern = allowNegative ? /^-?\d+$/ : /^\d+$/;
+    if (!pattern.test(raw)) {
+      return ui.failInput(inputEl, engine, invalidMessage || `Please enter a valid ${label}.`, duration);
+    }
+    const n = parseInt(raw, 10);
+    if (!Number.isSafeInteger(n) || n < min || n > max) {
+      const boundsText =
+        Number.isFinite(min) && Number.isFinite(max)
+          ? `between ${min} and ${max}`
+          : Number.isFinite(min)
+            ? `>= ${min}`
+            : `<= ${max}`;
+      return ui.failInput(inputEl, engine, rangeMessage || `Value must be ${boundsText}.`, duration);
+    }
+    return n;
+  };
+
+  ui.parseIndexInput = function parseIndexInput(inputEl, engine, size, opts = {}) {
+    const {
+      allowEnd = false,
+      emptyListMessage = 'The structure is empty.',
+      invalidMessage,
+      outOfBoundsMessage,
+      duration = 650
+    } = opts;
+    const max = allowEnd ? size : size - 1;
+    if (max < 0) {
+      return ui.failInput(inputEl, engine, emptyListMessage, duration);
+    }
+    const raw = String(inputEl?.value ?? '').trim();
+    if (!raw || !/^-?\d+$/.test(raw)) {
+      return ui.failInput(
+        inputEl,
+        engine,
+        invalidMessage || `Please enter a valid index (0..${max}).`,
+        duration
+      );
+    }
+    const n = parseInt(raw, 10);
+    if (n < 0 || n > max) {
+      return ui.failInput(
+        inputEl,
+        engine,
+        outOfBoundsMessage || `Index out of bounds (expected 0..${max}).`,
+        duration
+      );
+    }
+    return n;
+  };
+
+  ui.parseIntListInput = function parseIntListInput(inputEl, engine, opts = {}) {
+    const {
+      singleOnly = false,
+      min = -9999,
+      max = 99999,
+      maxCount = Infinity,
+      duration = 700,
+      emptyMessage = 'Please enter an integer first.',
+      singleMessage = 'This operation accepts a single integer.',
+      invalidMessage,
+      rangeMessage,
+      maxCountMessage
+    } = opts;
+    const raw = String(inputEl?.value ?? '').trim();
+    if (!raw) {
+      return ui.failInput(inputEl, engine, emptyMessage, duration);
+    }
+    const parts = raw.split(/[\s,;]+/).filter(Boolean);
+    if (!parts.length) {
+      return ui.failInput(inputEl, engine, emptyMessage, duration);
+    }
+    if (singleOnly && parts.length > 1) {
+      return ui.failInput(inputEl, engine, singleMessage, duration);
+    }
+    if (parts.length > maxCount) {
+      return ui.failInput(
+        inputEl,
+        engine,
+        maxCountMessage || `Please enter at most ${maxCount} integers.`,
+        duration
+      );
+    }
+    const values = [];
+    for (const part of parts) {
+      if (!/^-?\d+$/.test(part)) {
+        return ui.failInput(
+          inputEl,
+          engine,
+          invalidMessage || `Invalid integer "${part}".`,
+          duration
+        );
+      }
+      const n = parseInt(part, 10);
+      if (n < min || n > max) {
+        return ui.failInput(
+          inputEl,
+          engine,
+          rangeMessage || `Value ${n} must be between ${min} and ${max}.`,
+          duration
+        );
+      }
+      values.push(n);
+    }
+    return values;
+  };
+
+  ui.parseShortStringInput = function parseShortStringInput(inputEl, engine, opts = {}) {
+    const {
+      minLength = 1,
+      maxLength = 24,
+      label = 'value',
+      duration = 650,
+      emptyMessage,
+      tooLongMessage
+    } = opts;
+    const raw = String(inputEl?.value ?? '').trim();
+    if (raw.length < minLength) {
+      return ui.failInput(inputEl, engine, emptyMessage || `Please enter a ${label} first.`, duration);
+    }
+    if (raw.length > maxLength) {
+      return ui.failInput(
+        inputEl,
+        engine,
+        tooLongMessage || `"${raw}" is too long (max ${maxLength} chars).`,
+        duration
+      );
+    }
+    return raw;
+  };
+
+  ui.parseKeyListInput = function parseKeyListInput(inputEl, engine, opts = {}) {
+    const {
+      singleOnly = false,
+      maxLength = 6,
+      duration = 700,
+      emptyMessage = 'Please enter a key first.',
+      singleMessage = 'Search accepts a single key.',
+      tooLongMessage
+    } = opts;
+    const raw = String(inputEl?.value ?? '').trim();
+    const keys = raw.split(/[\s,;]+/).filter(Boolean);
+    if (!keys.length) {
+      return ui.failInput(inputEl, engine, emptyMessage, duration);
+    }
+    if (singleOnly && keys.length > 1) {
+      return ui.failInput(inputEl, engine, singleMessage, duration);
+    }
+    const invalid = keys.find(k => k.length > maxLength);
+    if (invalid) {
+      return ui.failInput(
+        inputEl,
+        engine,
+        tooLongMessage
+          ? typeof tooLongMessage === 'function'
+            ? tooLongMessage(invalid)
+            : tooLongMessage
+          : `Key "${invalid}" is too long (max ${maxLength} chars).`,
+        duration
+      );
+    }
+    return keys;
+  };
+
+  /* ── Unified declarative control & toolbar schema builder ───────────── */
+
+  ui.renderControlDef = function renderControlDef(def, ctx = {}) {
+    const kind = def.type || 'toggle';
+    if (kind === 'divider') {
+      return { def, element: ui.createDivider() };
+    }
+    if (kind === 'button') {
+      const btn = ui.createBtn({
+        label: def.label,
+        color: def.color || 'slate',
+        title: def.title,
+        onClick: () => def.onClick?.(ctx)
+      });
+      return { def, element: btn, button: btn };
+    }
+    if (kind === 'input') {
+      const ctrl = ui.createLabeledInput({
+        preset: def.preset,
+        id: def.id,
+        ...(def.label !== undefined ? { label: def.label } : {}),
+        ...(def.placeholder !== undefined ? { placeholder: def.placeholder } : {}),
+        ...(def.title !== undefined ? { title: def.title } : {}),
+        ...(def.maxLength !== undefined ? { maxLength: def.maxLength } : {}),
+        ...(def.inputMode !== undefined ? { inputMode: def.inputMode } : {}),
+        ...(def.className !== undefined ? { className: def.className } : {}),
+        ...(def.srOnlyLabel !== undefined ? { srOnlyLabel: def.srOnlyLabel } : {}),
+        onEnter: def.onEnter ? val => def.onEnter(val, ctx) : undefined
+      });
+      if (def.inputType) ctrl.input.type = def.inputType;
+      if (def.defaultValue !== undefined) ctrl.input.value = String(def.defaultValue);
+      return { def, element: ctrl.wrapper, input: ctrl.input, clearable: def.clearable !== false };
+    }
+    if (kind === 'select') {
+      const ctrl = ui.createSelect({
+        preset: def.preset,
+        id: def.id || (def.key ? `view-opt-${def.key}` : undefined),
+        ...(def.label !== undefined ? { label: def.label } : {}),
+        ...(def.title !== undefined ? { title: def.title } : {}),
+        options: def.options || [],
+        value: def.value,
+        ...(def.className !== undefined ? { className: def.className } : {}),
+        onChange: val => {
+          const parsed = typeof def.parse === 'function' ? def.parse(val) : val;
+          if (def.onChange) def.onChange(parsed, ctx);
+          else if (def.key && ctx.onViewOptionChange) {
+            ctx.onViewOptionChange(def.key, parsed, Boolean(def.relayout));
+          }
+        }
+      });
+      return {
+        def,
+        element: ctrl.wrapper,
+        select: ctrl.select,
+        syncValue(val) {
+          if (val !== undefined && val !== null) ctrl.select.value = String(val);
+        }
+      };
+    }
+    if (kind === 'instant') {
+      const ctrl = ui.createInstantToggle({
+        checked: Boolean(def.checked),
+        onChange: checked => def.onChange?.(checked, ctx)
+      });
+      return { def, element: ctrl.wrapper, checkbox: ctrl.checkbox };
+    }
+    if (kind === 'undo') {
+      const btn = ui.createUndoButton({
+        appId: def.appId,
+        plugin: def.plugin || ctx.plugin,
+        engine: def.engine || ctx.engine,
+        getState: def.getState || ctx.getState,
+        onUndo: def.onUndo,
+        toolbarApi: def.toolbarApi,
+        title: def.title
+      });
+      return { def, element: btn, undoButton: btn };
+    }
+    // Default: 'toggle' (used by viewOptionDefs and toolbar toggles)
+    const cb = ui.el('input', { type: 'checkbox', checked: Boolean(def.checked) });
+    cb.addEventListener?.('change', () => {
+      if (def.onChange) def.onChange(cb.checked, ctx);
+      else if (def.key && ctx.onViewOptionChange) {
+        ctx.onViewOptionChange(def.key, cb.checked, Boolean(def.relayout));
+      }
+    });
+    const wrapper = ui.el('label', { className: 'toggle-chip', title: def.title }, [
+      cb,
+      ui.el('span', { textContent: def.label })
+    ]);
+    return {
+      def,
+      element: wrapper,
+      checkbox: cb,
+      syncValue(val) {
+        cb.checked = Boolean(val);
+      }
+    };
+  };
+
+  ui.setBtnAvailability = function setBtnAvailability(btn, isBusy, disabledWhenIdle, disabledTitle, enabledTitle) {
+    if (!btn) return;
+    if (btn._baseTitle === undefined) {
+      btn._baseTitle = enabledTitle !== undefined ? enabledTitle : btn.title || '';
+    }
+    const base = enabledTitle !== undefined ? enabledTitle : btn._baseTitle;
+    const unavailable = Boolean(disabledWhenIdle);
+    btn.disabled = Boolean(isBusy || unavailable);
+    btn.title = unavailable && disabledTitle ? disabledTitle : base;
+  };
+
+  ui.createToolbarFromSchema = function createToolbarFromSchema(defs = [], ctx = {}) {
+    const refs = {};
+    const buttons = [];
+    const clearableInputs = [];
+    const managedEntries = [];
+    let undoButton = null;
+    const nodes = [];
+
+    for (const def of defs) {
+      if (!def) continue;
+      const entry = ui.renderControlDef(def, ctx);
+      managedEntries.push(entry);
+      nodes.push(entry.element);
+      const refKey = def.ref || def.key;
+      if (refKey) refs[refKey] = entry;
+      if (entry.button) buttons.push(entry.button);
+      if (entry.input && entry.clearable) clearableInputs.push(entry.input);
+      if (entry.undoButton) undoButton = entry.undoButton;
+    }
+
+    return {
+      element: ui.el('div', { className: 'toolbar-row' }, nodes),
+      refs,
+      buttons,
+      clearInputs() {
+        for (const inp of clearableInputs) inp.value = '';
+      },
+      update(stateInfo) {
+        const { isBusy, canUndo } = stateInfo || {};
+        for (const entry of managedEntries) {
+          if (entry.button) {
+            if (typeof entry.def.isDisabled === 'function') {
+              const condDisabled = Boolean(entry.def.isDisabled(stateInfo));
+              entry.button.disabled = Boolean(isBusy || condDisabled);
+              if (entry.def.disabledTitle) {
+                entry.button.title = condDisabled && !isBusy
+                  ? typeof entry.def.disabledTitle === 'function'
+                    ? entry.def.disabledTitle(stateInfo)
+                    : entry.def.disabledTitle
+                  : entry.def.title || '';
+              }
+            } else {
+              entry.button.disabled = Boolean(isBusy);
+            }
+          } else if (entry.select && entry.def.disableWhenBusy !== false) {
+            entry.select.disabled = Boolean(isBusy);
+          }
+        }
+        if (undoButton) undoButton.disabled = Boolean(isBusy || !canUndo);
+      }
+    };
+  };
+
   function resolveLegendColor(item, activeTheme, keyProp, directProp) {
     if (item[keyProp] && activeTheme && activeTheme[item[keyProp]]) {
       return activeTheme[item[keyProp]];
@@ -163,6 +646,14 @@
       case 'avlCircle':
         return el('span', { className: 'swatch-avl-circle' }, [
           'V',
+          el('span', { className: 'swatch-avl-badge bf', textContent: '0' }),
+          el('span', { className: 'swatch-avl-badge ht', textContent: 'H' })
+        ]);
+      case 'avlDictCircle':
+        return el('span', { className: 'swatch-avl-circle is-split' }, [
+          el('span', { className: 'swatch-avl-split-key', textContent: 'k' }),
+          el('span', { className: 'swatch-avl-split-sep' }),
+          el('span', { className: 'swatch-avl-split-val', textContent: 'v' }),
           el('span', { className: 'swatch-avl-badge bf', textContent: '0' }),
           el('span', { className: 'swatch-avl-badge ht', textContent: 'H' })
         ]);
@@ -205,6 +696,26 @@
               className: 'swatch-avl-struct-c is-meta',
               textContent: item.swatchKind === 'maxiphobicStruct' ? 'W' : 'H'
             }),
+            el('span', { className: 'swatch-avl-struct-c is-ptr' }, [
+              el('span', { className: 'swatch-avl-struct-dot' })
+            ]),
+            el('span', { className: 'swatch-avl-struct-c is-ptr' }, [
+              el('span', { className: 'swatch-avl-struct-dot' })
+            ])
+          ])
+        ]);
+      case 'avlDictStruct':
+        return el('span', { className: 'swatch-avl-struct' }, [
+          el('span', { className: 'swatch-avl-struct-pair' }, [
+            el('span', { className: 'swatch-avl-struct-val', textContent: 'k' }),
+            el('span', { className: 'swatch-avl-struct-dval', textContent: 'v' })
+          ]),
+          el('span', { className: 'swatch-avl-struct-arrow', textContent: '←' }),
+          el('span', { className: 'swatch-avl-struct-cells' }, [
+            el('span', { className: 'swatch-avl-struct-c is-elem' }, [
+              el('span', { className: 'swatch-avl-struct-dot' })
+            ]),
+            el('span', { className: 'swatch-avl-struct-c is-meta', textContent: 'H' }),
             el('span', { className: 'swatch-avl-struct-c is-ptr' }, [
               el('span', { className: 'swatch-avl-struct-dot' })
             ]),
@@ -436,12 +947,15 @@
       [autoFitCheckbox, el('span', { textContent: 'Auto-Fit' })]
     );
 
-    const viewOptionCheckboxes = [];
-    const viewOptionNodes = (appPlugin.viewOptionDefs || []).map(def => {
-      const cb = el('input', { type: 'checkbox' });
-      viewOptionCheckboxes.push({ def, cb });
-      return el('label', { className: 'toggle-chip', title: def.title }, [cb, el('span', { textContent: def.label })]);
-    });
+    let sessionRef = null;
+    const viewOptionControls = (appPlugin.viewOptionDefs || []).map(def =>
+      ui.renderControlDef(def, {
+        onViewOptionChange: (key, val, relayout) => {
+          sessionRef?.updateViewOption({ [key]: val }, relayout);
+        }
+      })
+    );
+    const viewOptionNodes = viewOptionControls.map(entry => entry.element);
 
     const playbackRow = el('div', { className: 'playback-row' }, [
       el('label', { className: 'speed-control' }, [el('span', { textContent: 'Speed:' }), speedInput, speedReadout]),
@@ -596,17 +1110,18 @@
     const session = ui.createSession(canvas, {
       initialState: seed.state,
       initialViewOpts: { ...(appPlugin.initialViewOpts || {}) },
-      themes: appPlugin.themes,
       layoutEngine: appPlugin.layoutEngine,
       sceneCompiler: appPlugin.sceneCompiler,
       initialSnapshots: seed.snapshots,
       initialStatus: descriptor.defaultStatus,
       onAnimationFinished: () => toolbarApi?.clearInputs?.(),
+      onUndo: (engineHandle, domainState) => appPlugin.onUndo?.(engineHandle, domainState, toolbarApi),
       onRecordClick: (payload, engineHandle) =>
         appPlugin.onRecordClick?.(payload, engineHandle, toolbarApi),
       onRecordRightClick: (payload, engineHandle) =>
         appPlugin.onRecordRightClick?.(payload, engineHandle, toolbarApi)
     });
+    sessionRef = session;
 
     toolbarApi = appPlugin.createToolbar({
       engine: session.engineHandle,
@@ -660,8 +1175,10 @@
       stepModeLabel.classList.toggle('step-active', snap.stepMode);
       autoFitCheckbox.checked = snap.autoFit;
 
-      for (const { def, cb } of viewOptionCheckboxes) {
-        cb.checked = Boolean(snap.viewOpts[def.key]);
+      for (const entry of viewOptionControls) {
+        if (entry.def.key && entry.syncValue) {
+          entry.syncValue(snap.viewOpts[entry.def.key]);
+        }
       }
 
       // Status bar & Stats
@@ -671,7 +1188,7 @@
       domainMetaEl.textContent = stats.metaText;
 
       // Legend items
-      const activeThemes = appPlugin.themes || AlgoStruct.core.CORE_THEMES;
+      const activeThemes = AlgoStruct.core.CORE_THEMES;
       const activeTheme = snap.isDark ? activeThemes.dark : activeThemes.light;
       const legendItems = descriptor.getLegendItems(snap.viewOpts, activeTheme);
       const legendKey = `${snap.isDark ? 'D' : 'L'}|${legendItems.map(i => `${i.id}:${i.swatchKind}:${i.colorKey || i.color || ''}:${i.borderColorKey || i.borderColor || ''}`).join('|')}`;
@@ -755,11 +1272,6 @@
     skipBtn.addEventListener('click', () => session.skipToEnd());
     stepModeCheckbox.addEventListener('change', () => session.setStepMode(stepModeCheckbox.checked));
     autoFitCheckbox.addEventListener('change', () => session.setAutoFit(autoFitCheckbox.checked));
-    for (const { def, cb } of viewOptionCheckboxes) {
-      cb.addEventListener('change', () => {
-        session.updateViewOption({ [def.key]: cb.checked }, Boolean(def.relayout));
-      });
-    }
 
     const syncLegendCollapsed = () => {
       legendToggleBtn.setAttribute('aria-expanded', String(!legendCollapsed));
@@ -797,7 +1309,7 @@
 
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
-        appPlugin.onUndo?.(session.engineHandle, session.getSnapshot().domainState);
+        session.undo();
         return;
       }
 

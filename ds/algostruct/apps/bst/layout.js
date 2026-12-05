@@ -1,21 +1,25 @@
 (function (root) {
   const AlgoStruct = (root.AlgoStruct = root.AlgoStruct || {});
+  const core = (AlgoStruct.core = AlgoStruct.core || {});
   const domains = (AlgoStruct.domains = AlgoStruct.domains || {});
   const bst = (domains.bst = domains.bst || {});
 
+  const T = core.VISUAL_STANDARD.tree;
+  const vp = core.visualPrimitives;
+
   const BST_METRICS = Object.freeze({
-    nodeRadius: 28,
-    levelHeight: 82,
-    topOffset: 65,
-    structPtrW: 18,
-    structCellGap: 1.5,
-    structW: 18 * 3 + 1.5 * 2,
-    structH: 40,
-    structValGap: 22,
-    structValMinW: 34,
-    structValH: 40,
-    structLevelHeight: 100,
-    structTopOffset: 112
+    nodeRadius: T.nodeRadius,
+    levelHeight: T.bstLevelHeight,
+    topOffset: T.topOffset,
+    structPtrW: T.structPtrW,
+    structCellGap: T.structCellGap,
+    structW: T.structPtrW * 3 + T.structCellGap * 2,
+    structH: T.structH,
+    structValGap: T.structValGap,
+    structValMinW: T.structValMinW,
+    structValH: T.structValH,
+    structLevelHeight: T.structLevelHeight,
+    structTopOffset: T.structTopOffset
   });
 
   function halfW(structView) {
@@ -35,7 +39,7 @@
   }
 
   function getValBoxWidth(val) {
-    return Math.max(BST_METRICS.structValMinW, String(val).length * 10 + 14);
+    return vp.treeStructValWidth(val);
   }
 
   function getFloatingPos(resolved, floating, structView) {
@@ -76,7 +80,7 @@
     if (!rootNode) return layout;
 
     let counter = 0;
-    const spacingX = structView ? 155 : BST_METRICS.nodeRadius * 2.5;
+    const spacingX = structView ? T.structSpacingX : BST_METRICS.nodeRadius * T.circleSpacingFactor;
     const lvlH = levelHeight(structView);
     const topOff = topOffset(structView);
 
@@ -144,6 +148,8 @@
   }
 
 const BSTLayout = {
+    cameraPolicy: { profile: 'centered' },
+
     resolve(snapshot, viewOpts) {
       const structView = Boolean(viewOpts?.structView);
       const layout = calculateTreeLayout(snapshot.state, structView);
@@ -166,38 +172,6 @@ const BSTLayout = {
         }
 
         return b;
-    },
-
-    mergeBounds(b1, b2) {
-      if (!b1 || !b1.hasNodes) return b2 || { minX: -200, maxX: 200, minY: 0, maxY: 300, hasNodes: false };
-      if (!b2 || !b2.hasNodes) return b1;
-      return {
-        minX: Math.min(b1.minX, b2.minX),
-        maxX: Math.max(b1.maxX, b2.maxX),
-        minY: Math.min(b1.minY, b2.minY),
-        maxY: Math.max(b1.maxY, b2.maxY),
-        hasNodes: true
-      };
-    },
-
-    getRelatedIds(domainState, entityId) {
-      if (entityId === null || entityId === undefined || !domainState) return null;
-      const findTarget = n => {
-        if (!n) return null;
-        if (n.id === entityId) return n;
-        return findTarget(n.left) || findTarget(n.right);
-      };
-      const target = findTarget(domainState);
-      if (!target) return null;
-      const set = new Set();
-      const collect = n => {
-        if (!n) return;
-        set.add(n.id);
-        collect(n.left);
-        collect(n.right);
-      };
-      collect(target);
-      return set;
     }
   };
 

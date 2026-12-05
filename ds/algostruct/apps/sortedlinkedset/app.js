@@ -1,14 +1,15 @@
 (function (root) {
   const AlgoStruct = root.AlgoStruct;
+  const core = AlgoStruct.core;
   const ui = AlgoStruct.ui;
   const domain = AlgoStruct.domains.sortedlinkedset;
   let nextId = 0;
 
   function snapshots(scenes, state) {
-    return scenes.map(scene => ({
-      state, meta: scene, text: scene.text, pause: scene.pause,
-      visualOnly: scene.visualOnly, keepStatus: true
-    }));
+    return core.TraceRecorder.fromMetaSnapshots(scenes, {
+      getState: () => state,
+      defaultStatus: 'keep'
+    });
   }
 
   function idle(state, text) {
@@ -17,30 +18,25 @@
     return snapshots(model.scenes, state);
   }
 
-  function undo(engine) {
-    if (engine.isBusy()) return;
-    const state = engine.restoreHistory();
-    if (state === undefined) return;
-    engine.runOperation(idle(state, 'Undo successful. Restored previous SortedLinkedSet state.'), {
-      nextState: state, instant: true, logText: 'Undo'
-    });
-  }
-
   AlgoStruct.registerApp('sortedlinkedset', {
     descriptor: domain.descriptor,
     layoutEngine: domain.layout,
     sceneCompiler: domain.sceneCompiler,
-    themes: domain.themes,
     initialViewOpts: {},
     viewOptionDefs: [],
     buildInitial() {
-      const model = domain.createModel({ values: [], ids: [], nextId: 0 });
-      model.random();
-      const state = model.result().state;
+      const rng = core.createSeededRng(core.resolveInitialSeed('sortedlinkedset'));
+      const count = 4 + Math.floor(rng() * 3);
+      const values = core.pickUniqueInts(count, 1, 35, rng).sort((a, b) => a - b);
+      const ids = values.map((_, i) => i + 1);
+      const state = { values, ids, nextId: values.length + 1 };
       nextId = state.nextId;
       return { state, snapshots: idle(state, domain.descriptor.defaultStatus) };
     },
-    onUndo: undo,
+    undo: {
+      instant: true,
+      buildSnapshots: restored => idle(restored, 'Undo successful. Restored previous SortedLinkedSet state.')
+    },
     getStats(state) {
       const values = state?.values || [];
       return {
@@ -59,36 +55,28 @@
     },
     createToolbar({ engine, getState }) {
       let instant = false;
-      const value = ui.createLabeledInput({
-        id: 'sortedlinkedset-value', label: 'Element', placeholder: '15 or 5,12',
-        title: 'Single integer or comma/space-separated integers (-9999..99999). Press Enter to insert.',
-        onEnter: () => run('insert')
-      });
-      const other = ui.createLabeledInput({
-        id: 'sortedlinkedset-other', label: 'Other set', placeholder: '2, 5, 9',
-        title: 'Comma or space-separated integers for set operations.',
-        onEnter: () => run('setOperation', 'Union')
-      });
-      other.input.value = '1, 6, 12, 21';
+      let toolbar;
 
       function run(method, arg) {
         if (engine.isBusy()) return;
+        const valInput = toolbar.refs.value.input;
+        const otherInput = toolbar.refs.other.input;
         const previous = getState();
         const model = domain.createModel({ ...previous, nextId: Math.max(previous.nextId, nextId) });
-        model.input = value.input.value;
-        model.other = other.input.value;
+        model.input = valInput.value;
+        model.other = otherInput.value;
         if (arg === undefined) model[method]();
         else model[method](arg);
         const result = model.result();
         if (result.error) {
-          ui.flashInputError(result.error.id === 'val' ? value.input : other.input, 600);
-          engine.setStatus(result.error.message);
+          ui.failInput(result.error.id === 'val' ? valInput : otherInput, engine, result.error.message, 600);
           return;
         }
         nextId = result.state.nextId;
-        value.input.value = model.input;
+        const shouldClear = model.input === '' && valInput.value !== '';
         engine.runOperation(snapshots(result.scenes, result.state), {
           instant: method === 'newList' || method === 'random' || instant,
+          clearInputsOnSuccess: shouldClear,
           recordHistory: result.changed,
           prevStateForHistory: previous,
           nextState: result.state,
@@ -96,31 +84,41 @@
         });
       }
 
-      const button = (label, color, title, action) => ui.createBtn({ label, color, title, onClick: action });
-      const buttons = [
-        button('Insert', 'emerald', 'Insert element(s) into the sorted set', () => run('insert')),
-        button('Delete', 'rose', 'Delete element(s) from the set', () => run('del')),
-        button('Contains', 'violet', 'Check if an element is in the set in O(n)', () => run('contains')),
-        button('Iterate', 'violet', 'Iterate with SortedLinkedSetIterator in O(n)', () => run('iterate')),
-        button('Empty', 'amber', 'Create a new empty set', () => run('newList')),
-        button('Clear', 'slate', 'Clear the set by dropping its reference in O(1)', () => run('clear')),
-        button('Random', 'amber', 'Build a random sample sorted set', () => run('random')),
-        button('Union', 'sky', 'Combine elements from either set in O(n + m)', () => run('setOperation', 'Union')),
-        button('Intersection', 'sky', 'Find elements in both sets in O(n + m)', () => run('setOperation', 'Intersection')),
-        button('Difference', 'sky', 'Find elements in this set but not the other in O(n + m)', () => run('setOperation', 'Difference'))
-      ];
-      const toggle = ui.createInstantToggle({ onChange: checked => { instant = checked; } });
-      const undoBtn = button('Undo', 'violet', 'Undo the last modification (Ctrl+Z)', () => undo(engine));
+      const whenEmpty = ({ domainState }) => !(domainState?.values?.length > 0);
+      const emptyHint = 'Disabled: the set is empty.';
+      const btn = (label, color, title, action, isDisabled, disabledTitle) => ({
+        type: 'button', label, color, title, onClick: action, isDisabled, disabledTitle
+      });
+      toolbar = ui.createToolbarFromSchema([
+        {
+          type: 'input', preset: 'intList', ref: 'value', id: 'sortedlinkedset-value',
+          onEnter: () => run('insert')
+        },
+        btn('Insert', 'emerald', 'Insert element(s) into the sorted set', () => run('insert')),
+        btn('Delete', 'rose', 'Delete element(s) from the set', () => run('del'), whenEmpty, emptyHint),
+        btn('Contains', 'violet', 'Check if an element is in the set in O(n)', () => run('contains'), whenEmpty, emptyHint),
+        btn('Iterate', 'violet', 'Iterate with SortedLinkedSetIterator in O(n)', () => run('iterate'), whenEmpty, emptyHint),
+        btn('Empty', 'amber', 'Create a new empty set', () => run('newList')),
+        btn('Clear', 'slate', 'Clear the set by dropping its reference in O(1)', () => run('clear'), whenEmpty, 'Disabled: the set is already empty.'),
+        btn('Random', 'amber', 'Build a random sample sorted set', () => run('random')),
+        {
+          type: 'input', preset: 'otherSet', ref: 'other', id: 'sortedlinkedset-other',
+          defaultValue: '1, 6, 12, 21', clearable: false,
+          onEnter: () => run('setOperation', 'Union')
+        },
+        btn('Union', 'sky', 'Combine elements from either set in O(n + m)', () => run('setOperation', 'Union')),
+        btn('Intersection', 'sky', 'Find elements in both sets in O(n + m)', () => run('setOperation', 'Intersection')),
+        btn('Difference', 'sky', 'Find elements in this set but not the other in O(n + m)', () => run('setOperation', 'Difference')),
+        { type: 'instant', onChange: checked => { instant = checked; } },
+        { type: 'divider' },
+        { type: 'undo', appId: 'sortedlinkedset', title: 'Undo the last modification (Ctrl+Z)' }
+      ], { engine, getState });
+
       return {
-        element: ui.el('div', { className: 'toolbar-row' }, [
-          value.wrapper, ...buttons.slice(0, 7), other.wrapper, ...buttons.slice(7),
-          toggle.wrapper, ui.createDivider(), undoBtn
-        ]),
-        setValue(text) { value.input.value = text; },
-        update({ isBusy, canUndo }) {
-          for (const b of buttons) b.disabled = isBusy;
-          undoBtn.disabled = isBusy || !canUndo;
-        }
+        element: toolbar.element,
+        clearInputs: toolbar.clearInputs,
+        setValue(text) { toolbar.refs.value.input.value = text; },
+        update: toolbar.update
       };
     }
   });
