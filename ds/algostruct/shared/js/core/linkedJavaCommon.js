@@ -3,6 +3,11 @@
   const core = (AlgoStruct.core = AlgoStruct.core || {});
   const S = core.VISUAL_STANDARD;
 
+  /**
+   * Linked-list layout and scene utilities shared by Java-style list visualizations.
+   * Scene shapes include nodes, pointers, package-node indicators, iterators, and optional
+   * first/last-pointer detour coordinates.
+   */
   const V = Object.freeze({
     cell: S.cell,
     nodeW: S.nodeW,
@@ -85,6 +90,11 @@
     };
   }
 
+  /**
+   * Records Java-style linked-list snapshots and normalizes pointer/node metadata.
+   * Supports list, queue, and stack recorder modes.
+   * @extends core.TraceRecorder
+   */
   class LinkedJavaRecorder extends core.TraceRecorder {
     constructor(mode = 'list') {
       super(null, {}, '', 0, { empty: true });
@@ -315,6 +325,11 @@
     }
   }
 
+  /**
+   * Calculates camera bounds for a resolved linked-list scene.
+   * @param {Object|null} s - Resolved scene snapshot.
+   * @returns {{minX:number,maxX:number,minY:number,maxY:number,hasNodes:boolean}}
+   */
   function getSceneBounds(s) {
     let minX = 40;
     let maxX = 760;

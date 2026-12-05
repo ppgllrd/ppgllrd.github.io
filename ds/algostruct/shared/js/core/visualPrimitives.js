@@ -3,6 +3,11 @@
   const core = (AlgoStruct.core = AlgoStruct.core || {});
   const visual = (AlgoStruct.visual = AlgoStruct.visual || {});
 
+  /**
+   * Low-level visual primitives for declarative algorithm scenes.
+   * Primitives are plain objects (cells, labels, arrows, dots, pointers, and overlays) assembled
+   * in a scene canvas and later interpolated and drawn by SceneEngine.
+   */
   const FONT_VALUE = '"Segoe UI", Arial, sans-serif';
   const FONT_CODE = '"Consolas", monospace';
 
@@ -277,6 +282,12 @@
   // ---------------------------------------------------------------------------
   // Scene collector: composes layered elements into a SceneEngine-ready scene.
   // ---------------------------------------------------------------------------
+  /**
+   * Creates a scene builder for records, pointers, connectors, dots, overlays, and guides.
+   * @param {Object} [options={}] - Optional scene canvas configuration.
+   * @returns {{addRecord:Function,addPointer:Function,addConnector:Function,addBackConnector:Function,
+   * addDot:Function,addOverlay:Function,addBundle:Function,getMap:Function,build:Function}}
+   */
   function createSceneCanvas(options = {}) {
     const records = [];
     const pointers = [];

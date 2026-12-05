@@ -1,6 +1,12 @@
 (function (root) {
   const core = root.AlgoStruct.core;
 
+  /**
+   * Creates the snapshot layout, resolver, and scene compiler used by circular list visualizations.
+   * @param {Object} domain - Application-provided domain object.
+   * @param {boolean} isArray - Whether the representation is array-backed or node-backed.
+   * @returns {void}
+   */
   core.configureCList = function configureCList(domain, isArray) {
     const { Renderer, VISUAL } = domain;
     const renderer = new Renderer(null, null, core.CORE_THEMES.light);

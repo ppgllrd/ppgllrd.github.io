@@ -3,6 +3,11 @@
   const core = (AlgoStruct.core = AlgoStruct.core || {});
   const visual = (AlgoStruct.visual = AlgoStruct.visual || {});
 
+  /**
+   * Reusable visual component builders for arrays, linked structures, hash tables, and trees.
+   * These functions add records and relationships to a scene produced by createSceneCanvas()
+   * rather than rendering directly to a canvas context.
+   */
   function P() {
     return core.visualPrimitives;
   }

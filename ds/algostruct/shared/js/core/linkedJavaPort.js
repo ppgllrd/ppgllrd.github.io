@@ -3,6 +3,11 @@
   const { V, LinkedJavaLayout } = core.linkedJava;
   const themes = core.CORE_THEMES;
 
+  /**
+   * Shared model/view integration helpers for Java-style linked structures.
+   * The port adapts layout, snapshots, idle states, random data, and undo operations to
+   * domain-specific models and engines.
+   */
   function bounds(scene, isQueue) {
     let minX = 20, maxX = 760, minY = isQueue ? 35 : 20, maxY = 560;
     for (const n of scene?.nodes || []) {

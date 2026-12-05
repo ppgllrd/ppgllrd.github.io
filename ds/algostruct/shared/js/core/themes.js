@@ -2,6 +2,11 @@
   const AlgoStruct = (root.AlgoStruct = root.AlgoStruct || {});
   const core = (AlgoStruct.core = AlgoStruct.core || {});
 
+  /**
+   * Light/dark theme palettes for canvas rendering and matching CSS custom properties.
+   * CORE_THEMES contains immutable canvas colors; UI_THEMES contains CSS variables derived from
+   * those palettes, injected by injectThemeVariables().
+   */
   core.CORE_THEMES = {
     light: {
       IS_DARK: false,
