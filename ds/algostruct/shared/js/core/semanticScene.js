@@ -2,6 +2,10 @@
   const AlgoStruct = (root.AlgoStruct = root.AlgoStruct || {});
   const core = (AlgoStruct.core = AlgoStruct.core || {});
 
+  /**
+   * Builds high-level scene descriptions and interpolates linked, pointer, and structural entities.
+   * A semantic scene is a declarative spec resolved by createCompiler() and consumed by SceneEngine.
+   */
   function getVisual() {
     return {
       S: core.VISUAL_STANDARD,
@@ -439,6 +443,13 @@
     }
   }
 
+  /**
+   * Compiles a declarative semantic scene description into SceneEngine-ready visual collections.
+   * @param {Object} theme - Active canvas theme.
+   * @param {Object} [spec={}] - Records, pointers, connectors, dots, overlays, guides, and bounds.
+   * @returns {{records:Object[],pointers:Object[],connectors:Object[],backConnectors:Object[],
+   * dots:Object[],overlays:Object[],guides:Object[],bounds:Object}}
+   */
   function compileDeclarativeSpec(theme, spec = {}) {
     const { S, vp, vc } = getVisual();
     const canvas = vp.createSceneCanvas({ trackOrder: Boolean(spec.trackOrder) });

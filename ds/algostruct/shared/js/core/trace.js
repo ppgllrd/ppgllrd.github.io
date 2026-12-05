@@ -3,6 +3,11 @@
   const core = (AlgoStruct.core = AlgoStruct.core || {});
 
   /**
+   * Snapshot recording and pointer-trace helpers.
+   * TraceRecorder stores sequential algorithm states; PointerTraceBuilder adds node, pointer,
+   * scope, highlight, and mutation metadata used by linked-list visualizations.
+   */
+  /**
    * Canonical pause duration in seconds used whenever a step requests a default pause.
    * All recorded step snapshots unify `pause` strictly to non-negative finite seconds.
    */

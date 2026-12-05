@@ -2,6 +2,16 @@
   const AlgoStruct = (root.AlgoStruct = root.AlgoStruct || {});
   const core = (AlgoStruct.core = AlgoStruct.core || {});
 
+  /**
+   * Owns canvas playback, camera state, pointer/hover interaction, and scene rendering.
+   * A layout engine supplies snapshots and a scene compiler supplies the visual scene data.
+   *
+   * @class
+   * @property {HTMLCanvasElement} canvas - Canvas element rendered by the engine.
+   * @property {CanvasRenderingContext2D} ctx - Two-dimensional drawing context.
+   * @property {Object} camera - Current and target pan/zoom camera values.
+   * @property {Object[]} snapshots - Resolved scenes waiting to be played.
+   */
   class SceneEngine {
     constructor(canvas, config) {
       const {

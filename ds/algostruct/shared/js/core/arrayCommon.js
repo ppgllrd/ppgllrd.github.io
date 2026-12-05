@@ -2,10 +2,17 @@
   const AlgoStruct = (root.AlgoStruct = root.AlgoStruct || {});
   const core = (AlgoStruct.core = AlgoStruct.core || {});
 
+  /** Linear interpolation between two numeric values. */
   function lerp(a, b, t) {
     return a + (b - a) * t;
   }
 
+  /**
+   * Selects a font size for numeric or textual array values.
+   * @param {*} value - Value rendered inside the array cell.
+   * @param {number} [baseSize=28] - Base font size.
+   * @returns {number}
+   */
   function valueFontSize(value, baseSize = 28) {
     const len = String(value ?? '').length;
     if (len >= 5) return Math.round(baseSize * 0.62);

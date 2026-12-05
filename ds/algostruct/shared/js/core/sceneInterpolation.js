@@ -2,6 +2,11 @@
   const AlgoStruct = (root.AlgoStruct = root.AlgoStruct || {});
   const core = (AlgoStruct.core = AlgoStruct.core || {});
 
+  /**
+   * Camera profiles and scene-interpolation utilities.
+   * Scene interpolation merges guides, records, pointers, connectors, dots, overlays,
+   * and bounds while preserving stable entity IDs across animation frames.
+   */
   // Global flag controlling whether assigning null to an existing pointer
   // interpolates (retracts) its existing arrow toward the pointer circle dot.
   core.INTERPOLATE_NULL_POINTER_ARROWS = true;
@@ -34,6 +39,7 @@
     };
   }
 
+  /** Applies a symmetric ease-in/ease-out curve to normalized progress. */
   function easeInOut(t) {
     return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
   }
@@ -42,6 +48,12 @@
     return a + (b - a) * t;
   }
 
+  /**
+   * Produces a bounding box containing both input bounds.
+   * @param {Object|null} a - First bounds object.
+   * @param {Object|null} b - Second bounds object.
+   * @returns {Object|null}
+   */
   function mergeBounds(a, b) {
     if (!a || a.hasNodes === false) return b || { minX: -200, maxX: 200, minY: 0, maxY: 300, hasNodes: false };
     if (!b || b.hasNodes === false) return a;
