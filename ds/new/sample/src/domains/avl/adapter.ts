@@ -20,6 +20,7 @@ import {
   type AVLResolvedLayout,
   type AVLViewOptions,
   getFloatingPos,
+  getDictionaryPairWidths,
   getValBoxWidth,
   halfH,
   halfW,
@@ -43,6 +44,7 @@ export interface FlattenedAVLNode {
   x: number;
   y: number;
   value: number;
+  entryValue?: string;
   colorKey: AVLHighlightKey;
   scale: number;
   alpha: number;
@@ -93,6 +95,7 @@ function flattenNodes(snap: ResolvedSnapshot<AVLNode | null, AVLTraceMeta, AVLRe
       x: pos.x,
       y: pos.y,
       value: n.value,
+      entryValue: n.entryValue,
       colorKey: snap.meta.highlights.get(n.id) || 'DEFAULT',
       scale: 1,
       alpha: 1,
@@ -118,7 +121,9 @@ function interpolateNodes(
   snapA: ResolvedSnapshot<AVLNode | null, AVLTraceMeta, AVLResolvedLayout>,
   snapB: ResolvedSnapshot<AVLNode | null, AVLTraceMeta, AVLResolvedLayout>,
   t: number,
-  structView: boolean
+  structView: boolean,
+  bst: boolean,
+  dictionary: boolean
 ): FlattenedAVLNode[] {
   const mapA = indexTree(snapA.state, snapA.resolved.layout);
   const mapB = indexTree(snapB.state, snapB.resolved.layout);
@@ -159,6 +164,7 @@ function interpolateNodes(
         x,
         y,
         value: refNode.value,
+        entryValue: refNode.entryValue,
         colorKey,
         scale: 1,
         alpha: 1,
@@ -186,7 +192,7 @@ function interpolateNodes(
         floatA.val === dB.node.value &&
         (floatA.isNullTarget || floatA.targetId === dB.pId)
       ) {
-        const fPos = getFloatingPos(snapA.resolved, floatA, structView);
+        const fPos = getFloatingPos(snapA.resolved, floatA, structView, bst, dictionary);
         if (fPos) {
           startX = fPos.x;
           startY = fPos.y;
@@ -225,6 +231,7 @@ function interpolateNodes(
         x,
         y,
         value: dB.node.value,
+        entryValue: dB.node.entryValue,
         colorKey,
         scale: startScale + (1 - startScale) * t,
         alpha: fromFloating ? 1 : Math.min(1, t * 1.3),
@@ -247,6 +254,7 @@ function interpolateNodes(
         x: dA.x,
         y: dA.y,
         value: dA.node.value,
+        entryValue: dA.node.entryValue,
         colorKey: 'DELETE',
         scale: Math.max(0, 1 - t * 0.85),
         alpha: Math.max(0, 1 - t),
@@ -276,7 +284,7 @@ function buildPathEdgeSet(pathIds: number[] | undefined): Set<string> {
   return edgeSet;
 }
 
-function buildTooltip(node: FlattenedAVLNode, theme: ThemePalette, hh: number): SceneTooltip {
+function buildTooltip(node: FlattenedAVLNode, theme: ThemePalette, hh: number, bst: boolean, dictionary: boolean): SceneTooltip {
   const bf = node.bf;
   let bfText = 'Balanced (0)';
   let color = theme.BF_BALANCED;
@@ -296,8 +304,9 @@ function buildTooltip(node: FlattenedAVLNode, theme: ThemePalette, hh: number): 
   }
 
   return {
-    text: `${bfText} | H: ${node.height} | D: ${node.depth} | Subtree: ${node.size}`,
-    color,
+    text: bst ? `Depth: ${node.depth} | Height: ${node.height} | Subtree: ${node.size}`
+      : `${dictionary ? `${node.value}: "${node.entryValue ?? ''}" | ` : ''}${bfText} | H: ${node.height} | D: ${node.depth} | Subtree: ${node.size}`,
+    color: bst ? theme.EDGE : color,
     anchorY: node.y - hh
   };
 }
@@ -307,9 +316,11 @@ function compileCircleRecord(
   theme: ThemePalette,
   showBalanceFactor: boolean,
   isHovered: boolean,
-  alpha: number
+  alpha: number,
+  bst: boolean,
+  dictionary: boolean
 ): SceneRecord {
-  const r = AVL_METRICS.nodeRadius;
+  const r = dictionary ? 30 : AVL_METRICS.nodeRadius;
   const fill = theme[n.colorKey] || theme.DEFAULT;
   let textColor = '#FFFFFF';
   if (n.colorKey === 'DEFAULT') textColor = theme.TEXT;
@@ -320,7 +331,7 @@ function compileCircleRecord(
   const str = String(n.value);
   const fontSize = str.length <= 2 ? 21 : str.length === 3 ? 17 : str.length === 4 ? 14 : 11;
 
-  const badges: RecordBadge[] = [
+  const badges: RecordBadge[] = !bst || showBalanceFactor ? [
     {
       x: r * 0.72,
       y: -r * 0.72,
@@ -332,9 +343,15 @@ function compileCircleRecord(
       textColor: theme.EDGE,
       font: '700 10px "Plus Jakarta Sans", sans-serif'
     }
-  ];
+  ] : [];
 
-  if (showBalanceFactor) {
+  if (bst && showBalanceFactor) {
+    badges.push({
+      x: -r * 0.72, y: -r * 0.72, r: 10, fill: theme.BADGE_BG,
+      stroke: theme.BADGE_DEPTH, lineWidth: 1.2, text: String(n.depth),
+      textColor: theme.BADGE_DEPTH, font: '700 10px "Plus Jakarta Sans", sans-serif'
+    });
+  } else if (showBalanceFactor) {
     const bfColor =
       Math.abs(n.bf) > 1 ? theme.BF_UNBALANCED : n.bf === 0 ? theme.BF_BALANCED : theme.BF_TILT;
     badges.push({
@@ -349,6 +366,14 @@ function compileCircleRecord(
       font: '700 9.5px "Plus Jakarta Sans", sans-serif'
     });
   }
+
+  const entryValue = n.entryValue ?? '';
+  const shownValue = entryValue.length > 6 ? entryValue.slice(0, 5) + '…' : entryValue;
+  const dictText = n.colorKey === 'DEFAULT' ? theme.DICT_KEY_TEXT : textColor;
+  const dictValueText = n.colorKey === 'DEFAULT' ? theme.DICT_SUBTEXT : textColor;
+  const divider = n.colorKey === 'DEFAULT' ? theme.DICT_DIVIDER
+    : n.colorKey === 'CHECK' ? 'rgba(42,8,69,0.25)'
+      : n.colorKey === 'CHILD' ? 'rgba(31,35,40,0.25)' : 'rgba(255,255,255,0.35)';
 
   return {
     id: `node:${n.id}`,
@@ -365,12 +390,17 @@ function compileCircleRecord(
     stroke: fill,
     lineWidth: 2.2,
     ringColor: isHovered ? theme.RING_FOCUS : null,
-    text: str,
+    text: dictionary ? undefined : str,
     textColor,
     font: `700 ${fontSize}px "Plus Jakarta Sans", sans-serif`,
+    textLines: dictionary ? [
+      { text: str, y: -9, color: dictText, font: `700 ${str.length <= 2 ? 15.5 : str.length === 3 ? 13.5 : 11.5}px "Plus Jakarta Sans", sans-serif` },
+      { text: shownValue, y: 12, color: dictValueText, font: `600 ${shownValue.length <= 3 ? 12 : shownValue.length <= 5 ? 10.5 : 9.5}px "Plus Jakarta Sans", sans-serif` }
+    ] : undefined,
+    separator: dictionary ? { x1: -r * 0.65, x2: r * 0.65, y: 1.5, color: divider } : undefined,
     badges,
     hitBoxes: [{ shape: 'circle', offsetX: 0, offsetY: 0, r }],
-    tooltip: buildTooltip(n, theme, r)
+    tooltip: buildTooltip(n, theme, r, bst, dictionary)
   };
 }
 
@@ -384,24 +414,27 @@ function compileStructRecord(
   alpha: number,
   connectors: SceneConnector[],
   dots: SceneDot[],
-  overlays: SceneOverlay[]
+  overlays: SceneOverlay[],
+  bst: boolean,
+  dictionary: boolean
 ): SceneRecord {
-  const w = AVL_METRICS.structW;
+  const w = bst ? 57 : dictionary ? 86.5 : AVL_METRICS.structW;
   const h = AVL_METRICS.structH;
   const hw = w / 2;
   const hh = h / 2;
   const ptrW = AVL_METRICS.structPtrW;
-  const hW = AVL_METRICS.structHeightW;
+  const hW = dictionary ? 28 : AVL_METRICS.structHeightW;
   const gap = AVL_METRICS.structCellGap;
 
-  const valW = getValBoxWidth(n.value);
+  const pairWidths = dictionary ? getDictionaryPairWidths(n.value, n.entryValue ?? '') : null;
+  const valW = pairWidths ? pairWidths.key + gap + pairWidths.value : getValBoxWidth(n.value);
   const valH = AVL_METRICS.structValH;
-  const valLeft = -hw - AVL_METRICS.structValGap - valW;
+  const valLeft = -hw - (dictionary ? 20 : AVL_METRICS.structValGap) - valW;
   const valTop = -hh;
 
   const xElem = -hw;
   const xHeight = xElem + ptrW + gap;
-  const xLeft = xHeight + hW + gap;
+  const xLeft = bst ? xHeight : xHeight + hW + gap;
   const xRight = xLeft + ptrW + gap;
 
   const isHighlighted = n.colorKey !== 'DEFAULT';
@@ -419,8 +452,21 @@ function compileStructRecord(
   const valFontSize = str.length <= 2 ? 20 : str.length === 3 ? 16 : str.length === 4 ? 13 : 11;
 
   // Note: coordinates inside SceneRecord shape:'cells' are relative to rec.x, rec.y (top-left of strip is (-hw, -hh))
+  const shownValue = (n.entryValue ?? '').length > 8 ? (n.entryValue ?? '').slice(0, 7) + '…' : n.entryValue ?? '';
   const cells: RecordCell[] = [
-    {
+    ...(dictionary && pairWidths ? [{
+      offsetX: valLeft + hw, offsetY: valTop + hh, w: pairWidths.key, h: valH, radius: 4,
+      fill: isHighlighted ? valFill : theme.DICT_KEY_BG, text: str, textOffsetY: 3,
+      textColor: isHighlighted ? valTextCol : theme.DICT_KEY_TEXT,
+      font: `700 ${str.length <= 2 ? 17 : str.length === 3 ? 14 : 12}px "Plus Jakarta Sans", sans-serif`,
+      fieldLabel: { text: 'key', color: isHighlighted ? valTextCol : theme.DICT_FIELD_TAG }
+    }, {
+      offsetX: valLeft + hw + pairWidths.key + gap, offsetY: valTop + hh, w: pairWidths.value, h: valH, radius: 4,
+      fill: isHighlighted ? valFill : theme.DICT_VAL_BG, text: shownValue, textOffsetY: 3,
+      textColor: isHighlighted ? valTextCol : theme.DICT_VAL_TEXT,
+      font: `600 ${shownValue.length <= 3 ? 14 : shownValue.length <= 5 ? 12.5 : 11}px "Plus Jakarta Sans", sans-serif`,
+      fieldLabel: { text: 'value', color: isHighlighted ? valTextCol : theme.DICT_FIELD_TAG }
+    }] : [{
       offsetX: valLeft + hw,
       offsetY: valTop + hh,
       w: valW,
@@ -430,7 +476,7 @@ function compileStructRecord(
       text: str,
       textColor: valTextCol,
       font: `600 ${valFontSize}px "Plus Jakarta Sans", sans-serif`
-    },
+    }]),
     {
       offsetX: xElem + hw,
       offsetY: 0,
@@ -439,7 +485,7 @@ function compileStructRecord(
       radius: 4,
       fill: theme.STRUCT_ELEM_PTR_BG
     },
-    {
+    ...(!bst ? [{
       offsetX: xHeight + hw,
       offsetY: 0,
       w: hW,
@@ -449,7 +495,7 @@ function compileStructRecord(
       text: String(n.height),
       textColor: theme.STRUCT_HEIGHT_TEXT,
       font: '600 18px "Plus Jakarta Sans", sans-serif'
-    },
+    }] : []),
     {
       offsetX: xLeft + hw,
       offsetY: 0,
@@ -533,7 +579,17 @@ function compileStructRecord(
   }
 
   const badges: RecordBadge[] = [];
-  if (showBalanceFactor) {
+  if (bst && showBalanceFactor) {
+    badges.push({
+      x: -2, y: -2, r: 10, fill: theme.BADGE_BG, stroke: theme.BADGE_DEPTH,
+      lineWidth: 1.2, text: String(n.depth), textColor: theme.BADGE_DEPTH,
+      font: '700 10px "Plus Jakarta Sans", sans-serif'
+    }, {
+      x: w + 2, y: -2, r: 10, fill: theme.BADGE_BG, stroke: theme.EDGE,
+      lineWidth: 1.2, text: String(n.height), textColor: theme.EDGE,
+      font: '700 10px "Plus Jakarta Sans", sans-serif'
+    });
+  } else if (showBalanceFactor) {
     const bfColor =
       Math.abs(n.bf) > 1 ? theme.BF_UNBALANCED : n.bf === 0 ? theme.BF_BALANCED : theme.BF_TILT;
     badges.push({
@@ -569,7 +625,7 @@ function compileStructRecord(
       { shape: 'rect', x: 0, y: 0, w, h },
       { shape: 'rect', x: valLeft + hw, y: valTop + hh, w: valW, h: valH }
     ],
-    tooltip: buildTooltip(n, theme, hh)
+    tooltip: buildTooltip(n, theme, hh, bst, dictionary)
   };
 }
 
@@ -581,17 +637,19 @@ function compileStructEdge(
   edgeAlpha: number,
   theme: ThemePalette,
   connectors: SceneConnector[],
-  dots: SceneDot[]
+  dots: SceneDot[],
+  bst: boolean,
+  dictionary: boolean
 ): void {
   if (n.parentX === undefined || n.parentY === undefined) return;
   const pScale = pNode ? pNode.scale : 1;
-  const hw = AVL_METRICS.structW / 2;
+  const hw = (bst ? 57 : dictionary ? 86.5 : AVL_METRICS.structW) / 2;
   const hh = (AVL_METRICS.structH / 2) * pScale;
   const gap = AVL_METRICS.structCellGap;
   const ptrW = AVL_METRICS.structPtrW;
-  const hW = AVL_METRICS.structHeightW;
+  const hW = dictionary ? 28 : AVL_METRICS.structHeightW;
 
-  const leftCellCenterX = -hw + ptrW + gap + hW + gap + ptrW / 2;
+  const leftCellCenterX = -hw + ptrW + gap + (bst ? 0 : hW + gap) + ptrW / 2;
   const rightCellCenterX = leftCellCenterX + ptrW + gap;
   const cellXOffset = (n.side === 'L' ? leftCellCenterX : rightCellCenterX) * pScale;
 
@@ -637,6 +695,8 @@ export const AVLSceneCompiler: SceneCompiler<AVLNode | null, AVLTraceMeta, AVLVi
     const structView = Boolean(viewOpts.structView);
     const showBF = Boolean(viewOpts.showBalanceFactor);
     const showNulls = Boolean(viewOpts.showNulls);
+    const bst = Boolean(viewOpts.bst);
+    const dictionary = Boolean(viewOpts.dictionary);
 
     const guides: SceneGuide[] = [];
     const backConnectors: SceneConnector[] = [];
@@ -674,6 +734,7 @@ export const AVLSceneCompiler: SceneCompiler<AVLNode | null, AVLTraceMeta, AVLVi
       scale: number;
       alpha: number;
       value: number;
+      entryValue?: string;
       targetX: number;
       targetY: number;
       targetVal?: number;
@@ -682,7 +743,7 @@ export const AVLSceneCompiler: SceneCompiler<AVLNode | null, AVLTraceMeta, AVLVi
       showDecision: boolean;
     } | null = null;
     let arrowsToDraw: Array<{ from: number; to: number }> = [];
-    let transferInfo: { from: number; to: number; val: number; t: number } | null = null;
+    let transferInfo: { from: number; to: number; val: number; label?: string; t: number } | null = null;
     let activeNull: AVLTraceMeta['activeNull'] = null;
     let pathIds: number[] = [];
     let unbalancedPathIds: number[] = [];
@@ -694,14 +755,14 @@ export const AVLSceneCompiler: SceneCompiler<AVLNode | null, AVLTraceMeta, AVLVi
       alpha: number;
     } | null = null;
 
-    const hh = halfH(structView);
-    const hw = halfW(structView);
+    const hh = halfH(structView, dictionary);
+    const hw = halfW(structView, bst, dictionary);
 
     if (snapB) {
-      nodesToDraw = interpolateNodes(snapA, snapB, t, structView);
+      nodesToDraw = interpolateNodes(snapA, snapB, t, structView, bst, dictionary);
 
       if (snapB.meta.floating) {
-        const posB = getFloatingPos(snapB.resolved, snapB.meta.floating, structView);
+        const posB = getFloatingPos(snapB.resolved, snapB.meta.floating, structView, bst, dictionary);
         if (posB) {
           const isPillOnly = Boolean(snapB.meta.floating.pillOnly);
           let startX = posB.x;
@@ -709,7 +770,7 @@ export const AVLSceneCompiler: SceneCompiler<AVLNode | null, AVLTraceMeta, AVLVi
           let alpha = Math.min(1, t * 1.4);
 
           if (snapA.meta.floating) {
-            const posA = getFloatingPos(snapA.resolved, snapA.meta.floating, structView);
+            const posA = getFloatingPos(snapA.resolved, snapA.meta.floating, structView, bst, dictionary);
             if (posA) {
               startX = posA.x;
               startY = posA.y;
@@ -724,6 +785,7 @@ export const AVLSceneCompiler: SceneCompiler<AVLNode | null, AVLTraceMeta, AVLVi
             scale: 0.86,
             alpha,
             value: activeFloat.val,
+            entryValue: activeFloat.entryValue,
             targetX: posB.targetX,
             targetY: posB.targetY,
             targetVal: activeFloat.targetVal,
@@ -733,7 +795,7 @@ export const AVLSceneCompiler: SceneCompiler<AVLNode | null, AVLTraceMeta, AVLVi
           };
         }
       } else if (snapA.meta.floating && snapA.state === snapB.state && !snapA.meta.floating.pillOnly) {
-        const posA = getFloatingPos(snapA.resolved, snapA.meta.floating, structView);
+        const posA = getFloatingPos(snapA.resolved, snapA.meta.floating, structView, bst, dictionary);
         if (posA) {
           floatingInfo = {
             x: posA.x + (posA.targetX - posA.x) * t,
@@ -741,6 +803,7 @@ export const AVLSceneCompiler: SceneCompiler<AVLNode | null, AVLTraceMeta, AVLVi
             scale: 0.86 * (1 - 0.35 * t),
             alpha: Math.max(0, 1 - t),
             value: snapA.meta.floating.val,
+            entryValue: snapA.meta.floating.entryValue,
             targetX: posA.targetX,
             targetY: posA.targetY,
             targetVal: snapA.meta.floating.targetVal,
@@ -756,6 +819,7 @@ export const AVLSceneCompiler: SceneCompiler<AVLNode | null, AVLTraceMeta, AVLVi
           from: snapB.meta.transfer.from,
           to: snapB.meta.transfer.to,
           val: snapB.meta.transfer.val,
+          label: snapB.meta.transfer.label,
           t
         };
       }
@@ -793,7 +857,7 @@ export const AVLSceneCompiler: SceneCompiler<AVLNode | null, AVLTraceMeta, AVLVi
       }
 
       if (snapA.meta.floating) {
-        const pos = getFloatingPos(snapA.resolved, snapA.meta.floating, structView);
+        const pos = getFloatingPos(snapA.resolved, snapA.meta.floating, structView, bst, dictionary);
         if (pos) {
           floatingInfo = {
             x: pos.x,
@@ -801,6 +865,7 @@ export const AVLSceneCompiler: SceneCompiler<AVLNode | null, AVLTraceMeta, AVLVi
             scale: 0.86,
             alpha: 1,
             value: snapA.meta.floating.val,
+            entryValue: snapA.meta.floating.entryValue,
             targetX: pos.targetX,
             targetY: pos.targetY,
             targetVal: snapA.meta.floating.targetVal,
@@ -817,8 +882,8 @@ export const AVLSceneCompiler: SceneCompiler<AVLNode | null, AVLTraceMeta, AVLVi
       nodesToDraw.forEach(n => {
         if (n.depth > maxDepth) maxDepth = n.depth;
       });
-      const lvlH = levelHeight(structView);
-      const topOff = topOffset(structView);
+      const lvlH = levelHeight(structView, dictionary);
+      const topOff = topOffset(structView, dictionary);
       for (let d = 0; d <= maxDepth; d++) {
         guides.push({ y: d * lvlH + topOff, label: `L${d}` });
       }
@@ -884,7 +949,7 @@ export const AVLSceneCompiler: SceneCompiler<AVLNode | null, AVLTraceMeta, AVLVi
         if (dimGroupIds && !dimGroupIds.has(n.id)) nodeAlpha *= 0.35;
         const nodeActiveNull = activeNull && activeNull.nodeId === n.id ? activeNull : null;
         records.push(
-          compileStructRecord(n, theme, showBF, showNulls, nodeActiveNull, isHovered, nodeAlpha, connectors, dots, overlays)
+          compileStructRecord(n, theme, showBF, showNulls, nodeActiveNull, isHovered, nodeAlpha, connectors, dots, overlays, bst, dictionary)
         );
       });
 
@@ -895,7 +960,7 @@ export const AVLSceneCompiler: SceneCompiler<AVLNode | null, AVLTraceMeta, AVLVi
         const pNode = nodeMap.get(n.parentId!);
         let edgeAlpha = n.edgeAlpha !== undefined ? n.edgeAlpha : pNode ? Math.min(n.alpha, pNode.alpha) : n.alpha;
         if (dimGroupIds && (!dimGroupIds.has(n.id) || !dimGroupIds.has(n.parentId!))) edgeAlpha *= 0.25;
-        compileStructEdge(n, pNode, theme.STRUCT_ARROW, 2.5, edgeAlpha, theme, connectors, dots);
+        compileStructEdge(n, pNode, theme.STRUCT_ARROW, 2.5, edgeAlpha, theme, connectors, dots, bst, dictionary);
       });
 
       if (pathEdgeSet.size > 0) {
@@ -905,7 +970,7 @@ export const AVLSceneCompiler: SceneCompiler<AVLNode | null, AVLTraceMeta, AVLVi
           if (!pathEdgeSet.has(edgeKey) || unbalancedEdgeSet.has(edgeKey)) return;
           const pNode = nodeMap.get(n.parentId!);
           const edgeAlpha = n.edgeAlpha !== undefined ? n.edgeAlpha : n.alpha;
-          compileStructEdge(n, pNode, theme.PATH_EDGE, 3.6, edgeAlpha, theme, connectors, dots);
+          compileStructEdge(n, pNode, theme.PATH_EDGE, 3.6, edgeAlpha, theme, connectors, dots, bst, dictionary);
         });
       }
 
@@ -914,11 +979,11 @@ export const AVLSceneCompiler: SceneCompiler<AVLNode | null, AVLTraceMeta, AVLVi
           if (n.parentX === undefined) return;
           if (!unbalancedEdgeSet.has(`${n.parentId}->${n.id}`)) return;
           const pNode = nodeMap.get(n.parentId!);
-          compileStructEdge(n, pNode, theme.UNBALANCED_EDGE, 4.2, 1, theme, connectors, dots);
+          compileStructEdge(n, pNode, theme.UNBALANCED_EDGE, 4.2, 1, theme, connectors, dots, bst, dictionary);
         });
       }
     } else {
-      const r = AVL_METRICS.nodeRadius;
+      const r = dictionary ? 30 : AVL_METRICS.nodeRadius;
       const getSegment = (n: FlattenedAVLNode, pNode?: FlattenedAVLNode) => {
         if (n.parentX === undefined || n.parentY === undefined) return null;
         const dx = n.x - n.parentX;
@@ -1050,7 +1115,7 @@ export const AVLSceneCompiler: SceneCompiler<AVLNode | null, AVLTraceMeta, AVLVi
         let nodeAlpha = n.alpha;
         const isHovered = hoveredRecordId === `node:${n.id}`;
         if (dimGroupIds && !dimGroupIds.has(n.id)) nodeAlpha *= 0.35;
-        records.push(compileCircleRecord(n, theme, showBF, isHovered, nodeAlpha));
+        records.push(compileCircleRecord(n, theme, showBF, isHovered, nodeAlpha, bst, dictionary));
       });
     }
 
@@ -1113,7 +1178,7 @@ export const AVLSceneCompiler: SceneCompiler<AVLNode | null, AVLTraceMeta, AVLVi
       const len = Math.hypot(dx, dy) || 1;
       const ux = dx / len;
       const uy = dy / len;
-      const pad = (structView ? hh : AVL_METRICS.nodeRadius) + 5;
+      const pad = (structView ? hh : dictionary ? 30 : AVL_METRICS.nodeRadius) + 5;
       return {
         startX: fromX + ux * pad,
         startY: fromY + uy * pad,
@@ -1174,7 +1239,7 @@ export const AVLSceneCompiler: SceneCompiler<AVLNode | null, AVLTraceMeta, AVLVi
           fill: theme.PIVOT,
           stroke: '#FFFFFF',
           lineWidth: 2,
-          text: String(transferInfo.val),
+          text: transferInfo.label ?? String(transferInfo.val),
           textColor: '#FFFFFF',
           font: '700 13px "Plus Jakarta Sans", sans-serif',
           alpha: 1
@@ -1185,7 +1250,7 @@ export const AVLSceneCompiler: SceneCompiler<AVLNode | null, AVLTraceMeta, AVLVi
     if (floatingInfo) {
       const { x, y, scale, alpha, value, targetX, targetY, targetVal, isNullTarget, pillOnly, showDecision } =
         floatingInfo;
-      const r = AVL_METRICS.nodeRadius;
+      const r = dictionary ? 30 : AVL_METRICS.nodeRadius;
 
       if (!pillOnly) {
         if (!isNullTarget && y < targetY - hh) {
@@ -1216,9 +1281,14 @@ export const AVLSceneCompiler: SceneCompiler<AVLNode | null, AVLTraceMeta, AVLVi
           fill: theme.NEW,
           stroke: theme.NEW,
           lineWidth: 3,
-          text: str,
+          text: dictionary ? undefined : str,
           textColor: '#FFFFFF',
           font: `700 ${fontSize}px "Plus Jakarta Sans", sans-serif`,
+          textLines: dictionary ? [
+            { text: str, y: -9, color: '#FFFFFF', font: '700 15px "Plus Jakarta Sans", sans-serif' },
+            { text: floatingInfo.entryValue ?? '', y: 12, color: '#FFFFFF', font: '600 11px "Plus Jakarta Sans", sans-serif' }
+          ] : undefined,
+          separator: dictionary ? { x1: -r * 0.65, x2: r * 0.65, y: 1.5, color: 'rgba(255,255,255,0.35)' } : undefined,
           badges: []
         });
       }
@@ -1256,6 +1326,8 @@ export const AVLSceneCompiler: SceneCompiler<AVLNode | null, AVLTraceMeta, AVLVi
       }
     }
 
-    return { guides, backConnectors, records, pointers, connectors, dots, overlays };
+    const sequence = snapB?.meta.sequence || snapA.meta.sequence;
+    return { guides, backConnectors, records, pointers, connectors, dots, overlays,
+      sequenceRibbon: bst && sequence?.length ? { label: 'In-Order:', values: sequence, theme } : undefined };
   }
 };

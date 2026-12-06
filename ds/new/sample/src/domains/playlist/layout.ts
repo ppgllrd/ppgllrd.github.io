@@ -21,11 +21,16 @@ export interface PlayListViewOptions {
 }
 
 export interface PlayListResolvedLayout {
-  nodes: Array<TraceLinkedNode & { x: number; y: number }>;
-  ptrs: Array<TracePointerVar & { x: number; y: number }>;
+  nodes: Array<TraceLinkedNode & {
+    x: number; y: number; alpha?: number;
+    prevTipX?: number; prevTipY?: number; nextTipX?: number; nextTipY?: number;
+  }>;
+  ptrs: Array<TracePointerVar & { x: number; y: number; alpha?: number; tipX?: number; tipY?: number }>;
   ghost: Record<number, { x: number; y: number }>;
   firstAnchor?: { x: number; y: number };
   playingAnchor?: { x: number; y: number };
+  firstTip?: { x: number; y: number };
+  playingTip?: { x: number; y: number };
   swapMove?: { ids: [number, number]; a: string; b: string; x1: number; x2: number; y: number };
   bounds: SceneBounds;
 }
