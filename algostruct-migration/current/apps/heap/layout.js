@@ -1,0 +1,95 @@
+(function (root) {
+  const AlgoStruct = (root.AlgoStruct = root.AlgoStruct || {});
+  const domains = (AlgoStruct.domains = AlgoStruct.domains || {});
+  const heap = (domains.heap = domains.heap || {});
+
+  const HEAP_GEOM = Object.freeze({
+    radius: 28,
+    levelH: 82,
+    topY: 50,
+    arrayBoxSize: 46
+  });
+
+  const HeapLayout = {
+    getCacheKey(snapshot) {
+      return snapshot.state;
+    },
+
+    defaultCamera(viewWidth) {
+      return {
+        scale: 1,
+        x: viewWidth / 2,
+        y: 70
+      };
+    },
+
+    resolve(snapshot) {
+      const items = snapshot.state;
+      const byId = new Map();
+      const idxMap = new Map();
+
+      if (!items || items.length === 0) {
+        return {
+          nodes: [],
+          byId,
+          idxMap,
+          arrayY: 220,
+          maxDepth: 0,
+          bounds: { minX: -200, maxX: 200, minY: 0, maxY: 280, hasNodes: false }
+        };
+      }
+
+      const maxDepth = Math.floor(Math.log2(items.length));
+      const initialSpan = Math.pow(2, maxDepth) * 58;
+      const nodes = new Array(items.length);
+
+      const traverse = (idx, x, y, span, depth) => {
+        if (idx >= items.length) return;
+        const item = items[idx];
+        const pos = { id: item.id, value: item.value, index: idx, x, y, depth };
+        nodes[idx] = pos;
+        byId.set(item.id, pos);
+        idxMap.set(item.id, idx);
+        const nextSpan = span / 2;
+        traverse(2 * idx + 1, x - nextSpan, y + HEAP_GEOM.levelH, nextSpan, depth + 1);
+        traverse(2 * idx + 2, x + nextSpan, y + HEAP_GEOM.levelH, nextSpan, depth + 1);
+      };
+
+      traverse(0, 0, HEAP_GEOM.topY, initialSpan, 0);
+      const arrayY = HEAP_GEOM.topY + maxDepth * HEAP_GEOM.levelH + 115;
+
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+
+      for (const n of nodes) {
+        minX = Math.min(minX, n.x - HEAP_GEOM.radius);
+        maxX = Math.max(maxX, n.x + HEAP_GEOM.radius);
+        minY = Math.min(minY, n.y - HEAP_GEOM.radius);
+        maxY = Math.max(maxY, n.y + HEAP_GEOM.radius);
+      }
+
+      const arrHalfW = (items.length * HEAP_GEOM.arrayBoxSize) / 2;
+      minX = Math.min(minX, -arrHalfW);
+      maxX = Math.max(maxX, arrHalfW);
+      maxY = Math.max(maxY, arrayY + HEAP_GEOM.arrayBoxSize + 24);
+
+      return {
+        nodes,
+        byId,
+        idxMap,
+        arrayY,
+        maxDepth,
+        bounds: { minX, maxX, minY, maxY, hasNodes: true }
+      };
+    },
+
+    getBounds(resolved) {
+      return resolved.bounds;
+    }
+  };
+
+  heap.HEAP_GEOM = HEAP_GEOM;
+  heap.HeapLayout = HeapLayout;
+})(globalThis);

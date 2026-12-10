@@ -1,0 +1,417 @@
+(function (root) {
+  const AlgoStruct = (root.AlgoStruct = root.AlgoStruct || {});
+  const ui = AlgoStruct.ui;
+  const singly = AlgoStruct.domains.singly;
+
+  function buildInitialSingly() {
+    const items = Object.freeze([12, 24, 37, 45].map(val => new singly.SinglyListNode(val)));
+    const model = new singly.SinglyLinkedListModel(items);
+    const recorder = new singly.SinglySnapshotRecorder(items);
+    recorder.emit(singly.descriptor.defaultStatus, model.buildBaseNodes(), {
+      statsItems: items,
+      keepStatus: true,
+      preserveLinks: true
+    });
+    return { state: items, snapshots: recorder.snapshots };
+  }
+
+  function performUndo(engine) {
+    if (engine.isBusy()) return;
+    const restored = engine.restoreHistory();
+    if (!restored) return;
+    const model = new singly.SinglyLinkedListModel(restored);
+    const recorder = new singly.SinglySnapshotRecorder(restored);
+    recorder.emit('Undo successful.', model.buildBaseNodes(), {
+      statsItems: restored,
+      visualOnly: false,
+      preserveLinks: true
+    });
+    engine.runOperation(recorder.snapshots, {
+      instant: true,
+      recordHistory: false,
+      logText: 'Undo'
+    });
+  }
+
+  AlgoStruct.registerApp('singly', {
+    descriptor: singly.descriptor,
+    layoutEngine: singly.SinglyLayout,
+    sceneCompiler: singly.SinglySceneCompiler,
+    initialViewOpts: {},
+    viewOptionDefs: [],
+    buildInitial: buildInitialSingly,
+    onUndo: engine => performUndo(engine),
+    getStats(domainState) {
+      const size = singly.SinglyListUtils.getSize(domainState);
+      const first = singly.SinglyListUtils.getFirst(domainState);
+      const arr = singly.SinglyListUtils.toArray(domainState);
+      const sorted = singly.SinglyListUtils.isSortedAscending(domainState);
+
+      return {
+        metaText: `Size: ${size} | First: ${first !== null ? first : '-'}`,
+        rows: [
+          { label: 'Elements', value: arr.length ? `[${arr.join(', ')}]` : 'empty' },
+          { label: 'Length', value: String(size) },
+          { label: 'p_first', value: first !== null ? String(first) : 'NULL' },
+          { label: 'Sorted ascending', value: sorted ? 'Yes' : 'No' }
+        ]
+      };
+    },
+    onRecordClick(payload, engine, toolbarApi) {
+      if (payload && typeof payload.e === 'number') {
+        const idxStr = payload.index !== undefined ? String(payload.index) : '';
+        toolbarApi?.setInputs(String(payload.e), idxStr);
+        engine.setStatus(`Selected node ${payload.e} at index ${payload.index ?? '-'}`);
+      }
+    },
+    createToolbar({ engine, getState }) {
+      let instant = false;
+
+      const valueCtrl = ui.createLabeledInput({
+        id: 'singly-value-input',
+        label: 'Value',
+        placeholder: 'value',
+        title: 'Integer value (-9999..99999). Press Enter to Append.',
+        className: 'w-singly-val',
+        onEnter: () => handleAppend()
+      });
+
+      const indexCtrl = ui.createLabeledInput({
+        id: 'singly-index-input',
+        label: 'Index',
+        placeholder: 'index',
+        title: '0-based index. Press Enter to Insert (if Value set) or Get.',
+        className: 'w-singly-idx',
+        onEnter: () => {
+          if (valueCtrl.input.value.trim() !== '') handleInsert();
+          else handleGet();
+        }
+      });
+
+      const parseVal = () => {
+        const raw = valueCtrl.input.value.trim();
+        if (!raw || !/^-?\d+$/.test(raw)) {
+          ui.flashInputError(valueCtrl.input, 600);
+          engine.setStatus('Please enter a valid integer value.');
+          return null;
+        }
+        const num = parseInt(raw, 10);
+        if (num < -9999 || num > 99999) {
+          ui.flashInputError(valueCtrl.input, 600);
+          engine.setStatus('Value must be between -9999 and 99999.');
+          return null;
+        }
+        return num;
+      };
+
+      const parseIdx = allowEnd => {
+        const domainState = getState();
+        const size = domainState.length;
+        const maxAllowed = allowEnd ? size : size - 1;
+        const raw = indexCtrl.input.value.trim();
+
+        if (!allowEnd && size === 0) {
+          ui.flashInputError(indexCtrl.input, 600);
+          engine.setStatus('List is empty.');
+          return null;
+        }
+        if (!raw || !/^-?\d+$/.test(raw)) {
+          ui.flashInputError(indexCtrl.input, 600);
+          engine.setStatus(`Please enter a valid index (0..${maxAllowed}).`);
+          return null;
+        }
+        const idx = parseInt(raw, 10);
+        if (idx < 0 || idx > maxAllowed) {
+          ui.flashInputError(indexCtrl.input, 600);
+          engine.setStatus(`Index out of bounds (expected 0..${maxAllowed}).`);
+          return null;
+        }
+        return idx;
+      };
+
+      const runOp = (fn, opts) => {
+        if (engine.isBusy()) return;
+        const domainState = getState();
+        const model = new singly.SinglyLinkedListModel(domainState);
+        const recorder = new singly.SinglySnapshotRecorder(domainState);
+        const result = fn(model, recorder);
+        const logMsg = typeof opts.logText === 'function' ? opts.logText(result) : opts.logText;
+
+        if (opts.clearInputs) {
+          valueCtrl.input.value = '';
+          indexCtrl.input.value = '';
+        }
+
+        engine.runOperation(recorder.snapshots, {
+          instant: opts.instant !== undefined ? opts.instant : instant,
+          recordHistory: opts.recordHistory,
+          prevStateForHistory: domainState,
+          logText: logMsg
+        });
+      };
+
+      const handleAppend = () => {
+        if (engine.isBusy()) return;
+        const val = parseVal();
+        if (val === null) return;
+        runOp((m, r) => m.append(val, r), {
+          recordHistory: true,
+          clearInputs: true,
+          logText: `Append(${val})`
+        });
+      };
+
+      const handlePrepend = () => {
+        if (engine.isBusy()) return;
+        const val = parseVal();
+        if (val === null) return;
+        runOp((m, r) => m.prepend(val, r), {
+          recordHistory: true,
+          clearInputs: true,
+          logText: `Prepend(${val})`
+        });
+      };
+
+      const handleInsert = () => {
+        if (engine.isBusy()) return;
+        const idx = parseIdx(true);
+        const val = parseVal();
+        if (idx === null || val === null) return;
+        runOp((m, r) => m.insert(idx, val, r), {
+          recordHistory: true,
+          clearInputs: true,
+          logText: `Insert(${idx}, ${val})`
+        });
+      };
+
+      const handleSortedInsert = () => {
+        const domainState = getState();
+        if (engine.isBusy() || !singly.SinglyListUtils.isSortedAscending(domainState)) return;
+        const val = parseVal();
+        if (val === null) return;
+        runOp((m, r) => m.sortedInsert(val, r), {
+          recordHistory: true,
+          clearInputs: true,
+          logText: `SortedInsert(${val})`
+        });
+      };
+
+      const handleGet = () => {
+        if (engine.isBusy()) return;
+        const idx = parseIdx(false);
+        if (idx === null) return;
+        runOp((m, r) => m.get(idx, r), {
+          recordHistory: false,
+          logText: got => `Get(${idx}) -> ${got}`
+        });
+      };
+
+      const handleSet = () => {
+        if (engine.isBusy()) return;
+        const idx = parseIdx(false);
+        const val = parseVal();
+        if (idx === null || val === null) return;
+        runOp((m, r) => m.set(idx, val, r), {
+          recordHistory: true,
+          clearInputs: true,
+          logText: `Set(${idx}, ${val})`
+        });
+      };
+
+      const handleDelete = () => {
+        if (engine.isBusy()) return;
+        const idx = parseIdx(false);
+        if (idx === null) return;
+        runOp((m, r) => m.deleteAt(idx, r), {
+          recordHistory: true,
+          clearInputs: true,
+          logText: removed => `Delete(${idx}) -> ${removed}`
+        });
+      };
+
+      const handleSize = () => {
+        if (engine.isBusy()) return;
+        runOp((m, r) => m.length(r), {
+          recordHistory: false,
+          logText: size => `Size() -> ${size}`
+        });
+      };
+
+      const handleNew = () => {
+        if (engine.isBusy()) return;
+        const domainState = getState();
+        const recorder = new singly.SinglySnapshotRecorder(singly.EMPTY_SLL_ITEMS);
+        recorder.emit('Visualization only: a new empty list has been initialized for practice.', [], {
+          firstId: null,
+          statsItems: singly.EMPTY_SLL_ITEMS,
+          preserveLinks: true
+        });
+        engine.runOperation(recorder.snapshots, {
+          instant: true,
+          recordHistory: true,
+          prevStateForHistory: domainState,
+          logText: 'New() -> empty list'
+        });
+      };
+
+      const handleClear = () => {
+        if (engine.isBusy()) return;
+        const hadItems = getState().length > 0;
+        runOp((m, r) => m.clear(r), {
+          recordHistory: hadItems,
+          logText: 'Clear()'
+        });
+      };
+
+      const handleBuildRandom = () => {
+        if (engine.isBusy()) return;
+        const domainState = getState();
+        const R = singly.SINGLY_VISUAL.random;
+        const sz = Math.floor(Math.random() * R.sizeRange) + R.minSize;
+        const vals = [];
+        while (vals.length < sz) {
+          const v = Math.floor(Math.random() * R.valueRange) + R.minValue;
+          if (!vals.includes(v)) vals.push(v);
+        }
+        if (Math.random() < R.sortedProbability) vals.sort((a, b) => a - b);
+
+        const nextItems = Object.freeze(vals.map(v => new singly.SinglyListNode(v)));
+        const model = new singly.SinglyLinkedListModel(nextItems);
+        const recorder = new singly.SinglySnapshotRecorder(nextItems);
+        recorder.emit('Visualization only: a random sample list has been created for practice.', model.buildBaseNodes(), {
+          statsItems: nextItems,
+          preserveLinks: true
+        });
+
+        engine.runOperation(recorder.snapshots, {
+          instant: true,
+          recordHistory: true,
+          prevStateForHistory: domainState,
+          logText: `Build Random [${vals.join(', ')}]`
+        });
+      };
+
+      const appendBtn = ui.createBtn({
+        label: 'Append',
+        color: 'emerald',
+        title: 'Append value at the tail of the list',
+        onClick: handleAppend
+      });
+      const prependBtn = ui.createBtn({
+        label: 'Prepend',
+        color: 'emerald',
+        title: 'Prepend value at the head of the list',
+        onClick: handlePrepend
+      });
+      const insertBtn = ui.createBtn({
+        label: 'Insert',
+        color: 'sky',
+        title: 'Insert value at the given 0-based index',
+        onClick: handleInsert
+      });
+      const sortedBtn = ui.createBtn({
+        label: 'Sorted Insert',
+        color: 'sky',
+        title: 'Sorted Insert: insert value preserving ascending order',
+        onClick: handleSortedInsert
+      });
+      const getBtn = ui.createBtn({
+        label: 'Get',
+        color: 'violet',
+        title: 'Read element at the given 0-based index',
+        onClick: handleGet
+      });
+      const setBtn = ui.createBtn({
+        label: 'Set',
+        color: 'sky',
+        title: 'Replace element at the given 0-based index',
+        onClick: handleSet
+      });
+      const deleteBtn = ui.createBtn({
+        label: 'Delete',
+        color: 'rose',
+        title: 'Delete node at the given 0-based index',
+        onClick: handleDelete
+      });
+      const sizeBtn = ui.createBtn({
+        label: 'Size',
+        color: 'violet',
+        title: 'Compute list length by traversing from p_first',
+        onClick: handleSize
+      });
+      const newBtn = ui.createBtn({
+        label: 'New',
+        color: 'amber',
+        title: 'Create a new empty singly linked list',
+        onClick: handleNew
+      });
+      const clearBtn = ui.createBtn({
+        label: 'Clear',
+        color: 'slate',
+        title: 'Free all nodes and reset p_first to NULL',
+        onClick: handleClear
+      });
+      const randomBtn = ui.createBtn({
+        label: 'Build Random',
+        color: 'amber',
+        title: 'Generate a random sample linked list',
+        onClick: handleBuildRandom
+      });
+      const instantCtrl = ui.createInstantToggle({
+        checked: false,
+        onChange: v => {
+          instant = v;
+        }
+      });
+      const undoBtn = ui.createBtn({
+        label: 'Undo',
+        color: 'violet',
+        title: 'Undo last modification (Ctrl+Z)',
+        onClick: () => performUndo(engine)
+      });
+
+      const baseButtons = [appendBtn, prependBtn, insertBtn, getBtn, setBtn, deleteBtn, sizeBtn, newBtn, clearBtn, randomBtn];
+
+      const row = ui.el('div', { className: 'toolbar-row' }, [
+        valueCtrl.wrapper,
+        indexCtrl.wrapper,
+        appendBtn,
+        prependBtn,
+        insertBtn,
+        sortedBtn,
+        getBtn,
+        setBtn,
+        deleteBtn,
+        sizeBtn,
+        ui.createDivider(),
+        newBtn,
+        clearBtn,
+        randomBtn,
+        instantCtrl.wrapper,
+        ui.createDivider(),
+        undoBtn
+      ]);
+
+      return {
+        element: row,
+        clearInputs() {
+          valueCtrl.input.value = '';
+          indexCtrl.input.value = '';
+        },
+        setInputs(valStr, idxStr) {
+          valueCtrl.input.value = valStr;
+          indexCtrl.input.value = idxStr;
+        },
+        update({ isBusy, canUndo, domainState }) {
+          for (const b of baseButtons) b.disabled = isBusy;
+          const sortedOk = singly.SinglyListUtils.isSortedAscending(domainState);
+          sortedBtn.disabled = isBusy || !sortedOk;
+          sortedBtn.title = sortedOk
+            ? 'Sorted Insert: insert value preserving ascending order'
+            : 'Disabled: the current list is not sorted ascending';
+          undoBtn.disabled = isBusy || !canUndo;
+        }
+      };
+    }
+  });
+})(globalThis);

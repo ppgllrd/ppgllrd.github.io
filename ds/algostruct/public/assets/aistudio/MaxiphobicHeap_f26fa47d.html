@@ -1,0 +1,4067 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Maxiphobic Min-Heap Visualizer</title>
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --panel-bg: #f5f6f8;
+            --panel-alt: #eceff1;
+            --border-color: #d8dee4;
+            --text-primary: #1f2328;
+            --text-secondary: #57606a;
+            --card-bg: rgba(255, 255, 255, 0.96);
+            --input-bg: #ffffff;
+            --input-border: #9aa4b2;
+
+            /* UI Colors (Flat) */
+            --btn-insert: #2E7D32;
+            --btn-delete: #C62828;
+            --btn-search: #1565C0;
+            --btn-undo: #6A1B9A;
+            --btn-gray: #546E7A;
+            --btn-merge: #EF6C00;
+            --btn-build: #7B1FA2;
+            --btn-merges: #00838F;
+            --btn-step: #37474F;
+        }
+
+        body.dark {
+            --bg-color: #0f1419;
+            --panel-bg: #161b22;
+            --panel-alt: #1f2630;
+            --border-color: #30363d;
+            --text-primary: #e6edf3;
+            --text-secondary: #9da7b3;
+            --card-bg: rgba(22, 27, 34, 0.96);
+            --input-bg: #0d1117;
+            --input-border: #444c56;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, Tahoma, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            display: flex;
+            flex-direction: column;
+            user-select: none;
+            transition: background-color 0.2s, color 0.2s;
+        }
+
+        header {
+            padding: 8px 16px;
+            background-color: var(--panel-bg);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            border-bottom: 1px solid var(--border-color);
+            flex-shrink: 0;
+            z-index: 10;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .gui {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px 14px;
+            width: 100%;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.1rem;
+            color: var(--text-primary);
+            letter-spacing: -0.01em;
+        }
+
+        .controls,
+        .sub-controls {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .sub-controls {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            gap: 8px;
+        }
+
+        .divider {
+            width: 1px;
+            height: 20px;
+            background: var(--border-color);
+            margin: 0 2px;
+        }
+
+        input[type="text"] {
+            padding: 6px 8px;
+            border-radius: 5px;
+            border: 1px solid var(--input-border);
+            background: var(--input-bg);
+            color: var(--text-primary);
+            width: 135px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: border-color 0.15s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--btn-search);
+        }
+
+        input[type="text"].input-error {
+            border-color: var(--btn-delete);
+        }
+
+        input[type="range"] {
+            width: 85px;
+            cursor: pointer;
+            accent-color: var(--btn-search);
+        }
+
+        .toggle-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            font-size: 0.82rem;
+            color: var(--text-primary);
+            padding: 3px 6px;
+            border-radius: 4px;
+            background: var(--panel-alt);
+            border: 1px solid var(--border-color);
+        }
+
+        .toggle-label input {
+            cursor: pointer;
+            margin: 0;
+        }
+
+        button {
+            padding: 6px 11px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            color: white;
+            transition: filter 0.15s, transform 0.1s, opacity 0.15s;
+            font-size: 0.8rem;
+            white-space: nowrap;
+        }
+
+        button:hover:not(:disabled) {
+            filter: brightness(1.08);
+        }
+
+        button:active:not(:disabled) {
+            transform: scale(0.96);
+        }
+
+        button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .btn-insert { background-color: var(--btn-insert); }
+        .btn-delete { background-color: var(--btn-delete); }
+        .btn-search { background-color: var(--btn-search); }
+        .btn-undo { background-color: var(--btn-undo); }
+        .btn-clear { background-color: var(--btn-gray); }
+        .btn-merge { background-color: var(--btn-merge); }
+        .btn-build { background-color: var(--btn-build); }
+        .btn-merges { background-color: var(--btn-merges); }
+        .btn-step { background-color: var(--btn-step); padding: 6px 9px; }
+
+        .btn-pause {
+            background-color: #455A64;
+            min-width: 72px;
+        }
+
+        .btn-icon {
+            background-color: var(--panel-alt);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            font-size: 0.88rem;
+            padding: 4px 10px;
+        }
+
+        .btn-help {
+            background-color: #607D8B;
+            font-size: 0.95rem;
+            width: 30px;
+            height: 30px;
+            padding: 0;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .speed-badge {
+            font-family: monospace;
+            font-weight: 700;
+            min-width: 38px;
+            text-align: center;
+            color: var(--text-primary);
+        }
+
+        #status-bar {
+            padding-top: 6px;
+            font-size: 0.84rem;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            color: var(--text-secondary);
+        }
+
+        #status-text {
+            font-weight: 600;
+            color: var(--text-primary);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .status-meta {
+            display: flex;
+            gap: 12px;
+            flex-shrink: 0;
+            font-family: monospace;
+            font-size: 0.8rem;
+        }
+
+        #canvas-container {
+            flex: 1 1 0;
+            position: relative;
+            overflow: hidden;
+            background-color: var(--bg-color);
+            cursor: default;
+            min-height: 0;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Collapsible Flat Legend */
+        #legend {
+            position: absolute;
+            top: 14px;
+            left: 14px;
+            background: var(--card-bg);
+            padding: 8px 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 0.78rem;
+            max-width: 235px;
+            z-index: 5;
+        }
+
+        .legend-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+            gap: 12px;
+        }
+
+        #legend.collapsed .legend-header {
+            margin-bottom: 0;
+        }
+
+        #legend.collapsed .legend-body {
+            display: none;
+        }
+
+        .legend-toggle {
+            background: var(--panel-alt);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 1px 6px;
+            font-size: 0.75rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 5px;
+            color: var(--text-primary);
+        }
+
+        .legend-item:last-child {
+            margin-bottom: 0;
+        }
+
+        /* Mode-specific legend samples */
+        #legend .legend-struct-only {
+            display: none;
+        }
+
+        #legend.struct-mode .legend-circle-only {
+            display: none;
+        }
+
+        #legend.struct-mode .legend-struct-only {
+            display: flex;
+        }
+
+        .struct-sample {
+            display: inline-flex;
+            align-items: center;
+            gap: 0;
+            flex-shrink: 0;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            font-weight: 700;
+            font-size: 8px;
+            line-height: 1;
+        }
+
+        .struct-sample-extval {
+            width: 14px;
+            height: 16px;
+            background: #A8F5A8;
+            color: #E60000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        body.dark .struct-sample-extval {
+            background: #235334;
+            color: #ff8a80;
+        }
+
+        .struct-sample-arrow {
+            width: 9px;
+            height: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #1565C0;
+            font-size: 9px;
+            line-height: 1;
+        }
+
+        body.dark .struct-sample-arrow {
+            color: #58A6FF;
+        }
+
+        .struct-sample-strip {
+            display: inline-flex;
+            align-items: stretch;
+            gap: 1.5px;
+            height: 16px;
+        }
+
+        .struct-sample-elem {
+            width: 8px;
+            background: #D69EFF;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        body.dark .struct-sample-elem {
+            background: #7E57C2;
+        }
+
+        .struct-sample-w {
+            width: 12px;
+            background: #FFF95B;
+            color: #C60000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        body.dark .struct-sample-w {
+            background: #9E8C1C;
+            color: #FFFDE7;
+        }
+
+        .struct-sample-ptr {
+            width: 8px;
+            background: #9BF7FF;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        body.dark .struct-sample-ptr {
+            background: #1D6F8A;
+        }
+
+        .struct-sample-dot {
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: #1565C0;
+        }
+
+        body.dark .struct-sample-dot {
+            background: #58A6FF;
+        }
+
+        .null-circle-icon {
+            width: 11px;
+            height: 14px;
+            background: #9BF7FF;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin: 0 1.5px;
+        }
+
+        body.dark .null-circle-icon {
+            background: #1D6F8A;
+        }
+
+        .dot {
+            width: 13px;
+            height: 13px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .null-empty-sample {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 16px;
+            flex-shrink: 0;
+            color: #FB8C00;
+        }
+
+        body.dark .null-empty-sample {
+            color: #FFA726;
+        }
+
+        .null-empty-stem {
+            width: 2px;
+            height: 7px;
+            background: currentColor;
+            border-radius: 1px;
+        }
+
+        .null-empty-bar {
+            width: 12px;
+            height: 2px;
+            background: currentColor;
+            border-radius: 1px;
+        }
+
+        .null-empty-pill {
+            margin-top: 2px;
+            padding: 0 3px;
+            font-size: 8px;
+            font-weight: 700;
+            line-height: 1.1;
+            border-radius: 3px;
+            background: #FFF3E0;
+            border: 1px solid #FB8C00;
+            color: #E65100;
+        }
+
+        body.dark .null-empty-pill {
+            background: #332211;
+            border-color: #FFA726;
+            color: #FFB74D;
+        }
+
+        .line-icon {
+            width: 14px;
+            height: 3px;
+            border-radius: 2px;
+            flex-shrink: 0;
+        }
+
+        .dashed-line-icon {
+            width: 14px;
+            height: 0;
+            border-top: 2.5px dashed #1976D2;
+            flex-shrink: 0;
+        }
+
+        body.dark .dashed-line-icon {
+            border-top-color: #58A6FF;
+        }
+
+        .node-sample {
+            display: inline-block;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #B0F9B0;
+            border: 2px solid #66BB6A;
+            text-align: center;
+            line-height: 24px;
+            position: relative;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .node-val {
+            color: #E60000;
+            font-size: 11px;
+        }
+
+        .node-badge-r {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            font-size: 9px;
+            line-height: 12px;
+            min-width: 14px;
+            height: 14px;
+            color: #1976D2;
+            background: #ffffff;
+            border: 1px solid #1976D2;
+            border-radius: 50%;
+            text-align: center;
+        }
+
+        /* Camera Floating Controls (Flat) */
+        #camera-controls {
+            position: absolute;
+            bottom: 14px;
+            right: 14px;
+            display: flex;
+            gap: 5px;
+            z-index: 5;
+        }
+
+        #camera-controls button {
+            background: var(--card-bg);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            padding: 6px 10px;
+            font-size: 0.85rem;
+        }
+
+        /* Traversals & Log Drawer */
+        #info-drawer {
+            background: var(--panel-bg);
+            border-top: 1px solid var(--border-color);
+            padding: 8px 16px;
+            display: none;
+            gap: 16px;
+            flex-wrap: wrap;
+            max-height: 170px;
+            overflow-y: auto;
+            flex-shrink: 0;
+            font-size: 0.82rem;
+        }
+
+        #info-drawer.open {
+            display: flex;
+        }
+
+        .drawer-col {
+            flex: 1 1 280px;
+            min-width: 240px;
+        }
+
+        .drawer-title {
+            font-weight: 700;
+            margin-bottom: 4px;
+            color: var(--text-primary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .traversal-row {
+            margin: 3px 0;
+            font-family: monospace;
+            color: var(--text-secondary);
+            word-break: break-word;
+        }
+
+        .traversal-row strong {
+            color: var(--text-primary);
+        }
+
+        #op-log {
+            margin: 0;
+            padding-left: 18px;
+            max-height: 105px;
+            overflow-y: auto;
+            color: var(--text-secondary);
+            font-family: monospace;
+            font-size: 0.78rem;
+        }
+
+        #op-log li {
+            line-height: 1.4;
+            color: var(--text-secondary);
+        }
+
+        #author {
+            width: 100%;
+            background: var(--panel-alt);
+            font-size: 0.74em;
+            color: var(--text-secondary);
+            text-align: center;
+            padding: 5px 10px calc(5px + env(safe-area-inset-bottom));
+            border-top: 1px solid var(--border-color);
+            flex-shrink: 0;
+        }
+
+        /* Modal (Flat) */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.55);
+        }
+
+        .modal-content {
+            background-color: var(--panel-bg);
+            color: var(--text-primary);
+            margin: 4% auto;
+            padding: 20px 24px;
+            border: 1px solid var(--border-color);
+            width: 90%;
+            max-width: 650px;
+            border-radius: 8px;
+            max-height: 84vh;
+            overflow-y: auto;
+        }
+
+        .close {
+            color: var(--text-secondary);
+            float: right;
+            font-size: 26px;
+            font-weight: bold;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        .close:hover {
+            color: var(--text-primary);
+        }
+
+        h2 { color: #2E7D32; margin-top: 0; }
+        body.dark h2 { color: #66BB6A; }
+        h3 {
+            color: #1565C0;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 4px;
+            margin-top: 16px;
+        }
+        body.dark h3 { color: #64B5F6; }
+
+        .modal p,
+        .modal li {
+            font-size: 0.92rem;
+            line-height: 1.5;
+            color: var(--text-primary);
+        }
+
+        .complexity {
+            font-family: monospace;
+            background: var(--panel-alt);
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: #c62828;
+            border: 1px solid var(--border-color);
+        }
+        body.dark .complexity { color: #ff8a80; }
+
+        kbd {
+            background: var(--panel-alt);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 1px 5px;
+            font-family: monospace;
+            font-size: 0.85em;
+        }
+
+        @media (max-width: 768px) {
+            header { padding: 8px 10px; }
+            h1 { font-size: 0.98rem; }
+            input[type="text"] { width: 110px; }
+            .divider { display: none; }
+            #legend { max-width: 195px; font-size: 0.72rem; top: 8px; left: 8px; }
+            .status-meta { display: none; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="header-top">
+            <h1>Maxiphobic Min-Heap Visualizer</h1>
+            <div class="header-actions">
+                <button class="btn-icon" id="btnDrawer" title="Toggle Traversals &amp; Log">Log &amp; Traversals</button>
+                <button class="btn-icon" id="btnTheme" title="Toggle Dark / Light Theme">Dark</button>
+                <button class="btn-help" id="btnHelp" title="Help / Algorithms &amp; Shortcuts" aria-label="Help">?</button>
+            </div>
+        </div>
+
+        <div class="gui">
+            <div class="controls">
+                <input type="text" id="inputValue" placeholder="e.g. 25 or 10,20,30"
+                    title="Enter an integer or comma-separated integers (Enter = Insert)">
+                <button class="btn-insert" id="btnInsert" title="Insert value(s)">Insert</button>
+                <button class="btn-delete" id="btnDelete" title="Delete minimum element (Root)">Delete Min</button>
+                <button class="btn-search" id="btnGetMin" title="Show minimum element">Minimum</button>
+
+                <div class="divider"></div>
+
+                <button class="btn-merge" id="btnMerge" title="Generate two new random heaps and merge them">Merge</button>
+
+                <div class="divider"></div>
+
+                <button class="btn-build" id="btnRandomBuild" title="Sequential Insertion O(n log n)">Build Random</button>
+                <button class="btn-merges" id="btnBottomUp" title="Pairwise Queue Merge O(n)">Build Bottom-Up</button>
+                <label class="toggle-label" title="Run operations instantly without step animation">
+                    <input type="checkbox" id="chkInstant"> Instant
+                </label>
+
+                <div class="divider"></div>
+
+                <button class="btn-undo" id="btnUndo" title="Undo last modification (Ctrl+Z)" disabled>Undo</button>
+                <button class="btn-clear" id="btnClear" title="Clear heap">Clear</button>
+            </div>
+
+            <div class="sub-controls">
+                <label for="speedSlider">Speed:</label>
+                <input type="range" id="speedSlider" min="0.25" max="3" step="0.25" value="1"
+                    title="Animation speed multiplier">
+                <span class="speed-badge" id="speedLabel">1.0x</span>
+
+                <button class="btn-step" id="btnStepBack" title="Step Backward (Left Arrow)" disabled>|&lt;</button>
+                <button class="btn-pause" id="btnPause" title="Pause / Resume (Space)" disabled>Pause</button>
+                <button class="btn-step" id="btnStepFwd" title="Step Forward (Right Arrow)" disabled>&gt;|</button>
+                <button class="btn-step" id="btnSkip" title="Skip animation to end" disabled>&gt;&gt;|</button>
+
+                <label class="toggle-label" title="Show inactive null pointer markers">
+                    <input type="checkbox" id="chkShowNulls" checked> Nulls
+                </label>
+                <label class="toggle-label" title="Automatically zoom &amp; center heap on operations">
+                    <input type="checkbox" id="chkAutoFit" checked> Auto-Fit
+                </label>
+                <label class="toggle-label" title="Toggle between circular nodes and internal memory implementation view">
+                    <input type="checkbox" id="chkImplView"> Implementation
+                </label>
+            </div>
+        </div>
+
+        <div id="status-bar">
+            <span id="status-text">Ready. Wheel/Pinch to Zoom, Drag to Pan, Hover node for Weights.</span>
+            <div class="status-meta">
+                <span id="step-counter">Step: -</span>
+                <span id="tree-stats">Nodes: 0 | Height: 0 | Min: -</span>
+            </div>
+        </div>
+    </header>
+
+    <div id="canvas-container">
+        <canvas id="treeCanvas"></canvas>
+
+        <div id="legend">
+            <div class="legend-header">
+                <span>Legend</span>
+                <button class="legend-toggle" id="btnToggleLegend" title="Collapse/Expand Legend">−</button>
+            </div>
+            <div class="legend-body">
+                <div class="legend-item legend-circle-only">
+                    <div class="node-sample"><span class="node-val">V</span><span class="node-badge-r">w</span></div>
+                    <span>Value / Weight</span>
+                </div>
+                <div class="legend-item legend-struct-only">
+                    <div class="struct-sample">
+                        <div class="struct-sample-extval">V</div>
+                        <div class="struct-sample-arrow">&#8592;</div>
+                        <div class="struct-sample-strip">
+                            <div class="struct-sample-elem"><span class="struct-sample-dot"></span></div>
+                            <div class="struct-sample-w">W</div>
+                            <div class="struct-sample-ptr"><span class="struct-sample-dot"></span></div>
+                            <div class="struct-sample-ptr"><span class="struct-sample-dot"></span></div>
+                        </div>
+                    </div>
+                    <span>Val / Elem / W / L / R</span>
+                </div>
+                <div class="legend-item"><div class="dot" style="background:#B0F9B0; border:1px solid #66BB6A"></div><span>Tree 1 (Main)</span></div>
+                <div class="legend-item"><div class="dot" style="background:#80DEEA; border:1px solid #0097A7"></div><span>Tree 2 (Merging)</span></div>
+                <div class="legend-item"><div class="dot" style="background:#CE93D8; border:1px solid #8E24AA"></div><span>Comparing / Min</span></div>
+                <div class="legend-item"><div class="dot" style="background:#E53935;"></div><span>Deleting Root</span></div>
+                <div class="legend-item legend-circle-only">
+                    <div class="null-empty-sample">
+                        <span class="null-empty-stem"></span>
+                        <span class="null-empty-bar"></span>
+                        <span class="null-empty-pill">∅</span>
+                    </div>
+                    <span>Empty Subheap (∅, w=0)</span>
+                </div>
+                <div class="legend-item"><div class="dot" style="width:10px; height:10px; background:#E53935; margin-left:2px;"></div><span>Max Weight (Winner)</span></div>
+                <div class="legend-item"><div class="dot" style="background:#E2E8F0; border:1px solid #94A3B8"></div><span>Outside Call / Queued</span></div>
+                <div class="legend-item"><div class="dashed-line-icon"></div><span>Unassigned Child</span></div>
+                <div class="legend-item legend-circle-only"><div class="line-icon" style="background:#1976D2;"></div><span>Null Link</span></div>
+                <div class="legend-item legend-struct-only"><div class="null-circle-icon"><span class="struct-sample-dot"></span></div><span>Null Pointer / Empty</span></div>
+            </div>
+        </div>
+
+        <div id="camera-controls">
+            <button id="btnZoomOut" title="Zoom Out">−</button>
+            <button id="btnFitView" title="Fit Heap to Screen">Fit</button>
+            <button id="btnZoomIn" title="Zoom In">+</button>
+        </div>
+    </div>
+
+    <div id="info-drawer">
+        <div class="drawer-col">
+            <div class="drawer-title">Heap Traversals</div>
+            <div class="traversal-row"><strong>Level:</strong> <span id="trav-level">-</span></div>
+            <div class="traversal-row"><strong>Preorder:</strong> <span id="trav-preorder">-</span></div>
+            <div class="traversal-row"><strong>Inorder:</strong> <span id="trav-inorder">-</span></div>
+            <div class="traversal-row"><strong>Postorder:</strong> <span id="trav-postorder">-</span></div>
+        </div>
+        <div class="drawer-col">
+            <div class="drawer-title">
+                <span>Operation Log</span>
+                <button class="legend-toggle" id="btnClearLog">Clear Log</button>
+            </div>
+            <ol id="op-log"></ol>
+        </div>
+    </div>
+
+    <div id="author">Pepe Gallardo. Dpto. Lenguajes y Ciencias de la Computación. Universidad de Málaga</div>
+
+    <!-- Help Modal -->
+    <div id="helpModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-content">
+            <span class="close" id="btnCloseModal">&times;</span>
+            <h2 id="modalTitle">Maxiphobic Min-Heap Algorithms</h2>
+
+            <h3>Maxiphobic Heap</h3>
+            <p>A <strong>Maxiphobic Heap</strong> (introduced by Chris Okasaki) is a mergeable min-heap designed to keep merge paths logarithmic without strict leftist balance constraints—it avoids merging into the "heaviest" subtree.</p>
+
+            <h3>Operations</h3>
+            <ul>
+                <li><strong>Minimum:</strong> <span class="complexity">O(1)</span> — Always at the root.</li>
+                <li><strong>Insert:</strong> <span class="complexity">O(log n)</span> — Creates a 1-node heap and merges it with the existing heap.</li>
+                <li><strong>Delete Min:</strong> <span class="complexity">O(log n)</span> — Removes the root and merges its left and right subtrees.</li>
+                <li><strong>Merge(H<sub>1</sub>, H<sub>2</sub>):</strong> <span class="complexity">O(log n)</span>
+                    <ol>
+                        <li>Compare the two roots. Let <code>H1</code> be the tree with the smaller root; its key stays as the new root (both Left and Right children start unassigned as dashed lines).</li>
+                        <li>Take the three remaining subtrees: <code>H1.left</code>, <code>H1.right</code>, and <code>H2</code> (empty subtrees are highlighted as <code>∅</code> with weight 0).</li>
+                        <li><strong>Maxiphobic Rule:</strong> The subtree with the <strong>largest weight</strong> (most nodes) becomes the Left Child directly.</li>
+                        <li>The two smaller subtrees are recursively merged at the child's depth to form the Right Child.</li>
+                    </ol>
+                </li>
+            </ul>
+
+            <h3>Build Algorithms</h3>
+            <ul>
+                <li><strong>Build Random (Sequential):</strong> <span class="complexity">O(n log n)</span> — Inserts elements one by one.</li>
+                <li><strong>Build Bottom-Up (Pairwise):</strong> <span class="complexity">O(n)</span> — Places single-node heaps in a queue, repeatedly merges the front two, and enqueues the result.</li>
+            </ul>
+
+            <h3>Tips &amp; Keyboard Shortcuts</h3>
+            <ul>
+                <li><strong>Implementation View:</strong> Toggle the <strong>Implementation</strong> checkbox to inspect the internal memory-structure diagram (external value box referenced by a purple pointer cell, yellow <code>weight</code>, light-blue <code>left</code>/<code>right</code> pointer cells, and <code>root</code> reference).</li>
+                <li><strong>Batch Insert:</strong> Enter comma-separated numbers (e.g., <code>40, 15, 30, 5, 22</code>).</li>
+                <li><strong>Mouse / Touch:</strong> Drag to pan, scroll wheel or pinch to zoom, click/tap a node to copy its value, hover to highlight its subtree and inspect weights and depth.</li>
+                <li><strong>Shortcuts:</strong> <kbd>Enter</kbd> Insert, <kbd>Space</kbd> Pause/Resume, <kbd>←</kbd>/<kbd>→</kbd> Step Back/Forward, <kbd>Ctrl+Z</kbd> Undo, <kbd>Esc</kbd> Close Help.</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        (() => {
+            'use strict';
+
+            /* =================================================================
+             * 1. FLAT THEMES & VISUAL PALETTES
+             * ================================================================= */
+            const THEMES = {
+                light: {
+                    BG_DOT: 'rgba(31, 35, 40, 0.11)',
+                    LEVEL_LINE: 'rgba(31, 35, 40, 0.08)',
+                    LEVEL_TEXT: 'rgba(87, 96, 106, 0.72)',
+                    FILL1: '#B0F9B0',
+                    STROKE1: '#66BB6A',
+                    FILL2: '#80DEEA',
+                    STROKE2: '#0097A7',
+                    TEXT_VAL1: '#E60000',
+                    TEXT_VAL2: '#00363A',
+                    COMPARE_FILL: '#CE93D8',
+                    COMPARE_STROKE: '#8E24AA',
+                    COMPARE_TEXT: '#2A0845',
+                    MINIMUM: '#CE93D8',
+                    MINIMUM_STROKE: '#8E24AA',
+                    MINIMUM_TEXT: '#2A0845',
+                    DELETE: '#E53935',
+                    EDGE: '#1976D2',
+                    NULL_LINK: '#1976D2',
+                    UNASSIGNED_LINK: '#1976D2',
+                    WEIGHT_TEXT: '#1976D2',
+                    WEIGHT_STROKE: '#1976D2',
+                    WEIGHT_HIGHLIGHT: '#E53935',
+                    EMPTY_FILL: '#FFF3E0',
+                    EMPTY_STROKE: '#FB8C00',
+                    EMPTY_TEXT: '#E65100',
+                    SLOT_TAG_BG: '#37474F',
+                    SLOT_TAG_TEXT: '#FFFFFF',
+                    BADGE_BG: '#FFFFFF',
+                    INACTIVE_FILL: '#E2E8F0',
+                    INACTIVE_STROKE: '#94A3B8',
+                    INACTIVE_EDGE: '#CBD5E1',
+                    INACTIVE_TEXT: '#64748B',
+                    INACTIVE_WEIGHT_STROKE: '#94A3B8',
+                    PILL_BG: '#FFFFFF',
+                    PILL_BORDER: '#CBD5E1',
+                    RING_FOCUS: '#1976D2',
+                    /* Implementation memory-structure tokens */
+                    STRUCT_BORDER: '#334155',
+                    STRUCT_ELEM_PTR_BG: '#D69EFF',
+                    STRUCT_WEIGHT_BG: '#FFF95B',
+                    STRUCT_WEIGHT_TEXT: '#C60000',
+                    STRUCT_PTR_BG: '#9BF7FF',
+                    STRUCT_ROOT_BG: '#9BF7FF',
+                    STRUCT_ROOT_TEXT: '#1F2328',
+                    STRUCT_VAL_BG: '#A8F5A8',
+                    STRUCT_VAL_TEXT: '#E60000',
+                    STRUCT_ARROW: '#1565C0'
+                },
+                dark: {
+                    BG_DOT: 'rgba(230, 237, 243, 0.09)',
+                    LEVEL_LINE: 'rgba(230, 237, 243, 0.07)',
+                    LEVEL_TEXT: 'rgba(157, 167, 179, 0.68)',
+                    FILL1: '#235334',
+                    STROKE1: '#4CAF50',
+                    FILL2: '#006978',
+                    STROKE2: '#26C6DA',
+                    TEXT_VAL1: '#FF8A80',
+                    TEXT_VAL2: '#E0F7FA',
+                    COMPARE_FILL: '#7B1FA2',
+                    COMPARE_STROKE: '#CE93D8',
+                    COMPARE_TEXT: '#F3E5F5',
+                    MINIMUM: '#7B1FA2',
+                    MINIMUM_STROKE: '#CE93D8',
+                    MINIMUM_TEXT: '#F3E5F5',
+                    DELETE: '#EF5350',
+                    EDGE: '#58A6FF',
+                    NULL_LINK: '#58A6FF',
+                    UNASSIGNED_LINK: '#58A6FF',
+                    WEIGHT_TEXT: '#58A6FF',
+                    WEIGHT_STROKE: '#58A6FF',
+                    WEIGHT_HIGHLIGHT: '#EF5350',
+                    EMPTY_FILL: '#332211',
+                    EMPTY_STROKE: '#FFA726',
+                    EMPTY_TEXT: '#FFB74D',
+                    SLOT_TAG_BG: '#455A64',
+                    SLOT_TAG_TEXT: '#FFFFFF',
+                    BADGE_BG: '#161B22',
+                    INACTIVE_FILL: '#1F2630',
+                    INACTIVE_STROKE: '#444C56',
+                    INACTIVE_EDGE: '#2D333B',
+                    INACTIVE_TEXT: '#6E7681',
+                    INACTIVE_WEIGHT_STROKE: '#444C56',
+                    PILL_BG: '#1F2630',
+                    PILL_BORDER: '#444C56',
+                    RING_FOCUS: '#58A6FF',
+                    /* Implementation memory-structure tokens */
+                    STRUCT_BORDER: '#6E7681',
+                    STRUCT_ELEM_PTR_BG: '#7E57C2',
+                    STRUCT_WEIGHT_BG: '#9E8C1C',
+                    STRUCT_WEIGHT_TEXT: '#FFFDE7',
+                    STRUCT_PTR_BG: '#1D6F8A',
+                    STRUCT_ROOT_BG: '#1D6F8A',
+                    STRUCT_ROOT_TEXT: '#E6EDF3',
+                    STRUCT_VAL_BG: '#235334',
+                    STRUCT_VAL_TEXT: '#FF8A80',
+                    STRUCT_ARROW: '#58A6FF'
+                }
+            };
+
+            /* =================================================================
+             * 2. PURE DATA MODEL & UNIFIED SNAPSHOT CONTRACT
+             * ================================================================= */
+            class Node {
+                constructor(val, left = null, right = null, id = Node.nextId++, weightOverride = null, flags = {}) {
+                    this.val = val;
+                    this.left = left;
+                    this.right = right;
+                    this.weight = weightOverride !== null
+                        ? weightOverride
+                        : 1 + (left ? left.weight : 0) + (right ? right.weight : 0);
+                    this.id = id;
+                    this.isEmptySlot = false;
+                    this.unassignedLeft = Boolean(flags.unassignedLeft);
+                    this.unassignedRight = Boolean(flags.unassignedRight);
+                    Object.freeze(this);
+                }
+            }
+            Node.nextId = 0;
+
+            const TreeUtils = {
+                getWeight(node) {
+                    return node ? node.weight : 0;
+                },
+
+                getHeight(node) {
+                    if (!node) return 0;
+                    return 1 + Math.max(this.getHeight(node.left), this.getHeight(node.right));
+                },
+
+                collectIds(node, set = new Set()) {
+                    if (!node) return set;
+                    set.add(node.id);
+                    this.collectIds(node.left, set);
+                    this.collectIds(node.right, set);
+                    return set;
+                },
+
+                createEmptySlot(id) {
+                    return Object.freeze({
+                        id,
+                        val: '∅',
+                        weight: 0,
+                        left: null,
+                        right: null,
+                        isEmptySlot: true,
+                        unassignedLeft: false,
+                        unassignedRight: false
+                    });
+                },
+
+                getTraversals(root) {
+                    const inorder = [], preorder = [], postorder = [], level = [];
+                    const inFn = n => { if (!n) return; inFn(n.left); inorder.push(n.val); inFn(n.right); };
+                    const preFn = n => { if (!n) return; preorder.push(n.val); preFn(n.left); preFn(n.right); };
+                    const postFn = n => { if (!n) return; postFn(n.left); postFn(n.right); postorder.push(n.val); };
+                    inFn(root);
+                    preFn(root);
+                    postFn(root);
+
+                    if (root) {
+                        const q = [root];
+                        for (let i = 0; i < q.length; i++) {
+                            const cur = q[i];
+                            level.push(cur.val);
+                            if (cur.left) q.push(cur.left);
+                            if (cur.right) q.push(cur.right);
+                        }
+                    }
+                    return { inorder, preorder, postorder, level };
+                }
+            };
+
+            /**
+             * Standardized snapshot contract:
+             * { roots, rootDepths, statsRoot, highlights, tree2Ids, weightHighlights, slotLabels, focusIndices, activeIds, shouldFit, speedScale, text, pause }
+             */
+            class SnapshotRecorder {
+                constructor(initialRoots = [], initialStatsRoot = null, initialText = null) {
+                    this.snapshots = [{
+                        roots: initialRoots ? [...initialRoots] : [],
+                        rootDepths: (initialRoots || []).map(() => 0),
+                        statsRoot: initialStatsRoot || null,
+                        highlights: new Map(),
+                        tree2Ids: new Set(),
+                        weightHighlights: new Set(),
+                        slotLabels: new Map(),
+                        focusIndices: null,
+                        activeIds: null,
+                        shouldFit: false,
+                        speedScale: 1,
+                        text: initialText,
+                        pause: 0
+                    }];
+                }
+
+                emit(roots, options = {}) {
+                    const rawH = options.highlights;
+                    const highlights = rawH instanceof Map
+                        ? new Map(rawH)
+                        : new Map(Array.isArray(rawH) ? rawH : []);
+
+                    const rawSL = options.slotLabels;
+                    const slotLabels = rawSL instanceof Map
+                        ? new Map(rawSL)
+                        : new Map(Array.isArray(rawSL) ? rawSL : []);
+
+                    const pause = typeof options.pause === 'number'
+                        ? options.pause
+                        : (options.pause ? 0.72 : 0);
+
+                    const filteredRoots = [];
+                    const filteredDepths = [];
+                    const rawRoots = roots || [];
+                    const rawDepths = options.rootDepths || [];
+                    for (let i = 0; i < rawRoots.length; i++) {
+                        if (rawRoots[i]) {
+                            filteredRoots.push(rawRoots[i]);
+                            filteredDepths.push(rawDepths[i] !== undefined ? rawDepths[i] : 0);
+                        }
+                    }
+
+                    this.snapshots.push({
+                        roots: filteredRoots,
+                        rootDepths: filteredDepths,
+                        statsRoot: options.statsRoot !== undefined ? options.statsRoot : null,
+                        highlights,
+                        tree2Ids: options.tree2Ids ? new Set(options.tree2Ids) : new Set(),
+                        weightHighlights: options.weightHighlights ? new Set(options.weightHighlights) : new Set(),
+                        slotLabels,
+                        focusIndices: options.focusIndices ? [...options.focusIndices] : null,
+                        activeIds: options.activeIds ? new Set(options.activeIds) : null,
+                        shouldFit: Boolean(options.shouldFit),
+                        speedScale: options.speedScale || 1,
+                        text: options.text ?? null,
+                        pause
+                    });
+                }
+            }
+
+            /* =================================================================
+             * 3. MAXIPHOBIC MIN-HEAP ENGINE (STRATEGY)
+             * ================================================================= */
+            class MaxiphobicHeap {
+                constructor() {
+                    this.root = null;
+                    this.history = [];
+                    this.maxHistory = 25;
+                }
+
+                pushHistory(prevRoot) {
+                    if (prevRoot === this.root) return false;
+                    this.history.push(prevRoot);
+                    if (this.history.length > this.maxHistory) this.history.shift();
+                    return true;
+                }
+
+                restoreFromHistory() {
+                    if (this.history.length === 0) return undefined;
+                    this.root = this.history.pop();
+                    return this.root;
+                }
+
+                clear() {
+                    this.root = null;
+                }
+
+                mergeWithSteps(h1, h2, recorder, options = {}) {
+                    const unrelatedQueue = options.unrelatedQueue || [];
+                    const tree2Ids = options.tree2Ids || new Set();
+                    const focusIndices = options.focusIndices || null;
+                    const shouldFit = Boolean(options.shouldFit);
+                    const speedScale = options.speedScale || 1;
+                    const msgPrefix = options.msgPrefix || '';
+                    const statsRoot = options.statsRoot !== undefined ? options.statsRoot : null;
+
+                    let mergeStepGroup = 0;
+
+                    const takeSnapshot = (
+                        mainTree,
+                        msg,
+                        {
+                            floatingNodes = [],
+                            floatingDepths = [],
+                            highlightIds = [],
+                            weightHighlightIds = [],
+                            pause = false,
+                            slotLabels = new Map(),
+                            activeIds = null
+                        } = {}
+                    ) => {
+                        const highlights = highlightIds.map(id => [id, 'COMPARE']);
+                        const allRoots = [mainTree, ...floatingNodes, ...unrelatedQueue];
+                        const allDepths = [
+                            0,
+                            ...floatingDepths,
+                            ...unrelatedQueue.map(() => 0)
+                        ];
+                        recorder.emit(allRoots, {
+                            rootDepths: allDepths,
+                            statsRoot,
+                            highlights,
+                            tree2Ids,
+                            weightHighlights: weightHighlightIds,
+                            slotLabels,
+                            focusIndices,
+                            activeIds,
+                            shouldFit,
+                            speedScale,
+                            text: `${msgPrefix}${msg}`,
+                            pause
+                        });
+                    };
+
+                    const mergeRec = (a, b, wrap, depth = 0, passedEmptyA = null, passedEmptyB = null) => {
+                        const grp = mergeStepGroup++;
+                        const callIds = new Set();
+                        TreeUtils.collectIds(a, callIds);
+                        TreeUtils.collectIds(b, callIds);
+
+                        // Base case 1: Both trees are empty -> reuse empty nodes so they glide smoothly
+                        if (!a && !b) {
+                            const emptyA = passedEmptyA || TreeUtils.createEmptySlot(`recEmptyA_${depth}_${grp}`);
+                            const emptyB = passedEmptyB || TreeUtils.createEmptySlot(`recEmptyB_${depth}_${grp}`);
+                            const activeSet = new Set([emptyA.id, emptyB.id]);
+
+                            takeSnapshot(
+                                wrap(emptyA),
+                                `Recursive call (depth ${depth}): merge(∅, ∅)`,
+                                {
+                                    floatingNodes: [emptyB],
+                                    floatingDepths: [depth],
+                                    pause: true,
+                                    slotLabels: new Map([
+                                        [emptyA.id, 'H1 (∅)'],
+                                        [emptyB.id, 'H2 (∅)']
+                                    ]),
+                                    activeIds: activeSet
+                                }
+                            );
+
+                            takeSnapshot(
+                                wrap(null),
+                                `Base case (depth ${depth}): both trees are empty (∅) -> returns ∅.`,
+                                {
+                                    pause: true,
+                                    activeIds: new Set()
+                                }
+                            );
+                            return null;
+                        }
+
+                        // Base case 2: One tree is empty -> reuse empty node so it glides smoothly into H1(∅) / H2(∅)
+                        if (!a || !b) {
+                            const survivor = a || b;
+                            const emptySlot = (!a ? passedEmptyA : passedEmptyB) ||
+                                TreeUtils.createEmptySlot(`recEmpty_${depth}_${grp}`);
+                            const activeSet = new Set([...callIds, emptySlot.id]);
+
+                            if (!a) {
+                                takeSnapshot(
+                                    wrap(emptySlot),
+                                    `Recursive call (depth ${depth}): merge(∅, ${b.val})`,
+                                    {
+                                        floatingNodes: [b],
+                                        floatingDepths: [depth],
+                                        highlightIds: [b.id],
+                                        pause: true,
+                                        slotLabels: new Map([
+                                            [emptySlot.id, 'H1 (∅)'],
+                                            [b.id, 'H2']
+                                        ]),
+                                        activeIds: activeSet
+                                    }
+                                );
+                            } else {
+                                takeSnapshot(
+                                    wrap(a),
+                                    `Recursive call (depth ${depth}): merge(${a.val}, ∅)`,
+                                    {
+                                        floatingNodes: [emptySlot],
+                                        floatingDepths: [depth],
+                                        highlightIds: [a.id],
+                                        pause: true,
+                                        slotLabels: new Map([
+                                            [a.id, 'H1'],
+                                            [emptySlot.id, 'H2 (∅)']
+                                        ]),
+                                        activeIds: activeSet
+                                    }
+                                );
+                            }
+
+                            takeSnapshot(
+                                wrap(survivor),
+                                `Base case (depth ${depth}): other tree is empty (∅) -> returns ${survivor.val} (w=${survivor.weight}).`,
+                                {
+                                    highlightIds: [survivor.id],
+                                    pause: true,
+                                    activeIds: new Set(callIds)
+                                }
+                            );
+                            return survivor;
+                        }
+
+                        // General case: Both trees non-empty -> explicit recursive call aligned at `depth`
+                        takeSnapshot(
+                            wrap(a),
+                            `Recursive call (depth ${depth}): merge(${a.val}, ${b.val})`,
+                            {
+                                floatingNodes: [b],
+                                floatingDepths: [depth],
+                                highlightIds: [a.id, b.id],
+                                pause: true,
+                                slotLabels: new Map([
+                                    [a.id, 'H1'],
+                                    [b.id, 'H2']
+                                ]),
+                                activeIds: new Set(callIds)
+                            }
+                        );
+
+                        const winnerNode = a.val <= b.val ? a : b;
+                        const floaterNode = a.val <= b.val ? b : a;
+
+                        takeSnapshot(
+                            wrap(winnerNode),
+                            `Comparing roots (depth ${depth}): ${a.val} vs ${b.val} -> ${winnerNode.val} stays`,
+                            {
+                                floatingNodes: [floaterNode],
+                                floatingDepths: [depth],
+                                highlightIds: [a.id, b.id],
+                                pause: true,
+                                activeIds: new Set(callIds)
+                            }
+                        );
+
+                        const cur = winnerNode;
+                        const other = floaterNode;
+                        const totalWeight = cur.weight + other.weight;
+                        const left = cur.left;
+                        const right = cur.right;
+
+                        // Both Left and Right children are unassigned yet -> render with dashed lines
+                        const curDetached = new Node(cur.val, null, null, cur.id, totalWeight, {
+                            unassignedLeft: true,
+                            unassignedRight: true
+                        });
+
+                        const wL = TreeUtils.getWeight(left);
+                        const wR = TreeUtils.getWeight(right);
+                        const wO = TreeUtils.getWeight(other);
+                        const maxW = Math.max(wL, wR, wO);
+
+                        const emptyL = left ? null : TreeUtils.createEmptySlot(`emptyL_${cur.id}_${grp}`);
+                        const emptyR = right ? null : TreeUtils.createEmptySlot(`emptyR_${cur.id}_${grp}`);
+
+                        const candL = left || emptyL;
+                        const candR = right || emptyR;
+                        const candO = other;
+
+                        const slotLabels = new Map([
+                            [candL.id, left ? 'L' : 'L (empty)'],
+                            [candR.id, right ? 'R' : 'R (empty)'],
+                            [candO.id, 'Other']
+                        ]);
+
+                        let winner, loser1, loser2, rem1, rem2, choiceMsg;
+                        if (wL === maxW) {
+                            winner = left;
+                            loser1 = right; loser2 = other;
+                            rem1 = candR; rem2 = candO;
+                            choiceMsg = `Left child (w=${wL}) is heaviest -> stays Left.`;
+                        } else if (wR === maxW) {
+                            winner = right;
+                            loser1 = left; loser2 = other;
+                            rem1 = candL; rem2 = candO;
+                            choiceMsg = `Right child (w=${wR}) is heaviest -> moves to Left.`;
+                        } else {
+                            winner = other;
+                            loser1 = left; loser2 = right;
+                            rem1 = candL; rem2 = candR;
+                            choiceMsg = `Other heap (w=${wO}) is heaviest -> moves to Left.`;
+                        }
+
+                        const labelL = left ? `L(w=${wL})` : 'L(∅, w=0)';
+                        const labelR = right ? `R(w=${wR})` : 'R(∅, w=0)';
+                        const labelO = `Other(w=${wO})`;
+                        const allCands = [candL, candR, candO];
+                        const candActiveIds = new Set([cur.id, ...callIds, candL.id, candR.id, candO.id]);
+
+                        takeSnapshot(
+                            wrap(curDetached),
+                            `3 Subheaps: ${labelL}, ${labelR}, ${labelO}`,
+                            {
+                                floatingNodes: allCands,
+                                floatingDepths: [depth + 1, depth + 1, depth + 1],
+                                highlightIds: [cur.id],
+                                pause: true,
+                                slotLabels,
+                                activeIds: candActiveIds
+                            }
+                        );
+
+                        const weightHighs = winner ? [winner.id] : [];
+                        takeSnapshot(
+                            wrap(curDetached),
+                            choiceMsg,
+                            {
+                                floatingNodes: allCands,
+                                floatingDepths: [depth + 1, depth + 1, depth + 1],
+                                highlightIds: [cur.id],
+                                weightHighlightIds: weightHighs,
+                                pause: true,
+                                slotLabels,
+                                activeIds: candActiveIds
+                            }
+                        );
+
+                        // Left child is now assigned; Right child remains unassigned (dashed line) until recursive merge resolves
+                        const curWithLeft = new Node(cur.val, winner, null, cur.id, totalWeight, {
+                            unassignedRight: true
+                        });
+
+                        const rem1Label = slotLabels.get(rem1.id);
+                        const rem2Label = slotLabels.get(rem2.id);
+
+                        const remActiveIds = new Set([cur.id, ...callIds, rem1.id, rem2.id]);
+                        takeSnapshot(
+                            wrap(curWithLeft),
+                            `Attach heaviest to Left; prepare recursive merge of ${rem1Label} & ${rem2Label} at depth ${depth + 1}.`,
+                            {
+                                floatingNodes: [rem1, rem2],
+                                floatingDepths: [depth + 1, depth + 1],
+                                highlightIds: [cur.id],
+                                weightHighlightIds: weightHighs,
+                                pause: true,
+                                slotLabels: new Map([
+                                    [rem1.id, rem1Label],
+                                    [rem2.id, rem2Label]
+                                ]),
+                                activeIds: remActiveIds
+                            }
+                        );
+
+                        // Pass existing empty slot instances forward so they glide smoothly into H1(∅) / H2(∅)
+                        const mergedRight = mergeRec(
+                            loser1,
+                            loser2,
+                            sub => wrap(new Node(
+                                cur.val,
+                                winner,
+                                sub,
+                                cur.id,
+                                sub ? null : totalWeight,
+                                { unassignedRight: !sub }
+                            )),
+                            depth + 1,
+                            rem1.isEmptySlot ? rem1 : null,
+                            rem2.isEmptySlot ? rem2 : null
+                        );
+
+                        return new Node(cur.val, winner, mergedRight, cur.id);
+                    };
+
+                    const mergedResult = mergeRec(h1, h2, sub => sub, 0);
+                    takeSnapshot(mergedResult, 'Merge complete.', { activeIds: null });
+                    return mergedResult;
+                }
+
+                insert(val, recorder, msgPrefix = '') {
+                    const newNode = new Node(val);
+                    const tree2Ids = TreeUtils.collectIds(newNode);
+                    const merged = this.mergeWithSteps(this.root, newNode, recorder, {
+                        tree2Ids,
+                        msgPrefix,
+                        statsRoot: this.root
+                    });
+                    this.root = merged;
+                    return merged;
+                }
+
+                deleteMin(recorder) {
+                    if (!this.root) {
+                        recorder.emit([], { statsRoot: null, pause: true, text: 'Heap is empty.' });
+                        return null;
+                    }
+
+                    const deletedRoot = this.root;
+                    const minVal = deletedRoot.val;
+
+                    recorder.emit([deletedRoot], {
+                        statsRoot: deletedRoot,
+                        highlights: [[deletedRoot.id, 'DELETE']],
+                        pause: true,
+                        text: `Selected Minimum (${minVal}) for deletion`
+                    });
+
+                    const h1 = deletedRoot.left;
+                    const h2 = deletedRoot.right;
+                    const childrenRoots = [h1, h2].filter(Boolean);
+                    const tree2Ids = h2 ? TreeUtils.collectIds(h2) : new Set();
+
+                    recorder.emit(childrenRoots, {
+                        statsRoot: deletedRoot,
+                        tree2Ids,
+                        text: 'Removing root...'
+                    });
+
+                    if (childrenRoots.length === 0) {
+                        this.root = null;
+                        recorder.emit([], { statsRoot: null, text: 'Heap is now empty.' });
+                        return minVal;
+                    }
+
+                    if (childrenRoots.length === 1) {
+                        this.root = childrenRoots[0];
+                        recorder.emit([this.root], {
+                            statsRoot: this.root,
+                            tree2Ids,
+                            text: 'Root removed. Single child becomes root.'
+                        });
+                        recorder.emit([this.root], {
+                            statsRoot: this.root,
+                            text: `Deleted Min (${minVal}). Ready.`
+                        });
+                        return minVal;
+                    }
+
+                    this.root = this.mergeWithSteps(h1, h2, recorder, {
+                        tree2Ids,
+                        statsRoot: deletedRoot
+                    });
+
+                    recorder.emit([this.root], {
+                        statsRoot: this.root,
+                        text: `Deleted Min (${minVal}). Ready.`
+                    });
+                    return minVal;
+                }
+
+                minimum(recorder) {
+                    if (!this.root) {
+                        recorder.emit([], { statsRoot: null, pause: true, text: 'Heap is empty.' });
+                        return null;
+                    }
+                    const minVal = this.root.val;
+                    recorder.emit([this.root], {
+                        statsRoot: this.root,
+                        highlights: [[this.root.id, 'MINIMUM']],
+                        pause: true,
+                        text: `Minimum element is ${minVal} (Root, O(1))`
+                    });
+                    recorder.emit([this.root], {
+                        statsRoot: this.root,
+                        text: `Minimum: ${minVal}. Ready.`
+                    });
+                    return minVal;
+                }
+            }
+
+            /* =================================================================
+             * 4. FLAT CANVAS VISUALIZER (VIEW ENGINE)
+             * ================================================================= */
+            class Visualizer {
+                constructor(canvas, options = {}) {
+                    this.canvas = canvas;
+                    this.container = canvas.parentElement;
+                    this.ctx = this.canvas.getContext('2d');
+                    this.theme = options.theme || THEMES.light;
+                    this.callbacks = options.callbacks || {};
+
+                    this.dpr = window.devicePixelRatio || 1;
+                    this.viewWidth = 800;
+                    this.viewHeight = 600;
+                    this.hasInitializedView = false;
+                    this.camera = { scale: 1, targetScale: 1, x: 0, targetX: 0, y: 0, targetY: 0 };
+
+                    // Standard circular node metrics
+                    this.nodeRadius = 28;
+                    this.levelHeight = 76;
+
+                    // Implementation 4-cell horizontal strip metrics + external value box
+                    this.structView = false;
+                    this.structPtrW = 18;
+                    this.structWeightW = 30;
+                    this.structCellGap = 1.5;
+                    this.structW = this.structPtrW * 3 + this.structWeightW + this.structCellGap * 3; // 91.5
+                    this.structH = 40;
+                    this.structValGap = 22;
+                    this.structValMinW = 34;
+                    this.structValH = 40;
+                    this.structLevelHeight = 104;
+
+                    this.snapshots = [];
+                    this.currentSnapshotIndex = 0;
+                    this.lastDrawnNodes = [];
+                    this.hoveredNode = null;
+                    this.hoveredSubtreeIds = null;
+
+                    this.state = 'IDLE'; // 'IDLE' | 'CAMERA' | 'MORPH' | 'WAITING'
+                    this.isPaused = false;
+                    this.singleStepTarget = null;
+                    this.morphProgress = 0;
+                    this.baseMorphSpeed = 2.4;
+                    this.speedMultiplier = 1;
+                    this.pauseTimer = 0;
+
+                    this.showNulls = true;
+                    this.autoFit = true;
+                    this.hasDynamicFit = false;
+
+                    // On-demand render loop state
+                    this.rafId = null;
+                    this.lastTime = null;
+                    this.needsRender = false;
+
+                    // Navigation state
+                    this.isDragging = false;
+                    this.dragMoved = false;
+                    this.pointerDownNode = null;
+                    this.dragStart = { x: 0, y: 0 };
+                    this.initialCamera = { x: 0, y: 0 };
+                    this.initialPinchDist = 0;
+                    this.initialScale = 1;
+
+                    this.bindEvents();
+                    this.resize();
+                }
+
+                get halfW() {
+                    return this.structView ? this.structW / 2 : this.nodeRadius;
+                }
+
+                get halfH() {
+                    return this.structView ? this.structH / 2 : this.nodeRadius;
+                }
+
+                get currentLevelHeight() {
+                    return this.structView ? this.structLevelHeight : this.levelHeight;
+                }
+
+                get currentTopOffset() {
+                    return this.structView ? 112 : 65;
+                }
+
+                getValBoxWidth(val) {
+                    const str = String(val);
+                    return Math.max(this.structValMinW, str.length * 10 + 14);
+                }
+
+                getEmptySlotPointerY(node) {
+                    return node.y - (this.structH / 2) * node.scale - 58;
+                }
+
+                bindEvents() {
+                    if (typeof ResizeObserver !== 'undefined' && this.container) {
+                        this.resizeObserver = new ResizeObserver(() => this.resize());
+                        this.resizeObserver.observe(this.container);
+                    } else {
+                        window.addEventListener('resize', () => this.resize());
+                    }
+
+                    this.canvas.addEventListener('mousedown', e => this.onMouseDown(e));
+                    this.canvas.addEventListener('mousemove', e => this.onMouseMove(e));
+                    this.canvas.addEventListener('mouseup', () => this.onMouseUp());
+                    this.canvas.addEventListener('mouseleave', () => this.onMouseLeave());
+                    this.canvas.addEventListener('wheel', e => this.onWheel(e), { passive: false });
+                    this.canvas.addEventListener('touchstart', e => this.onTouchStart(e), { passive: false });
+                    this.canvas.addEventListener('touchmove', e => this.onTouchMove(e), { passive: false });
+                    this.canvas.addEventListener('touchend', e => this.onTouchEnd(e));
+                }
+
+                setTheme(theme) {
+                    this.theme = theme;
+                    this.requestRender();
+                }
+
+                setShowNulls(show) {
+                    this.showNulls = show;
+                    this.requestRender();
+                }
+
+                setAutoFit(enabled) {
+                    this.autoFit = enabled;
+                    if (enabled) {
+                        this.fitActiveView();
+                    }
+                }
+
+                /**
+                 * Toggle between circular-node view and internal memory-structure view.
+                 * Recalculates layouts and bounds across all active snapshots so switching works smoothly even mid-animation.
+                 */
+                setStructView(enabled) {
+                    this.structView = Boolean(enabled);
+                    if (this.snapshots.length > 0) {
+                        this.snapshots.forEach(s => {
+                            const layout = this.calculateLayout(s.roots, s.rootDepths);
+                            const bounds = this.getBoundsFromLayout(layout);
+                            const focusBounds = s.focusIndices
+                                ? this.getBoundsFromLayout(layout, s.focusIndices)
+                                : bounds;
+                            s.layout = layout;
+                            s.bounds = bounds;
+                            s.focusBounds = focusBounds;
+                        });
+                    }
+                    if (this.autoFit) {
+                        this.fitActiveView();
+                    }
+                    this.requestRender();
+                }
+
+                setSpeed(mult) {
+                    this.speedMultiplier = mult;
+                }
+
+                isBusy() {
+                    return this.state !== 'IDLE' ||
+                        (this.isPaused && this.currentSnapshotIndex < this.snapshots.length - 1);
+                }
+
+                requestRender() {
+                    this.needsRender = true;
+                    if (!this.rafId) {
+                        this.rafId = requestAnimationFrame(t => this.loop(t));
+                    }
+                }
+
+                notifyState() {
+                    if (this.callbacks.onStateChange) {
+                        this.callbacks.onStateChange({
+                            state: this.state,
+                            isPaused: this.isPaused,
+                            isBusy: this.isBusy(),
+                            index: this.currentSnapshotIndex,
+                            total: this.snapshots.length
+                        });
+                    }
+                }
+
+                notifySnapshot(snap) {
+                    if (this.callbacks.onSnapshotChange) {
+                        this.callbacks.onSnapshotChange(snap ? snap.statsRoot : null);
+                    }
+                }
+
+                setStatus(text) {
+                    if (this.callbacks.onStatus) this.callbacks.onStatus(text);
+                }
+
+                getNodeAtScreenPos(mx, my) {
+                    for (let i = this.lastDrawnNodes.length - 1; i >= 0; i--) {
+                        const n = this.lastDrawnNodes[i];
+                        const sx = n.x * this.camera.scale + this.camera.x;
+                        if (this.structView) {
+                            const sc = n.scale * this.camera.scale;
+                            if (n.isEmptySlot) {
+                                const syPtr = this.getEmptySlotPointerY(n) * this.camera.scale + this.camera.y;
+                                const hwPtr = (this.structPtrW / 2 + 6) * sc;
+                                const hhPtr = (this.structH / 2 + 4) * sc;
+                                if (Math.abs(mx - sx) <= hwPtr && Math.abs(my - syPtr) <= hhPtr) return n;
+                                continue;
+                            }
+                            const sy = n.y * this.camera.scale + this.camera.y;
+                            const hw = (this.structW / 2) * sc;
+                            const hh = (this.structH / 2) * sc;
+                            // Hit-test 4-cell strip
+                            if (Math.abs(mx - sx) <= hw && Math.abs(my - sy) <= hh) return n;
+                            // Hit-test external value box
+                            const valW = this.getValBoxWidth(n.val) * sc;
+                            const gap = this.structValGap * sc;
+                            const valLeft = sx - hw - gap - valW;
+                            const valRight = sx - hw - gap;
+                            const valTop = sy - hh;
+                            const valBottom = sy - hh + this.structValH * sc;
+                            if (mx >= valLeft && mx <= valRight && my >= valTop && my <= valBottom) return n;
+                        } else {
+                            const sy = n.y * this.camera.scale + this.camera.y;
+                            const sc = n.scale * this.camera.scale;
+                            if (n.isEmptySlot) {
+                                if (Math.abs(mx - sx) <= 26 * sc && my >= sy - 20 * sc && my <= sy + 28 * sc) {
+                                    return n;
+                                }
+                                continue;
+                            }
+                            const r = this.nodeRadius * sc;
+                            if (Math.hypot(mx - sx, my - sy) < r) return n;
+                        }
+                    }
+                    return null;
+                }
+
+                computeSubtreeIdSet(nodeId) {
+                    if (nodeId === null || this.snapshots.length === 0) return null;
+                    const idx = Math.min(this.currentSnapshotIndex, this.snapshots.length - 1);
+                    const snap = this.snapshots[idx];
+                    if (!snap || !snap.roots) return null;
+
+                    const findTarget = n => {
+                        if (!n) return null;
+                        if (n.id === nodeId) return n;
+                        return findTarget(n.left) || findTarget(n.right);
+                    };
+
+                    let target = null;
+                    for (const r of snap.roots) {
+                        target = findTarget(r);
+                        if (target) break;
+                    }
+                    if (!target || target.isEmptySlot) return null;
+
+                    const set = new Set();
+                    const collect = n => {
+                        if (!n) return;
+                        set.add(n.id);
+                        collect(n.left);
+                        collect(n.right);
+                    };
+                    collect(target);
+                    return set;
+                }
+
+                updateHover(nextHover) {
+                    const prevId = this.hoveredNode ? this.hoveredNode.id : null;
+                    const nextId = nextHover ? nextHover.id : null;
+                    this.hoveredNode = nextHover;
+                    this.canvas.style.cursor = nextHover
+                        ? (nextHover.isEmptySlot ? 'help' : 'pointer')
+                        : 'default';
+
+                    if (prevId !== nextId) {
+                        this.hoveredSubtreeIds = nextId !== null ? this.computeSubtreeIdSet(nextId) : null;
+                        this.requestRender();
+                    }
+                }
+
+                onMouseDown(e) {
+                    if (e.button !== 0) return;
+                    const rect = this.canvas.getBoundingClientRect();
+                    const mx = e.clientX - rect.left;
+                    const my = e.clientY - rect.top;
+
+                    this.isDragging = true;
+                    this.dragMoved = false;
+                    this.pointerDownNode = this.getNodeAtScreenPos(mx, my);
+                    this.dragStart = { x: mx, y: my };
+                    this.initialCamera = { x: this.camera.targetX, y: this.camera.targetY };
+                }
+
+                onMouseMove(e) {
+                    const rect = this.canvas.getBoundingClientRect();
+                    const mx = e.clientX - rect.left;
+                    const my = e.clientY - rect.top;
+
+                    if (this.isDragging) {
+                        const dx = mx - this.dragStart.x;
+                        const dy = my - this.dragStart.y;
+                        if (Math.hypot(dx, dy) > 4) this.dragMoved = true;
+
+                        if (this.dragMoved) {
+                            this.camera.targetX = this.initialCamera.x + dx;
+                            this.camera.targetY = this.initialCamera.y + dy;
+                            this.canvas.style.cursor = 'grabbing';
+                            this.hoveredNode = null;
+                            this.hoveredSubtreeIds = null;
+                            this.requestRender();
+                            return;
+                        }
+                    }
+
+                    this.updateHover(this.getNodeAtScreenPos(mx, my));
+                }
+
+                onMouseUp() {
+                    if (this.isDragging && !this.dragMoved && this.pointerDownNode && !this.pointerDownNode.isEmptySlot) {
+                        if (this.callbacks.onNodeClick) this.callbacks.onNodeClick(this.pointerDownNode);
+                    }
+                    this.isDragging = false;
+                    this.pointerDownNode = null;
+                    this.canvas.style.cursor = this.hoveredNode
+                        ? (this.hoveredNode.isEmptySlot ? 'help' : 'pointer')
+                        : 'default';
+                }
+
+                onMouseLeave() {
+                    this.isDragging = false;
+                    this.pointerDownNode = null;
+                    this.updateHover(null);
+                }
+
+                onWheel(e) {
+                    e.preventDefault();
+                    const rect = this.canvas.getBoundingClientRect();
+                    const mx = e.clientX - rect.left;
+                    const my = e.clientY - rect.top;
+                    const factor = Math.exp(-e.deltaY * 0.0012);
+                    this.zoomAt(this.camera.targetScale * factor, mx, my);
+                }
+
+                zoomAt(newScale, anchorX, anchorY) {
+                    newScale = Math.min(Math.max(0.08, newScale), 4.5);
+                    const worldX = (anchorX - this.camera.targetX) / this.camera.targetScale;
+                    const worldY = (anchorY - this.camera.targetY) / this.camera.targetScale;
+                    this.camera.targetScale = newScale;
+                    this.camera.targetX = anchorX - worldX * newScale;
+                    this.camera.targetY = anchorY - worldY * newScale;
+                    this.requestRender();
+                }
+
+                zoomBy(multiplier) {
+                    this.zoomAt(this.camera.targetScale * multiplier, this.viewWidth / 2, this.viewHeight / 2);
+                }
+
+                getTouchDistance(touches) {
+                    return Math.hypot(
+                        touches[0].clientX - touches[1].clientX,
+                        touches[0].clientY - touches[1].clientY
+                    );
+                }
+
+                onTouchStart(e) {
+                    if (e.touches.length === 1) {
+                        const t = e.touches[0];
+                        const rect = this.canvas.getBoundingClientRect();
+                        const mx = t.clientX - rect.left;
+                        const my = t.clientY - rect.top;
+
+                        this.isDragging = true;
+                        this.dragMoved = false;
+                        this.pointerDownNode = this.getNodeAtScreenPos(mx, my);
+                        this.dragStart = { x: mx, y: my };
+                        this.initialCamera = { x: this.camera.targetX, y: this.camera.targetY };
+                    } else if (e.touches.length === 2) {
+                        this.isDragging = false;
+                        this.pointerDownNode = null;
+                        this.initialPinchDist = this.getTouchDistance(e.touches);
+                        this.initialScale = this.camera.targetScale;
+                    }
+                }
+
+                onTouchMove(e) {
+                    e.preventDefault();
+                    if (e.touches.length === 1 && this.isDragging) {
+                        const t = e.touches[0];
+                        const rect = this.canvas.getBoundingClientRect();
+                        const dx = (t.clientX - rect.left) - this.dragStart.x;
+                        const dy = (t.clientY - rect.top) - this.dragStart.y;
+                        if (Math.hypot(dx, dy) > 6) this.dragMoved = true;
+
+                        if (this.dragMoved) {
+                            this.camera.targetX = this.initialCamera.x + dx;
+                            this.camera.targetY = this.initialCamera.y + dy;
+                            this.requestRender();
+                        }
+                    } else if (e.touches.length === 2 && this.initialPinchDist > 0) {
+                        const rect = this.canvas.getBoundingClientRect();
+                        const midX = ((e.touches[0].clientX + e.touches[1].clientX) / 2) - rect.left;
+                        const midY = ((e.touches[0].clientY + e.touches[1].clientY) / 2) - rect.top;
+                        const scaleFactor = this.getTouchDistance(e.touches) / this.initialPinchDist;
+                        this.zoomAt(this.initialScale * scaleFactor, midX, midY);
+                    }
+                }
+
+                onTouchEnd(e) {
+                    if (this.isDragging && !this.dragMoved && this.pointerDownNode && !this.pointerDownNode.isEmptySlot) {
+                        if (this.callbacks.onNodeClick) this.callbacks.onNodeClick(this.pointerDownNode);
+                    }
+                    if (e.touches.length === 0) {
+                        this.isDragging = false;
+                        this.pointerDownNode = null;
+                        this.initialPinchDist = 0;
+                    }
+                }
+
+                resize() {
+                    const rect = (this.container || this.canvas).getBoundingClientRect();
+                    if (rect.width <= 0 || rect.height <= 0) return;
+
+                    this.dpr = window.devicePixelRatio || 1;
+                    this.viewWidth = rect.width;
+                    this.viewHeight = rect.height;
+                    this.canvas.width = Math.max(1, Math.floor(this.viewWidth * this.dpr));
+                    this.canvas.height = Math.max(1, Math.floor(this.viewHeight * this.dpr));
+
+                    if (!this.hasInitializedView) {
+                        this.camera.targetX = this.camera.x = this.viewWidth / 2;
+                        this.camera.targetY = this.camera.y = 65;
+                        this.hasInitializedView = true;
+                    } else if (this.autoFit && this.snapshots.length > 0) {
+                        this.fitActiveView();
+                    }
+
+                    this.requestRender();
+                }
+
+                calculateLayout(roots, rootDepths = []) {
+                    const layout = new Map();
+                    if (!roots || roots.length === 0) return layout;
+
+                    let counter = 0;
+                    const spacingX = this.structView ? 162 : (this.nodeRadius * 2.65);
+                    const lvlH = this.currentLevelHeight;
+                    const topOff = this.currentTopOffset;
+
+                    const traverse = (node, depth, rootIndex, parentId, side) => {
+                        if (!node) return;
+                        traverse(node.left, depth + 1, rootIndex, node.id, 'L');
+                        layout.set(node.id, {
+                            x: counter * spacingX,
+                            y: topOff + depth * lvlH,
+                            depth,
+                            rootIndex,
+                            parentId,
+                            side,
+                            val: node.val,
+                            isEmptySlot: Boolean(node.isEmptySlot),
+                            leftWeight: node.left ? node.left.weight : 0,
+                            rightWeight: node.right ? node.right.weight : 0
+                        });
+                        counter++;
+                        traverse(node.right, depth + 1, rootIndex, node.id, 'R');
+                    };
+
+                    roots.forEach((root, idx) => {
+                        const baseDepth = rootDepths[idx] !== undefined ? rootDepths[idx] : 0;
+                        traverse(root, baseDepth, idx, null, null);
+                        counter += 1;
+                    });
+
+                    return layout;
+                }
+
+                getBoundsFromLayout(layout, filterRootIndices = null) {
+                    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+                    let hasNodes = false;
+                    const filterSet = filterRootIndices ? new Set(filterRootIndices) : null;
+                    const hw = this.halfW;
+                    const hh = this.halfH;
+
+                    layout.forEach(pos => {
+                        if (filterSet && !filterSet.has(pos.rootIndex)) return;
+                        hasNodes = true;
+                        if (this.structView) {
+                            if (pos.isEmptySlot) {
+                                minX = Math.min(minX, pos.x - 66);
+                                maxX = Math.max(maxX, pos.x + this.structPtrW / 2 + 10);
+                                minY = Math.min(minY, pos.y - hh - 88);
+                                maxY = Math.max(maxY, pos.y - hh - 20);
+                            } else {
+                                const extLeft = this.structValGap + this.getValBoxWidth(pos.val) + 6;
+                                minX = Math.min(minX, pos.x - hw - extLeft);
+                                maxX = Math.max(maxX, pos.x + hw);
+                                minY = Math.min(minY, pos.y - hh);
+                                maxY = Math.max(maxY, pos.y + hh + 24);
+                                if (pos.parentId === null) {
+                                    minY = Math.min(minY, pos.y - hh - 88);
+                                    minX = Math.min(minX, pos.x - 66);
+                                }
+                            }
+                        } else {
+                            minX = Math.min(minX, pos.x - 46);
+                            maxX = Math.max(maxX, pos.x + 46);
+                            minY = Math.min(minY, pos.y - 52);
+                            maxY = Math.max(maxY, pos.y + 46);
+                        }
+                    });
+
+                    return { minX, maxX, minY, maxY, hasNodes };
+                }
+
+                fitSnapToScreen(snap, useFocus = true) {
+                    if (!snap) {
+                        this.fitBoundsToScreen({ hasNodes: false }, false);
+                        return;
+                    }
+                    const targetBounds = useFocus ? (snap.focusBounds || snap.bounds) : snap.bounds;
+                    const centerVertically = this.hasDynamicFit ||
+                        Boolean(snap.shouldFit) ||
+                        (snap.roots && snap.roots.length > 1) ||
+                        Boolean(useFocus && snap.focusIndices);
+                    this.fitBoundsToScreen(targetBounds, centerVertically);
+                }
+
+                getGlobalBounds(snaps = this.snapshots) {
+                    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+                    let hasNodes = false;
+                    snaps.forEach(({ bounds }) => {
+                        if (bounds && bounds.hasNodes) {
+                            hasNodes = true;
+                            minX = Math.min(minX, bounds.minX);
+                            maxX = Math.max(maxX, bounds.maxX);
+                            minY = Math.min(minY, bounds.minY);
+                            maxY = Math.max(maxY, bounds.maxY);
+                        }
+                    });
+                    return { minX, maxX, minY, maxY, hasNodes };
+                }
+
+                fitActiveView() {
+                    if (this.snapshots.length === 0) {
+                        this.fitBoundsToScreen({ hasNodes: false }, false);
+                    } else if (this.isBusy() && !this.hasDynamicFit) {
+                        this.fitBoundsToScreen(this.getGlobalBounds(), false);
+                    } else {
+                        const snap = this.snapshots[Math.min(this.currentSnapshotIndex, this.snapshots.length - 1)];
+                        this.fitSnapToScreen(snap, this.isBusy());
+                    }
+                    this.requestRender();
+                }
+
+                fitCurrentTree() {
+                    if (this.snapshots.length === 0) {
+                        this.fitBoundsToScreen({ hasNodes: false }, false);
+                    } else {
+                        const snap = this.snapshots[Math.min(this.currentSnapshotIndex, this.snapshots.length - 1)];
+                        this.fitSnapToScreen(snap, false);
+                    }
+                    this.requestRender();
+                }
+
+                fitBoundsToScreen(bounds, centerVertically = false) {
+                    if (!bounds || !bounds.hasNodes) {
+                        this.camera.targetScale = 1;
+                        this.camera.targetX = this.viewWidth / 2;
+                        this.camera.targetY = 65;
+                        return;
+                    }
+
+                    const padX = Math.min(160, this.viewWidth * 0.16);
+                    const padY = this.structView ? 95 : 120;
+                    const treeW = Math.max(1, (bounds.maxX - bounds.minX) + padX);
+                    const treeH = Math.max(1, (bounds.maxY - bounds.minY) + padY);
+                    const scale = Math.min(1.2, Math.max(0.08, Math.min(this.viewWidth / treeW, this.viewHeight / treeH)));
+                    const treeCX = (bounds.minX + bounds.maxX) / 2;
+                    const treeCY = (bounds.minY + bounds.maxY) / 2;
+
+                    this.camera.targetScale = scale;
+                    this.camera.targetX = (this.viewWidth / 2) - (treeCX * scale);
+
+                    if (!centerVertically && treeH * scale < this.viewHeight * 0.72) {
+                        this.camera.targetY = (this.structView ? 48 : 75) - bounds.minY * scale;
+                    } else {
+                        this.camera.targetY = (this.viewHeight / 2) - (treeCY * scale);
+                    }
+                }
+
+                reset(statusText = 'Ready.') {
+                    this.snapshots = [];
+                    this.currentSnapshotIndex = 0;
+                    this.lastDrawnNodes = [];
+                    this.hoveredNode = null;
+                    this.hoveredSubtreeIds = null;
+                    this.state = 'IDLE';
+                    this.isPaused = false;
+                    this.singleStepTarget = null;
+                    this.morphProgress = 0;
+                    this.pauseTimer = 0;
+                    this.hasDynamicFit = false;
+                    this.camera.targetScale = 1;
+                    this.camera.targetX = this.viewWidth / 2;
+                    this.camera.targetY = 65;
+                    this.setStatus(statusText);
+                    this.notifySnapshot(null);
+                    this.notifyState();
+                    this.requestRender();
+                }
+
+                enqueueOperation(opSnapshots, instant = false) {
+                    if (!opSnapshots || opSnapshots.length === 0) return;
+
+                    const prepared = opSnapshots.map(s => {
+                        const layout = this.calculateLayout(s.roots, s.rootDepths);
+                        const bounds = this.getBoundsFromLayout(layout);
+                        const focusBounds = s.focusIndices
+                            ? this.getBoundsFromLayout(layout, s.focusIndices)
+                            : bounds;
+                        return { ...s, layout, bounds, focusBounds };
+                    });
+
+                    this.hasDynamicFit = prepared.some(s => s.shouldFit);
+
+                    const globalBounds = this.getGlobalBounds(prepared);
+
+                    const prevHadNodes = this.snapshots.length > 0 &&
+                        Boolean(this.snapshots[this.currentSnapshotIndex]?.roots?.length);
+                    const startedFromEmpty = !prevHadNodes || !prepared[0].roots?.length;
+
+                    if (this.autoFit || startedFromEmpty) {
+                        if (this.hasDynamicFit) {
+                            this.fitSnapToScreen(prepared[0], true);
+                        } else {
+                            this.fitBoundsToScreen(globalBounds, false);
+                        }
+                    }
+
+                    this.snapshots = prepared;
+                    this.currentSnapshotIndex = 0;
+                    this.morphProgress = 0;
+                    this.pauseTimer = 0;
+                    this.singleStepTarget = null;
+                    this.isPaused = false;
+                    this.hoveredNode = null;
+                    this.hoveredSubtreeIds = null;
+
+                    if (instant || prepared.length === 1) {
+                        this.currentSnapshotIndex = prepared.length - 1;
+                        this.state = 'IDLE';
+                        const last = this.snapshots[this.currentSnapshotIndex];
+                        if (this.autoFit) this.fitSnapToScreen(last, false);
+                        if (last.text) this.setStatus(last.text);
+                        this.notifySnapshot(last);
+                        this.notifyState();
+                        this.requestRender();
+                        return;
+                    }
+
+                    this.notifySnapshot(this.snapshots[0]);
+                    if (this.snapshots[0].text) {
+                        this.setStatus(this.snapshots[0].text);
+                    }
+
+                    if (this.autoFit || startedFromEmpty) {
+                        this.state = 'CAMERA';
+                    } else {
+                        this.startMorphStep();
+                    }
+                    this.notifyState();
+                    this.requestRender();
+                }
+
+                startMorphStep() {
+                    if (this.currentSnapshotIndex >= this.snapshots.length - 1) {
+                        this.state = 'IDLE';
+                        this.singleStepTarget = null;
+                        if (this.autoFit && this.snapshots.length > 0) {
+                            this.fitSnapToScreen(this.snapshots[this.snapshots.length - 1], false);
+                        }
+                        this.notifyState();
+                        return;
+                    }
+                    const next = this.snapshots[this.currentSnapshotIndex + 1];
+                    if (next.text) this.setStatus(next.text);
+                    if (this.autoFit && next.shouldFit) {
+                        this.fitSnapToScreen(next, true);
+                    }
+                    this.state = 'MORPH';
+                    this.morphProgress = 0;
+                    this.notifyState();
+                    this.requestRender();
+                }
+
+                togglePause() {
+                    if (this.state === 'IDLE' && this.currentSnapshotIndex >= this.snapshots.length - 1) {
+                        return this.isPaused;
+                    }
+                    this.isPaused = !this.isPaused;
+                    if (!this.isPaused) {
+                        this.hoveredSubtreeIds = null;
+                        this.singleStepTarget = null;
+                        if (this.state === 'IDLE' && this.currentSnapshotIndex < this.snapshots.length - 1) {
+                            this.startMorphStep();
+                        }
+                    }
+                    this.notifyState();
+                    this.requestRender();
+                    return this.isPaused;
+                }
+
+                stepForward() {
+                    if (this.snapshots.length <= 1) return;
+                    this.isPaused = true;
+
+                    if (this.state === 'CAMERA') {
+                        this.camera.scale = this.camera.targetScale;
+                        this.camera.x = this.camera.targetX;
+                        this.camera.y = this.camera.targetY;
+                        this.state = 'MORPH';
+                        this.morphProgress = 0;
+                    } else if (this.state === 'WAITING' || (this.state === 'MORPH' && this.morphProgress > 0.08)) {
+                        if (this.currentSnapshotIndex < this.snapshots.length - 1) {
+                            this.currentSnapshotIndex++;
+                            this.morphProgress = 0;
+                            this.notifySnapshot(this.snapshots[this.currentSnapshotIndex]);
+                        }
+                    }
+
+                    if (this.currentSnapshotIndex >= this.snapshots.length - 1) {
+                        this.state = 'IDLE';
+                        this.singleStepTarget = null;
+                        const last = this.snapshots[this.currentSnapshotIndex];
+                        if (this.autoFit) this.fitSnapToScreen(last, false);
+                        this.setStatus(last.text || 'Ready.');
+                        this.notifySnapshot(last);
+                        this.notifyState();
+                        this.requestRender();
+                        return;
+                    }
+
+                    this.singleStepTarget = this.currentSnapshotIndex + 1;
+                    this.startMorphStep();
+                }
+
+                stepBackward() {
+                    if (this.snapshots.length <= 1) return;
+                    this.isPaused = true;
+                    this.singleStepTarget = null;
+
+                    if (this.state === 'WAITING' || (this.state === 'MORPH' && this.morphProgress > 0.15)) {
+                        this.morphProgress = 0;
+                        this.state = 'IDLE';
+                    } else if (this.currentSnapshotIndex > 0) {
+                        this.currentSnapshotIndex--;
+                        this.morphProgress = 0;
+                        this.state = 'IDLE';
+                    }
+
+                    const cur = this.snapshots[this.currentSnapshotIndex];
+                    if (this.autoFit && (cur.shouldFit || this.currentSnapshotIndex === 0)) {
+                        this.fitSnapToScreen(cur, true);
+                    }
+                    this.setStatus(cur.text || `Step ${this.currentSnapshotIndex + 1}`);
+                    this.notifySnapshot(cur);
+                    this.notifyState();
+                    this.requestRender();
+                }
+
+                skipToEnd() {
+                    if (this.snapshots.length === 0) return;
+                    this.isPaused = false;
+                    this.singleStepTarget = null;
+                    this.currentSnapshotIndex = this.snapshots.length - 1;
+                    this.morphProgress = 0;
+                    this.pauseTimer = 0;
+                    this.state = 'IDLE';
+                    const last = this.snapshots[this.currentSnapshotIndex];
+                    if (this.autoFit) this.fitSnapToScreen(last, false);
+                    this.setStatus(last.text || 'Ready.');
+                    this.notifySnapshot(last);
+                    this.notifyState();
+                    this.requestRender();
+                }
+
+                isCameraSettled() {
+                    return Math.hypot(this.camera.x - this.camera.targetX, this.camera.y - this.camera.targetY) < 0.25 &&
+                        Math.abs(this.camera.scale - this.camera.targetScale) < 0.0005;
+                }
+
+                loop(timestamp) {
+                    this.rafId = null;
+                    if (this.lastTime === null) this.lastTime = timestamp;
+                    const dt = Math.min(Math.max((timestamp - this.lastTime) / 1000, 0), 0.1);
+                    this.lastTime = timestamp;
+
+                    this.needsRender = false;
+                    this.update(dt);
+                    this.draw();
+
+                    const playingSingleStep = this.isPaused && this.singleStepTarget !== null && this.state === 'MORPH';
+                    const animating = this.state !== 'IDLE' && (!this.isPaused || playingSingleStep);
+                    const movingCamera = !this.isCameraSettled();
+
+                    if (animating || movingCamera || this.needsRender) {
+                        this.rafId = requestAnimationFrame(t => this.loop(t));
+                    } else {
+                        this.lastTime = null;
+                    }
+                }
+
+                update(dt) {
+                    const camFactor = 1 - Math.exp(-10.0 * dt);
+                    this.camera.scale += (this.camera.targetScale - this.camera.scale) * camFactor;
+                    this.camera.x += (this.camera.targetX - this.camera.x) * camFactor;
+                    this.camera.y += (this.camera.targetY - this.camera.y) * camFactor;
+
+                    if (this.isCameraSettled()) {
+                        this.camera.scale = this.camera.targetScale;
+                        this.camera.x = this.camera.targetX;
+                        this.camera.y = this.camera.targetY;
+                    }
+
+                    const playingSingleStep = this.isPaused && this.singleStepTarget !== null && this.state === 'MORPH';
+                    if (this.isPaused && !playingSingleStep) return;
+
+                    if (this.state === 'CAMERA') {
+                        const dist = Math.hypot(this.camera.x - this.camera.targetX, this.camera.y - this.camera.targetY);
+                        if (dist < 4 && Math.abs(this.camera.scale - this.camera.targetScale) < 0.01) {
+                            this.startMorphStep();
+                        }
+                    } else if (this.state === 'MORPH') {
+                        const nextSnap = this.snapshots[this.currentSnapshotIndex + 1];
+                        const stepSpeedScale = nextSnap?.speedScale || 1;
+                        this.morphProgress += this.baseMorphSpeed * this.speedMultiplier * stepSpeedScale * dt;
+                        if (this.morphProgress >= 1) {
+                            this.morphProgress = 1;
+
+                            if (playingSingleStep) {
+                                this.currentSnapshotIndex = this.singleStepTarget;
+                                this.singleStepTarget = null;
+                                this.morphProgress = 0;
+                                this.state = 'IDLE';
+                                const cur = this.snapshots[this.currentSnapshotIndex];
+                                if (this.autoFit && this.currentSnapshotIndex === this.snapshots.length - 1) {
+                                    this.fitSnapToScreen(cur, false);
+                                }
+                                if (cur?.text) this.setStatus(cur.text);
+                                this.notifySnapshot(cur);
+                                this.notifyState();
+                            } else if (nextSnap && nextSnap.pause > 0) {
+                                this.state = 'WAITING';
+                                this.pauseTimer = nextSnap.pause / (this.speedMultiplier * stepSpeedScale);
+                                this.notifySnapshot(nextSnap);
+                            } else {
+                                this.finalizeStep();
+                            }
+                        }
+                    } else if (this.state === 'WAITING') {
+                        this.pauseTimer -= dt;
+                        if (this.pauseTimer <= 0) this.finalizeStep();
+                    }
+                }
+
+                finalizeStep() {
+                    this.currentSnapshotIndex++;
+                    this.morphProgress = 0;
+                    const cur = this.snapshots[this.currentSnapshotIndex];
+                    this.notifySnapshot(cur);
+
+                    if (this.currentSnapshotIndex < this.snapshots.length - 1) {
+                        this.startMorphStep();
+                    } else {
+                        this.state = 'IDLE';
+                        if (this.autoFit && cur) {
+                            this.fitSnapToScreen(cur, false);
+                        }
+                        this.setStatus(cur?.text || 'Ready.');
+                        this.notifyState();
+                    }
+                }
+
+                drawDotGrid(ctx) {
+                    let step = 36 * this.camera.scale;
+                    while (step < 16) step *= 2;
+                    while (step > 90) step /= 2;
+
+                    const offsetX = ((this.camera.x % step) + step) % step;
+                    const offsetY = ((this.camera.y % step) + step) % step;
+
+                    ctx.fillStyle = this.theme.BG_DOT;
+                    for (let x = offsetX; x < this.viewWidth; x += step) {
+                        for (let y = offsetY; y < this.viewHeight; y += step) {
+                            ctx.fillRect(x - 0.75, y - 0.75, 1.5, 1.5);
+                        }
+                    }
+                }
+
+                drawLevelGuides(ctx, nodesToDraw) {
+                    if (!nodesToDraw || nodesToDraw.length === 0) return;
+                    let maxDepth = 0;
+                    nodesToDraw.forEach(n => {
+                        if (n.depth > maxDepth) maxDepth = n.depth;
+                    });
+
+                    const lvlH = this.currentLevelHeight;
+                    const topOff = this.currentTopOffset;
+
+                    ctx.save();
+                    ctx.font = '600 10px "Consolas", monospace';
+                    ctx.textAlign = 'right';
+                    ctx.textBaseline = 'middle';
+
+                    for (let d = 0; d <= maxDepth; d++) {
+                        const worldY = d * lvlH + topOff;
+                        const screenY = worldY * this.camera.scale + this.camera.y;
+                        if (screenY < -10 || screenY > this.viewHeight + 10) continue;
+
+                        ctx.strokeStyle = this.theme.LEVEL_LINE;
+                        ctx.lineWidth = 1;
+                        ctx.setLineDash([4, 6]);
+                        ctx.beginPath();
+                        ctx.moveTo(0, screenY);
+                        ctx.lineTo(this.viewWidth - 36, screenY);
+                        ctx.stroke();
+
+                        ctx.setLineDash([]);
+                        ctx.fillStyle = this.theme.LEVEL_TEXT;
+                        ctx.fillText(`L${d}`, this.viewWidth - 12, screenY);
+                    }
+                    ctx.restore();
+                }
+
+                getEdgeSegment(n, pNode) {
+                    const dx = n.x - n.parentX;
+                    const dy = n.y - n.parentY;
+                    const len = Math.hypot(dx, dy);
+                    const rStart = this.nodeRadius * (pNode ? pNode.scale : 1);
+                    const rEnd = this.nodeRadius * n.scale;
+                    if (len <= rStart + rEnd) return null;
+
+                    const ux = dx / len;
+                    const uy = dy / len;
+                    return {
+                        x1: n.parentX + ux * rStart,
+                        y1: n.parentY + uy * rStart,
+                        x2: n.x - ux * rEnd,
+                        y2: n.y - uy * rEnd
+                    };
+                }
+
+                /**
+                 * Draw a sleek curved arrowhead at (x, y) oriented along `angle`.
+                 */
+                drawCurvedArrowHead(x, y, angle, col = this.theme.STRUCT_ARROW, head = 13) {
+                    const c = this.ctx;
+                    c.save();
+                    c.fillStyle = col;
+                    c.translate(x, y);
+                    c.rotate(angle);
+                    c.beginPath();
+                    c.moveTo(0, 0);
+                    c.lineTo(-head * 1.4, -head / 2);
+                    c.quadraticCurveTo(-head * 0.9, 0, -head * 1.4, head / 2);
+                    c.closePath();
+                    c.fill();
+                    c.restore();
+                }
+
+                /**
+                 * Draw a straight arrow with the sleek curved arrowhead style.
+                 */
+                arrow(x1, y1, x2, y2, col = this.theme.STRUCT_ARROW, alpha = 1, lineWidth = 2.6, head = 13) {
+                    if (Math.hypot(x2 - x1, y2 - y1) < 3) return;
+                    const c = this.ctx;
+                    c.save();
+                    c.globalAlpha *= alpha;
+                    c.strokeStyle = col;
+                    c.fillStyle = col;
+                    c.lineWidth = lineWidth;
+                    const a = Math.atan2(y2 - y1, x2 - x1);
+                    const shorten = head * 0.8;
+                    c.beginPath();
+                    c.moveTo(x1, y1);
+                    c.lineTo(x2 - shorten * Math.cos(a), y2 - shorten * Math.sin(a));
+                    c.stroke();
+                    c.translate(x2, y2);
+                    c.rotate(a);
+                    c.beginPath();
+                    c.moveTo(0, 0);
+                    c.lineTo(-head * 1.4, -head / 2);
+                    c.quadraticCurveTo(-head * 0.9, 0, -head * 1.4, head / 2);
+                    c.closePath();
+                    c.fill();
+                    c.restore();
+                }
+
+                /**
+                 * Draw a pointer arrow from a parent's left/right cyan pointer cell
+                 * to the top-center of the child's 4-cell strip (or empty slot pointer box).
+                 */
+                drawStructPointerEdge(n, pNode, strokeColor, lineWidth, edgeAlpha) {
+                    const ctx = this.ctx;
+                    const pScale = pNode ? pNode.scale : 1;
+                    const halfW = this.structW / 2;
+                    const halfH = (this.structH / 2) * pScale;
+                    const gap = this.structCellGap;
+                    const ptrW = this.structPtrW;
+                    const wW = this.structWeightW;
+
+                    const leftCellCenterX = -halfW + ptrW + gap + wW + gap + ptrW / 2;
+                    const rightCellCenterX = leftCellCenterX + ptrW + gap;
+                    const cellXOffset = (n.side === 'L' ? leftCellCenterX : rightCellCenterX) * pScale;
+
+                    const x1 = n.parentX + cellXOffset;
+                    const y1 = n.parentY;
+                    const x2 = n.x;
+                    const y2 = n.isEmptySlot
+                        ? this.getEmptySlotPointerY(n) - (this.structH / 2) * n.scale - 3
+                        : n.y - (this.structH / 2) * n.scale - 3;
+
+                    const dxTotal = x2 - x1;
+                    const dyTotal = y2 - y1;
+                    if (Math.hypot(dxTotal, dyTotal) < 3) return;
+
+                    const exitY = y1 + 2 * halfH / 3 + 8 * pScale;
+                    const useVerticalExit = y2 > exitY + 12;
+
+                    const angle = useVerticalExit
+                        ? Math.atan2(y2 - exitY, x2 - x1)
+                        : Math.atan2(dyTotal, dxTotal);
+                    const head = Math.min(15, Math.max(11, lineWidth * 4.8));
+                    const shorten = head * 0.8;
+                    const lineEndX = x2 - Math.cos(angle) * shorten;
+                    const lineEndY = y2 - Math.sin(angle) * shorten;
+
+                    ctx.save();
+                    ctx.globalAlpha = edgeAlpha;
+
+                    ctx.beginPath();
+                    ctx.strokeStyle = strokeColor;
+                    ctx.lineWidth = lineWidth;
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    ctx.moveTo(x1, y1);
+
+                    if (useVerticalExit) {
+                        const dxOut = lineEndX - x1;
+                        const dyOut = lineEndY - exitY;
+                        const lenOut = Math.hypot(dxOut, dyOut) || 1;
+                        const bend = Math.min(8 * pScale, lenOut * 0.35);
+                        const p1Y = exitY - bend;
+                        const p2X = x1 + (dxOut / lenOut) * bend;
+                        const p2Y = exitY + (dyOut / lenOut) * bend;
+
+                        ctx.lineTo(x1, p1Y);
+                        ctx.quadraticCurveTo(x1, exitY, p2X, p2Y);
+                        ctx.lineTo(lineEndX, lineEndY);
+                    } else {
+                        ctx.lineTo(lineEndX, lineEndY);
+                    }
+                    ctx.stroke();
+
+                    this.drawCurvedArrowHead(x2, y2, angle, strokeColor, head);
+
+                    // Pointer origin dot inside parent's cyan cell
+                    const dotColor = n.inactive ? this.theme.INACTIVE_TEXT : this.theme.STRUCT_ARROW;
+                    ctx.beginPath();
+                    ctx.fillStyle = dotColor;
+                    ctx.arc(x1, y1, 4.2 * pScale, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.restore();
+                }
+
+                /**
+                 * Draw the tall narrow cyan reference box above a root node (`root`, `h1`, `h2`, or candidate label).
+                 */
+                drawRootPointer(rootNode, label = 'root', canDimHover = false) {
+                    const ctx = this.ctx;
+                    const boxW = this.structPtrW;
+                    const boxH = this.structH;
+                    let rx = 0;
+                    let ry = 70;
+                    let alpha = 1;
+                    const inactive = Boolean(rootNode && rootNode.inactive);
+
+                    if (rootNode) {
+                        rx = rootNode.x;
+                        ry = rootNode.y - (this.structH / 2) * rootNode.scale - 58;
+                        alpha = rootNode.alpha * (rootNode.outsideCall ? 0.25 : 1);
+                        if (canDimHover && !this.hoveredSubtreeIds.has(rootNode.id)) {
+                            alpha *= 0.35;
+                        }
+                    }
+
+                    const boxFill = inactive ? this.theme.INACTIVE_FILL : this.theme.STRUCT_ROOT_BG;
+                    const arrowCol = inactive ? this.theme.INACTIVE_EDGE : this.theme.STRUCT_ARROW;
+                    const dotCol = inactive ? this.theme.INACTIVE_TEXT : this.theme.STRUCT_ARROW;
+                    const labelCol = inactive ? this.theme.INACTIVE_TEXT : this.theme.STRUCT_ROOT_TEXT;
+
+                    ctx.save();
+                    ctx.globalAlpha = alpha;
+
+                    ctx.font = '600 15px Consolas, "Courier New", monospace';
+                    ctx.fillStyle = labelCol;
+                    ctx.textAlign = 'right';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(label, rx - boxW / 2 - 7, ry + 0.5);
+
+                    this.rect(rx - boxW / 2, ry - boxH / 2, boxW, boxH, boxFill);
+
+                    if (rootNode) {
+                        const targetX = rootNode.x;
+                        const targetY = rootNode.y - (this.structH / 2) * rootNode.scale - 3;
+                        this.arrow(rx, ry, targetX, targetY, arrowCol, 1, 2.5, 13);
+                    }
+
+                    ctx.beginPath();
+                    ctx.fillStyle = dotCol;
+                    ctx.arc(rx, ry, 4.2, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.restore();
+                }
+
+                rect(x, y, w, h, fill, alpha = 1, stroke = null, lineWidth = 0, r = 4) {
+                    const c = this.ctx;
+                    c.save();
+                    c.globalAlpha *= alpha;
+                    c.beginPath();
+                    c.roundRect(x, y, w, h, r);
+                    if (fill && fill !== 'transparent') {
+                        c.fillStyle = fill;
+                        c.fill();
+                    }
+                    if (stroke && lineWidth > 0) {
+                        c.strokeStyle = stroke;
+                        c.lineWidth = lineWidth;
+                        c.stroke();
+                    }
+                    c.restore();
+                }
+
+                /**
+                 * Draw a heap node in Implementation memory-structure view:
+                 * External value box <- arrow <- [purple elem ptr | yellow weight | cyan left ptr | cyan right ptr]
+                 * Unassigned child pointers are drawn as dashed lines instead of null boxes/dots.
+                 */
+                drawStructNode(n, alpha, isHovered) {
+                    if (n.scale <= 0.02 || alpha <= 0.02) return;
+                    const ctx = this.ctx;
+
+                    if (n.isEmptySlot) {
+                        const boxW = this.structPtrW;
+                        const boxH = this.structH;
+                        const rx = n.x;
+                        const ry = this.getEmptySlotPointerY(n);
+                        const label = (n.slotLabel || 'null').replace(' (empty)', '');
+                        const boxFill = n.inactive ? this.theme.INACTIVE_FILL : this.theme.STRUCT_ROOT_BG;
+                        const dotCol = n.inactive ? this.theme.INACTIVE_TEXT : this.theme.STRUCT_ARROW;
+                        const labelCol = n.inactive ? this.theme.INACTIVE_TEXT : this.theme.STRUCT_ROOT_TEXT;
+
+                        ctx.save();
+                        ctx.globalAlpha = alpha;
+                        ctx.translate(rx, ry);
+                        ctx.scale(n.scale, n.scale);
+
+                        if (isHovered) {
+                            ctx.strokeStyle = this.theme.RING_FOCUS;
+                            ctx.lineWidth = 2.5;
+                            ctx.strokeRect(-boxW / 2 - 4, -boxH / 2 - 4, boxW + 8, boxH + 8);
+                        }
+
+                        ctx.font = '600 15px Consolas, "Courier New", monospace';
+                        ctx.fillStyle = labelCol;
+                        ctx.textAlign = 'right';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(label, -boxW / 2 - 7, 0.5);
+
+                        this.rect(-boxW / 2, -boxH / 2, boxW, boxH, boxFill);
+
+                        ctx.beginPath();
+                        ctx.fillStyle = dotCol;
+                        ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.restore();
+                        return;
+                    }
+
+                    const w = this.structW;
+                    const h = this.structH;
+                    const halfW = w / 2;
+                    const halfH = h / 2;
+                    const ptrW = this.structPtrW;
+                    const wW = this.structWeightW;
+                    const gap = this.structCellGap;
+
+                    const valW = this.getValBoxWidth(n.val);
+                    const valH = this.structValH;
+                    const valLeft = -halfW - this.structValGap - valW;
+                    const valTop = -halfH;
+
+                    const xElem = -halfW;
+                    const xWeight = xElem + ptrW + gap;
+                    const xLeft = xWeight + wW + gap;
+                    const xRight = xLeft + ptrW + gap;
+
+                    let valFill, valTextCol;
+                    let isHighlighted = false;
+
+                    if (n.inactive) {
+                        valFill = this.theme.INACTIVE_FILL;
+                        valTextCol = this.theme.INACTIVE_TEXT;
+                    } else if (n.colorKey === 'DELETE') {
+                        valFill = this.theme.DELETE;
+                        valTextCol = '#FFFFFF';
+                        isHighlighted = true;
+                    } else if (n.colorKey === 'COMPARE') {
+                        valFill = this.theme.COMPARE_FILL;
+                        valTextCol = this.theme.COMPARE_TEXT;
+                        isHighlighted = true;
+                    } else if (n.colorKey === 'MINIMUM') {
+                        valFill = this.theme.MINIMUM;
+                        valTextCol = this.theme.MINIMUM_TEXT;
+                        isHighlighted = true;
+                    } else if (n.isTree2) {
+                        valFill = this.theme.FILL2;
+                        valTextCol = this.theme.TEXT_VAL2;
+                    } else {
+                        valFill = this.theme.STRUCT_VAL_BG;
+                        valTextCol = this.theme.STRUCT_VAL_TEXT;
+                    }
+
+                    const elemCellFill = n.inactive ? this.theme.INACTIVE_FILL : this.theme.STRUCT_ELEM_PTR_BG;
+                    const ptrCellFill = n.inactive ? this.theme.INACTIVE_FILL : this.theme.STRUCT_PTR_BG;
+                    const arrowCol = n.inactive ? this.theme.INACTIVE_EDGE : this.theme.STRUCT_ARROW;
+                    const dotCol = n.inactive ? this.theme.INACTIVE_TEXT : this.theme.STRUCT_ARROW;
+
+                    let weightCellFill = this.theme.STRUCT_WEIGHT_BG;
+                    let weightTextCol = this.theme.STRUCT_WEIGHT_TEXT;
+                    if (n.inactive) {
+                        weightCellFill = this.theme.INACTIVE_FILL;
+                        weightTextCol = this.theme.INACTIVE_TEXT;
+                    } else if (n.highlightWeight) {
+                        weightCellFill = this.theme.WEIGHT_HIGHLIGHT;
+                        weightTextCol = '#FFFFFF';
+                    }
+
+                    ctx.save();
+                    ctx.globalAlpha = alpha;
+                    ctx.translate(n.x, n.y);
+                    ctx.scale(n.scale, n.scale);
+
+                    // Hover focus ring around the 4-cell strip
+                    if (isHovered) {
+                        ctx.strokeStyle = this.theme.RING_FOCUS;
+                        ctx.lineWidth = 2.5;
+                        ctx.strokeRect(-halfW - 4, -halfH - 4, w + 8, h + 8);
+                    }
+
+                    // Highlight outline around strip during active animation states
+                    if (isHighlighted) {
+                        ctx.strokeStyle = valFill;
+                        ctx.lineWidth = 2.5;
+                        ctx.strokeRect(-halfW - 2.5, -halfH - 2.5, w + 5, h + 5);
+                    }
+
+                    // 1. External value box
+                    this.rect(valLeft, valTop, valW, valH, valFill);
+
+                    const str = String(n.val);
+                    const valFontSize = str.length <= 2 ? 20 : str.length === 3 ? 16 : str.length === 4 ? 13 : 11;
+                    ctx.fillStyle = valTextCol;
+                    ctx.font = `600 ${valFontSize}px "Segoe UI", Arial, sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(str, valLeft + valW / 2, 1);
+
+                    // 2. Cell 1: Purple element pointer
+                    this.rect(xElem, -halfH, ptrW, h, elemCellFill);
+
+                    const dotX = xElem + ptrW / 2;
+                    const dotY = 0;
+                    const arrowTipX = valLeft + valW + 2;
+
+                    this.arrow(dotX, dotY, arrowTipX, dotY, arrowCol, 1, 2.2, 10);
+
+                    ctx.beginPath();
+                    ctx.fillStyle = dotCol;
+                    ctx.arc(dotX, dotY, 4.2, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // 3. Cell 2: Yellow weight cell (turns red when highlighted as max weight winner)
+                    this.rect(xWeight, -halfH, wW, h, weightCellFill);
+
+                    ctx.fillStyle = weightTextCol;
+                    const wStr = String(n.weight);
+                    const wFontSize = wStr.length <= 2 ? 20 : 15;
+                    ctx.font = `600 ${wFontSize}px "Segoe UI", Arial, sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(wStr, xWeight + wW / 2, 1);
+
+                    // 4. Cell 3 & Cell 4: Cyan left and right pointer cells
+                    this.rect(xLeft, -halfH, ptrW, h, ptrCellFill);
+                    this.rect(xRight, -halfH, ptrW, h, ptrCellFill);
+
+                    // Left pointer: unassigned dashed line vs null dot
+                    if (!n.hasLeft) {
+                        if (n.unassignedLeft) {
+                            ctx.save();
+                            ctx.strokeStyle = arrowCol;
+                            ctx.lineWidth = 2.4;
+                            ctx.setLineDash([5, 4]);
+                            ctx.beginPath();
+                            ctx.moveTo(xLeft + ptrW / 2, 0);
+                            ctx.lineTo(xLeft + ptrW / 2 - 14, halfH + 24);
+                            ctx.stroke();
+                            ctx.restore();
+                        } else if (this.showNulls) {
+                            ctx.beginPath();
+                            ctx.fillStyle = dotCol;
+                            ctx.arc(xLeft + ptrW / 2, 0, 4.2, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    }
+
+                    // Right pointer: unassigned dashed line vs null dot
+                    if (!n.hasRight) {
+                        if (n.unassignedRight) {
+                            ctx.save();
+                            ctx.strokeStyle = arrowCol;
+                            ctx.lineWidth = 2.4;
+                            ctx.setLineDash([5, 4]);
+                            ctx.beginPath();
+                            ctx.moveTo(xRight + ptrW / 2, 0);
+                            ctx.lineTo(xRight + ptrW / 2 + 14, halfH + 24);
+                            ctx.stroke();
+                            ctx.restore();
+                        } else if (this.showNulls) {
+                            ctx.beginPath();
+                            ctx.fillStyle = dotCol;
+                            ctx.arc(xRight + ptrW / 2, 0, 4.2, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    }
+
+                    ctx.restore();
+                }
+
+                draw() {
+                    const ctx = this.ctx;
+                    ctx.setTransform(1, 0, 0, 1, 0, 0);
+                    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+                    // 1. Flat screen-space background dot grid
+                    ctx.save();
+                    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+                    this.drawDotGrid(ctx);
+
+                    if (this.snapshots.length === 0) {
+                        ctx.restore();
+                        if (this.structView) {
+                            ctx.save();
+                            ctx.setTransform(
+                                this.dpr * this.camera.scale, 0, 0, this.dpr * this.camera.scale,
+                                this.dpr * this.camera.x, this.dpr * this.camera.y
+                            );
+                            this.drawRootPointer(null, 'root', false);
+                            ctx.restore();
+                        }
+                        return;
+                    }
+
+                    const idx = Math.min(this.currentSnapshotIndex, this.snapshots.length - 1);
+                    let nodesToDraw = [];
+
+                    if ((this.state === 'MORPH' || this.state === 'WAITING') && idx + 1 < this.snapshots.length) {
+                        const snapA = this.snapshots[idx];
+                        const snapB = this.snapshots[idx + 1];
+                        const t = this.easeInOut(this.morphProgress);
+                        nodesToDraw = this.interpolateForest(snapA, snapB, t);
+                    } else {
+                        nodesToDraw = this.flattenForest(this.snapshots[idx]);
+                    }
+
+                    // 2. Depth level guide lines in screen-space behind forest
+                    this.drawLevelGuides(ctx, nodesToDraw);
+                    ctx.restore();
+
+                    // 3. World-space forest rendering
+                    ctx.save();
+                    ctx.setTransform(
+                        this.dpr * this.camera.scale, 0, 0, this.dpr * this.camera.scale,
+                        this.dpr * this.camera.x, this.dpr * this.camera.y
+                    );
+
+                    this.lastDrawnNodes = nodesToDraw;
+                    const nodeMap = new Map(nodesToDraw.map(n => [n.id, n]));
+
+                    const canDimHover = (this.state === 'IDLE' || this.isPaused) &&
+                        this.hoveredNode && this.hoveredSubtreeIds;
+
+                    const getEffectiveNodeAlpha = n => {
+                        let a = n.alpha * (n.outsideCall ? 0.25 : 1);
+                        if (canDimHover && !this.hoveredSubtreeIds.has(n.id)) {
+                            a *= 0.35;
+                        }
+                        return a;
+                    };
+
+                    if (this.structView) {
+                        // Draw root pointer boxes above each real root in the forest (or null root when empty)
+                        const rootNodes = nodesToDraw
+                            .filter(n => n.parentId === null && !n.isEmptySlot)
+                            .sort((a, b) => a.x - b.x);
+
+                        if (rootNodes.length === 0 && nodesToDraw.length === 0) {
+                            this.drawRootPointer(null, 'root', false);
+                        } else if (rootNodes.length === 1) {
+                            this.drawRootPointer(rootNodes[0], rootNodes[0].slotLabel || 'root', canDimHover);
+                        } else {
+                            rootNodes.forEach((rn, i) => {
+                                const label = rn.slotLabel || `H${i + 1}`;
+                                this.drawRootPointer(rn, label, canDimHover);
+                            });
+                        }
+
+                        // Draw memory-structure nodes (and empty slots as null pointer boxes)
+                        nodesToDraw.forEach(n => {
+                            const nodeAlpha = getEffectiveNodeAlpha(n);
+                            const isHovered = this.hoveredNode && this.hoveredNode.id === n.id;
+                            this.drawStructNode(n, nodeAlpha, isHovered);
+                        });
+
+                        // Pointer edges (including edges pointing to empty slots)
+                        nodesToDraw.forEach(n => {
+                            if (n.parentX === undefined) return;
+                            const pNode = nodeMap.get(n.parentId);
+                            let edgeAlpha = pNode
+                                ? Math.min(getEffectiveNodeAlpha(n), getEffectiveNodeAlpha(pNode))
+                                : getEffectiveNodeAlpha(n);
+                            const col = n.inactive ? this.theme.INACTIVE_EDGE : this.theme.STRUCT_ARROW;
+                            this.drawStructPointerEdge(n, pNode, col, 2.5, edgeAlpha);
+                        });
+                    } else {
+                        // 3a. Edges
+                        nodesToDraw.forEach(n => {
+                            if (n.parentX === undefined) return;
+                            const pNode = nodeMap.get(n.parentId);
+                            let edgeAlpha = pNode
+                                ? Math.min(getEffectiveNodeAlpha(n), getEffectiveNodeAlpha(pNode))
+                                : getEffectiveNodeAlpha(n);
+
+                            const seg = this.getEdgeSegment(n, pNode);
+                            if (!seg) return;
+
+                            ctx.save();
+                            ctx.globalAlpha = edgeAlpha;
+                            ctx.beginPath();
+                            ctx.strokeStyle = n.inactive ? this.theme.INACTIVE_EDGE : this.theme.EDGE;
+                            ctx.lineWidth = 2.5;
+                            ctx.moveTo(seg.x1, seg.y1);
+                            ctx.lineTo(seg.x2, seg.y2);
+                            ctx.stroke();
+                            ctx.restore();
+                        });
+
+                        // 3b. Unassigned Dashed Links & Null Links
+                        nodesToDraw.forEach(n => {
+                            if (n.isEmptySlot) return;
+                            const baseAlpha = getEffectiveNodeAlpha(n);
+
+                            if (!n.hasLeft) {
+                                if (n.unassignedLeft) {
+                                    const col = n.inactive ? this.theme.INACTIVE_EDGE : this.theme.UNASSIGNED_LINK;
+                                    this.drawUnassignedLink(n.x, n.y, 'L', col, baseAlpha);
+                                } else if (this.showNulls) {
+                                    const col = n.inactive ? this.theme.INACTIVE_EDGE : this.theme.NULL_LINK;
+                                    this.drawNullLink(n.x, n.y, 'L', col, baseAlpha);
+                                }
+                            }
+
+                            if (!n.hasRight) {
+                                if (n.unassignedRight) {
+                                    const col = n.inactive ? this.theme.INACTIVE_EDGE : this.theme.UNASSIGNED_LINK;
+                                    this.drawUnassignedLink(n.x, n.y, 'R', col, baseAlpha);
+                                } else if (this.showNulls) {
+                                    const col = n.inactive ? this.theme.INACTIVE_EDGE : this.theme.NULL_LINK;
+                                    this.drawNullLink(n.x, n.y, 'R', col, baseAlpha);
+                                }
+                            }
+                        });
+
+                        // 3c. Nodes (and Empty Slots ∅)
+                        nodesToDraw.forEach(n => {
+                            const nodeAlpha = getEffectiveNodeAlpha(n);
+                            const isHovered = this.hoveredNode && this.hoveredNode.id === n.id;
+                            this.drawNode(n, nodeAlpha, isHovered);
+                        });
+                    }
+
+                    // 3d. Flat Hover Tooltip
+                    if (this.hoveredNode) {
+                        const drawn = nodeMap.get(this.hoveredNode.id);
+                        if (drawn) {
+                            this.drawNodeTooltip(drawn);
+                        }
+                    }
+
+                    ctx.restore();
+                }
+
+                drawUnassignedLink(x, y, side, color, baseAlpha = 1) {
+                    const ctx = this.ctx;
+                    const r = this.nodeRadius;
+                    const spread = 12;
+                    const drop = 20;
+                    const dir = side === 'L' ? -1 : 1;
+                    const startX = x + r * 0.5 * dir;
+                    const startY = y + r * 0.8;
+                    const endX = x + (r + spread) * dir;
+                    const endY = y + r + drop;
+
+                    ctx.save();
+                    ctx.globalAlpha = baseAlpha;
+                    ctx.beginPath();
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = 2.5;
+                    ctx.setLineDash([5, 4]);
+                    ctx.moveTo(startX, startY);
+                    ctx.lineTo(endX, endY);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                drawNullLink(x, y, side, color, baseAlpha = 1) {
+                    const ctx = this.ctx;
+                    const r = this.nodeRadius;
+                    const spread = 8;
+                    const drop = 15;
+                    const dir = side === 'L' ? -1 : 1;
+                    const startX = x + r * 0.5 * dir;
+                    const startY = y + r * 0.8;
+                    const endX = x + (r + spread) * dir;
+                    const endY = y + r + drop;
+
+                    ctx.save();
+                    ctx.globalAlpha = baseAlpha;
+                    ctx.beginPath();
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = 2.5;
+                    ctx.moveTo(startX, startY);
+                    ctx.lineTo(endX, endY);
+                    ctx.stroke();
+
+                    const perpSize = 6;
+                    const angle = Math.atan2(endY - startY, endX - startX) + Math.PI / 2;
+                    ctx.beginPath();
+                    ctx.moveTo(endX - perpSize * Math.cos(angle), endY - perpSize * Math.sin(angle));
+                    ctx.lineTo(endX + perpSize * Math.cos(angle), endY + perpSize * Math.sin(angle));
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                drawSlotTag(label, isEmpty, topOffset = this.nodeRadius) {
+                    const ctx = this.ctx;
+                    ctx.save();
+                    ctx.font = 'bold 10.5px "Segoe UI", Arial, sans-serif';
+                    const textW = ctx.measureText(label).width;
+                    const w = textW + 12;
+                    const h = 17;
+                    const x = -w / 2;
+                    const y = -topOffset - 24;
+
+                    ctx.fillStyle = this.theme.SLOT_TAG_BG;
+                    ctx.beginPath();
+                    ctx.roundRect(x, y, w, h, 4);
+                    ctx.fill();
+
+                    ctx.fillStyle = this.theme.SLOT_TAG_TEXT;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(label, 0, y + h / 2 + 0.5);
+                    ctx.restore();
+                }
+
+                drawNode(n, alpha, isHovered) {
+                    if (n.scale <= 0.02 || alpha <= 0.02) return;
+                    const ctx = this.ctx;
+                    const r = this.nodeRadius;
+
+                    ctx.save();
+                    ctx.globalAlpha = alpha;
+                    ctx.translate(n.x, n.y);
+                    ctx.scale(n.scale, n.scale);
+
+                    if (isHovered && !n.isEmptySlot) {
+                        ctx.beginPath();
+                        ctx.arc(0, 0, r + 5, 0, Math.PI * 2);
+                        ctx.strokeStyle = this.theme.RING_FOCUS;
+                        ctx.lineWidth = 2.5;
+                        ctx.stroke();
+                    }
+
+                    if (n.isEmptySlot) {
+                        const symCol = n.inactive ? this.theme.INACTIVE_EDGE : this.theme.EMPTY_STROKE;
+
+                        // Same null symbol (┴) used by leaf null links
+                        ctx.strokeStyle = this.theme.EDGE;
+                        ctx.lineWidth = 2.5;
+                        ctx.lineCap = 'round';
+                        ctx.beginPath();
+                        ctx.moveTo(0, -16);
+                        ctx.lineTo(0, 4);
+                        ctx.moveTo(-5, 4);
+                        ctx.lineTo(5, 4);
+                        ctx.stroke();
+
+                        // Compact pill: ∅ (w=0)
+                        const pillText = '∅ (w=0)';
+                        ctx.font = 'bold 10.5px "Segoe UI", Arial, sans-serif';
+                        const pillW = ctx.measureText(pillText).width + 12;
+                        const pillH = 18;
+                        const pillY = 10;
+
+                        ctx.fillStyle = n.inactive ? this.theme.INACTIVE_FILL : this.theme.EMPTY_FILL;
+                        ctx.strokeStyle = symCol;
+                        ctx.lineWidth = 1.4;
+                        ctx.beginPath();
+                        ctx.roundRect(-pillW / 2, pillY, pillW, pillH, 9);
+                        ctx.fill();
+                        ctx.stroke();
+
+                        ctx.fillStyle = n.inactive ? this.theme.INACTIVE_TEXT : this.theme.EMPTY_TEXT;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(pillText, 0, pillY + pillH / 2 + 0.5);
+
+                        if (n.slotLabel) this.drawSlotTag(n.slotLabel, true, 16);
+                        ctx.restore();
+                        return;
+                    }
+
+                    let fill, stroke, textCol;
+                    if (n.inactive) {
+                        fill = this.theme.INACTIVE_FILL;
+                        stroke = this.theme.INACTIVE_STROKE;
+                        textCol = this.theme.INACTIVE_TEXT;
+                    } else if (n.colorKey === 'DELETE') {
+                        fill = this.theme.DELETE;
+                        stroke = '#FFFFFF';
+                        textCol = '#FFFFFF';
+                    } else if (n.colorKey === 'COMPARE') {
+                        fill = this.theme.COMPARE_FILL;
+                        stroke = this.theme.COMPARE_STROKE;
+                        textCol = this.theme.COMPARE_TEXT;
+                    } else if (n.colorKey === 'MINIMUM') {
+                        fill = this.theme.MINIMUM;
+                        stroke = this.theme.MINIMUM_STROKE;
+                        textCol = this.theme.MINIMUM_TEXT;
+                    } else if (n.isTree2) {
+                        fill = this.theme.FILL2;
+                        stroke = this.theme.STROKE2;
+                        textCol = this.theme.TEXT_VAL2;
+                    } else {
+                        fill = this.theme.FILL1;
+                        stroke = this.theme.STROKE1;
+                        textCol = this.theme.TEXT_VAL1;
+                    }
+                    stroke = fill;
+
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r, 0, Math.PI * 2);
+                    ctx.fillStyle = fill;
+                    ctx.fill();
+                    ctx.strokeStyle = stroke;
+                    ctx.lineWidth = 2.2;
+                    ctx.stroke();
+
+                    const str = String(n.val);
+                    const fontSize = str.length <= 2 ? 21 : str.length === 3 ? 17 : str.length === 4 ? 14 : 11;
+                    ctx.fillStyle = textCol;
+                    ctx.font = `700 ${fontSize}px "Segoe UI", Arial, sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(str, 0, 1);
+
+                    // Weight badge (top-right)
+                    const bx = r * 0.72, by = -r * 0.72;
+                    ctx.beginPath();
+                    ctx.arc(bx, by, 10, 0, Math.PI * 2);
+
+                    if (n.inactive) {
+                        ctx.fillStyle = this.theme.BADGE_BG;
+                        ctx.fill();
+                        ctx.strokeStyle = this.theme.INACTIVE_WEIGHT_STROKE;
+                    } else {
+                        ctx.fillStyle = n.highlightWeight ? this.theme.WEIGHT_HIGHLIGHT : this.theme.BADGE_BG;
+                        ctx.fill();
+                        ctx.strokeStyle = n.highlightWeight ? this.theme.WEIGHT_HIGHLIGHT : this.theme.WEIGHT_STROKE;
+                    }
+                    ctx.lineWidth = 1.2;
+                    ctx.stroke();
+
+                    ctx.fillStyle = n.inactive
+                        ? this.theme.INACTIVE_TEXT
+                        : (n.highlightWeight ? '#FFFFFF' : this.theme.WEIGHT_TEXT);
+                    ctx.font = '700 10px "Segoe UI", Arial, sans-serif';
+                    ctx.fillText(n.weight, bx, by + 0.5);
+
+                    if (n.slotLabel && !n.inactive) {
+                        this.drawSlotTag(n.slotLabel, false);
+                    }
+
+                    ctx.restore();
+                }
+
+                drawNodeTooltip(node) {
+                    const ctx = this.ctx;
+                    const labelText = node.isEmptySlot
+                        ? `Empty Subheap (${node.slotLabel || '∅'}) | Weight: 0`
+                        : `Weight: ${node.weight} (L: ${node.leftWeight}, R: ${node.rightWeight}) | Depth: ${node.depth}`;
+                    const invScale = 1 / this.camera.scale;
+                    const tx = node.x;
+                    let ty;
+                    if (this.structView && node.isEmptySlot) {
+                        ty = this.getEmptySlotPointerY(node) - (this.structH / 2) * node.scale - (11 * invScale);
+                    } else {
+                        const hasVisibleTag = node.slotLabel && !this.structView;
+                        const extraTop = hasVisibleTag ? 22 : 0;
+                        const topH = (!this.structView && node.isEmptySlot) ? 16 : this.halfH;
+                        ty = node.y - topH - ((11 + extraTop) * invScale);
+                    }
+
+                    ctx.save();
+                    ctx.translate(tx, ty);
+                    ctx.scale(invScale, invScale);
+
+                    ctx.font = '600 12.5px "Segoe UI", Arial, sans-serif';
+                    const metrics = ctx.measureText(labelText);
+                    const w = metrics.width + 18;
+                    const h = 26;
+
+                    ctx.fillStyle = this.theme.PILL_BG;
+                    ctx.strokeStyle = this.theme.PILL_BORDER;
+                    ctx.lineWidth = 1.25;
+                    ctx.beginPath();
+                    ctx.roundRect(-w / 2, -h, w, h, 5);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.moveTo(-5, -1);
+                    ctx.lineTo(5, -1);
+                    ctx.lineTo(0, 5);
+                    ctx.closePath();
+                    ctx.fillStyle = this.theme.PILL_BG;
+                    ctx.fill();
+
+                    ctx.fillStyle = (node.isEmptySlot && !this.structView) ? this.theme.EMPTY_TEXT : this.theme.EDGE;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(labelText, 0, -h / 2);
+
+                    ctx.restore();
+                }
+
+                indexForest(roots, layout) {
+                    const map = new Map();
+                    const walk = node => {
+                        if (!node) return;
+                        const pos = layout.get(node.id);
+                        if (!pos) return;
+                        map.set(node.id, {
+                            node,
+                            x: pos.x,
+                            y: pos.y,
+                            depth: pos.depth,
+                            rootIndex: pos.rootIndex,
+                            pId: pos.parentId,
+                            side: pos.side,
+                            leftWeight: pos.leftWeight,
+                            rightWeight: pos.rightWeight
+                        });
+                        walk(node.left);
+                        walk(node.right);
+                    };
+                    (roots || []).forEach(walk);
+                    return map;
+                }
+
+                isInactiveInSnap(snap, rootIndex) {
+                    if (!snap.focusIndices) return false;
+                    return !snap.focusIndices.includes(rootIndex);
+                }
+
+                isOutsideCallInSnap(snap, nodeId) {
+                    if (!snap.activeIds) return false;
+                    return !snap.activeIds.has(nodeId);
+                }
+
+                interpolateForest(snapA, snapB, t) {
+                    const mapA = this.indexForest(snapA.roots, snapA.layout);
+                    const mapB = this.indexForest(snapB.roots, snapB.layout);
+
+                    const result = [];
+                    const allIds = new Set([...mapA.keys(), ...mapB.keys()]);
+
+                    allIds.forEach(id => {
+                        const dA = mapA.get(id);
+                        const dB = mapB.get(id);
+
+                        if (dA && dB) {
+                            const x = dA.x + (dB.x - dA.x) * t;
+                            const y = dA.y + (dB.y - dA.y) * t;
+                            const refSnap = t > 0.5 ? snapB : snapA;
+                            const refEntry = t > 0.5 ? dB : dA;
+                            const refNode = refEntry.node;
+
+                            let pX, pY;
+                            if (dB.pId !== null) {
+                                const pdB = mapB.get(dB.pId);
+                                const pdA = mapA.get(dB.pId);
+                                if (pdA && pdB) {
+                                    pX = pdA.x + (pdB.x - pdA.x) * t;
+                                    pY = pdA.y + (pdB.y - pdA.y) * t;
+                                } else if (pdB) {
+                                    pX = pdB.x;
+                                    pY = pdB.y;
+                                }
+                            }
+
+                            result.push({
+                                id,
+                                x,
+                                y,
+                                val: refNode.val,
+                                weight: refNode.weight,
+                                leftWeight: refEntry.leftWeight,
+                                rightWeight: refEntry.rightWeight,
+                                depth: refEntry.depth,
+                                isEmptySlot: refNode.isEmptySlot,
+                                isTree2: refSnap.tree2Ids.has(id),
+                                colorKey: refSnap.highlights.get(id) || null,
+                                highlightWeight: refSnap.weightHighlights.has(id),
+                                slotLabel: refSnap.slotLabels.get(id) || null,
+                                inactive: this.isInactiveInSnap(refSnap, refEntry.rootIndex),
+                                outsideCall: this.isOutsideCallInSnap(refSnap, id),
+                                scale: 1,
+                                alpha: 1,
+                                parentId: dB.pId,
+                                parentX: pX,
+                                parentY: pY,
+                                side: dB.side,
+                                hasLeft: Boolean(refNode.left),
+                                hasRight: Boolean(refNode.right),
+                                unassignedLeft: Boolean(refNode.unassignedLeft),
+                                unassignedRight: Boolean(refNode.unassignedRight)
+                            });
+                        } else if (dB && !dA) {
+                            const refNode = dB.node;
+                            let pX, pY;
+                            if (dB.pId !== null) {
+                                const pdB = mapB.get(dB.pId);
+                                const pdA = mapA.get(dB.pId);
+                                if (pdA && pdB) {
+                                    pX = pdA.x + (pdB.x - pdA.x) * t;
+                                    pY = pdA.y + (pdB.y - pdA.y) * t;
+                                } else if (pdB) {
+                                    pX = pdB.x;
+                                    pY = pdB.y;
+                                }
+                            }
+
+                            result.push({
+                                id,
+                                x: dB.x,
+                                y: dB.y,
+                                val: refNode.val,
+                                weight: refNode.weight,
+                                leftWeight: dB.leftWeight,
+                                rightWeight: dB.rightWeight,
+                                depth: dB.depth,
+                                isEmptySlot: refNode.isEmptySlot,
+                                isTree2: snapB.tree2Ids.has(id),
+                                colorKey: snapB.highlights.get(id) || null,
+                                highlightWeight: snapB.weightHighlights.has(id),
+                                slotLabel: snapB.slotLabels.get(id) || null,
+                                inactive: this.isInactiveInSnap(snapB, dB.rootIndex),
+                                outsideCall: this.isOutsideCallInSnap(snapB, id),
+                                scale: 0.45 + 0.55 * t,
+                                alpha: Math.min(1, t * 1.4),
+                                parentId: dB.pId,
+                                parentX: pX,
+                                parentY: pY,
+                                side: dB.side,
+                                hasLeft: Boolean(refNode.left),
+                                hasRight: Boolean(refNode.right),
+                                unassignedLeft: Boolean(refNode.unassignedLeft),
+                                unassignedRight: Boolean(refNode.unassignedRight)
+                            });
+                        } else if (dA && !dB) {
+                            const refNode = dA.node;
+                            let pX, pY;
+                            if (dA.pId !== null) {
+                                const pdA = mapA.get(dA.pId);
+                                if (pdA) { pX = pdA.x; pY = pdA.y; }
+                            }
+                            const isEmpty = refNode.isEmptySlot;
+
+                            result.push({
+                                id,
+                                x: dA.x,
+                                y: dA.y,
+                                val: refNode.val,
+                                weight: refNode.weight,
+                                leftWeight: dA.leftWeight,
+                                rightWeight: dA.rightWeight,
+                                depth: dA.depth,
+                                isEmptySlot: isEmpty,
+                                isTree2: snapA.tree2Ids.has(id),
+                                colorKey: isEmpty ? null : 'DELETE',
+                                highlightWeight: false,
+                                slotLabel: snapA.slotLabels.get(id) || null,
+                                inactive: this.isInactiveInSnap(snapA, dA.rootIndex),
+                                outsideCall: this.isOutsideCallInSnap(snapA, id),
+                                scale: isEmpty ? Math.max(0.4, 1 - t * 0.5) : Math.max(0, 1 - t * 0.85),
+                                alpha: Math.max(0, 1 - t * (isEmpty ? 1.4 : 1)),
+                                parentId: dA.pId,
+                                parentX: pX,
+                                parentY: pY,
+                                side: dA.side,
+                                hasLeft: Boolean(refNode.left),
+                                hasRight: Boolean(refNode.right),
+                                unassignedLeft: Boolean(refNode.unassignedLeft),
+                                unassignedRight: Boolean(refNode.unassignedRight)
+                            });
+                        }
+                    });
+
+                    return result;
+                }
+
+                flattenForest(snap) {
+                    const res = [];
+                    const walk = (n, p, side) => {
+                        if (!n) return;
+                        const pos = snap.layout.get(n.id);
+                        if (!pos) return;
+                        const pPos = p ? snap.layout.get(p.id) : null;
+
+                        res.push({
+                            id: n.id,
+                            x: pos.x,
+                            y: pos.y,
+                            val: n.val,
+                            weight: n.weight,
+                            leftWeight: pos.leftWeight,
+                            rightWeight: pos.rightWeight,
+                            depth: pos.depth,
+                            isEmptySlot: n.isEmptySlot,
+                            isTree2: snap.tree2Ids.has(n.id),
+                            colorKey: snap.highlights.get(n.id) || null,
+                            highlightWeight: snap.weightHighlights.has(n.id),
+                            slotLabel: snap.slotLabels.get(n.id) || null,
+                            inactive: this.isInactiveInSnap(snap, pos.rootIndex),
+                            outsideCall: this.isOutsideCallInSnap(snap, n.id),
+                            scale: 1,
+                            alpha: 1,
+                            parentId: p ? p.id : null,
+                            parentX: pPos ? pPos.x : undefined,
+                            parentY: pPos ? pPos.y : undefined,
+                            side,
+                            hasLeft: Boolean(n.left),
+                            hasRight: Boolean(n.right),
+                            unassignedLeft: Boolean(n.unassignedLeft),
+                            unassignedRight: Boolean(n.unassignedRight)
+                        });
+                        walk(n.left, n, 'L');
+                        walk(n.right, n, 'R');
+                    };
+                    (snap.roots || []).forEach(r => walk(r, null, null));
+                    return res;
+                }
+
+                easeInOut(t) {
+                    return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+                }
+            }
+
+            /* =================================================================
+             * 5. APPLICATION CONTROLLER (UI & ORCHESTRATION)
+             * ================================================================= */
+            const app = {
+                heap: new MaxiphobicHeap(),
+                viz: null,
+                isDark: false,
+                logs: [],
+
+                init() {
+                    const canvas = document.getElementById('treeCanvas');
+                    this.viz = new Visualizer(canvas, {
+                        theme: THEMES.light,
+                        callbacks: {
+                            onStatus: text => {
+                                document.getElementById('status-text').innerText = text;
+                            },
+                            onNodeClick: node => {
+                                document.getElementById('inputValue').value = node.val;
+                                this.viz.setStatus(
+                                    `Selected node ${node.val} (Weight: ${node.weight}, L: ${node.leftWeight}, R: ${node.rightWeight})`
+                                );
+                            },
+                            onStateChange: info => this.syncPlaybackUI(info),
+                            onSnapshotChange: root => this.updateTreeStats(root)
+                        }
+                    });
+
+                    this.bindUIEvents();
+                    this.updateTreeStats(this.heap.root);
+                    this.updateUndoButton();
+                },
+
+                bindUIEvents() {
+                    const inp = document.getElementById('inputValue');
+                    inp.addEventListener('keydown', e => {
+                        if (e.key === 'Enter') this.handleInsert();
+                    });
+
+                    document.getElementById('btnInsert').addEventListener('click', () => this.handleInsert());
+                    document.getElementById('btnDelete').addEventListener('click', () => this.handleDeleteMin());
+                    document.getElementById('btnGetMin').addEventListener('click', () => this.handleGetMin());
+                    document.getElementById('btnMerge').addEventListener('click', () => this.handleMergeScenario());
+                    document.getElementById('btnRandomBuild').addEventListener('click', () => this.handleRandomBuild());
+                    document.getElementById('btnBottomUp').addEventListener('click', () => this.handleBottomUpBuild());
+                    document.getElementById('btnUndo').addEventListener('click', () => this.handleUndo());
+                    document.getElementById('btnClear').addEventListener('click', () => this.handleClear());
+
+                    document.getElementById('speedSlider').addEventListener('input', e => {
+                        const val = parseFloat(e.target.value);
+                        document.getElementById('speedLabel').innerText = val.toFixed(2).replace(/\.00$/, '.0') + 'x';
+                        this.viz.setSpeed(val);
+                    });
+
+                    document.getElementById('btnPause').addEventListener('click', () => this.viz.togglePause());
+                    document.getElementById('btnStepBack').addEventListener('click', () => this.viz.stepBackward());
+                    document.getElementById('btnStepFwd').addEventListener('click', () => this.viz.stepForward());
+                    document.getElementById('btnSkip').addEventListener('click', () => this.viz.skipToEnd());
+
+                    document.getElementById('chkShowNulls').addEventListener('change', e => {
+                        this.viz.setShowNulls(e.target.checked);
+                    });
+                    document.getElementById('chkAutoFit').addEventListener('change', e => {
+                        this.viz.setAutoFit(e.target.checked);
+                    });
+                    document.getElementById('chkImplView').addEventListener('change', e => {
+                        const enabled = e.target.checked;
+                        document.getElementById('legend').classList.toggle('struct-mode', enabled);
+                        this.viz.setStructView(enabled);
+                    });
+
+                    document.getElementById('btnZoomIn').addEventListener('click', () => this.viz.zoomBy(1.25));
+                    document.getElementById('btnZoomOut').addEventListener('click', () => this.viz.zoomBy(0.8));
+                    document.getElementById('btnFitView').addEventListener('click', () => this.viz.fitCurrentTree());
+
+                    document.getElementById('btnToggleLegend').addEventListener('click', () => {
+                        const legend = document.getElementById('legend');
+                        const collapsed = legend.classList.toggle('collapsed');
+                        document.getElementById('btnToggleLegend').innerText = collapsed ? '+' : '−';
+                    });
+
+                    document.getElementById('btnDrawer').addEventListener('click', () => {
+                        document.getElementById('info-drawer').classList.toggle('open');
+                    });
+
+                    document.getElementById('btnClearLog').addEventListener('click', () => {
+                        this.logs = [];
+                        this.renderLog();
+                    });
+
+                    document.getElementById('btnTheme').addEventListener('click', () => this.toggleTheme());
+                    document.getElementById('btnHelp').addEventListener('click', () => this.toggleModal(true));
+                    document.getElementById('btnCloseModal').addEventListener('click', () => this.toggleModal(false));
+
+                    window.addEventListener('click', e => {
+                        const modal = document.getElementById('helpModal');
+                        if (e.target === modal) this.toggleModal(false);
+                    });
+
+                    window.addEventListener('keydown', e => {
+                        const modalOpen = document.getElementById('helpModal').style.display === 'block';
+                        if (e.key === 'Escape' && modalOpen) {
+                            this.toggleModal(false);
+                            return;
+                        }
+                        if (document.activeElement === inp || modalOpen) return;
+
+                        if (e.code === 'Space') {
+                            if (!document.getElementById('btnPause').disabled) {
+                                e.preventDefault();
+                                this.viz.togglePause();
+                            }
+                        } else if (e.key === 'ArrowRight') {
+                            if (!document.getElementById('btnStepFwd').disabled) this.viz.stepForward();
+                        } else if (e.key === 'ArrowLeft') {
+                            if (!document.getElementById('btnStepBack').disabled) this.viz.stepBackward();
+                        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+                            e.preventDefault();
+                            if (!document.getElementById('btnUndo').disabled) this.handleUndo();
+                        }
+                    });
+                },
+
+                toggleTheme() {
+                    this.isDark = !this.isDark;
+                    document.body.classList.toggle('dark', this.isDark);
+                    this.viz.setTheme(this.isDark ? THEMES.dark : THEMES.light);
+                    document.getElementById('btnTheme').innerText = this.isDark ? 'Light' : 'Dark';
+                },
+
+                toggleModal(show) {
+                    const m = document.getElementById('helpModal');
+                    const open = show !== undefined ? show : m.style.display !== 'block';
+                    m.style.display = open ? 'block' : 'none';
+                },
+
+                addLog(entry) {
+                    const time = new Date().toLocaleTimeString([], {
+                        hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit'
+                    });
+                    this.logs.unshift(`[${time}] ${entry}`);
+                    if (this.logs.length > 40) this.logs.pop();
+                    this.renderLog();
+                },
+
+                renderLog() {
+                    const list = document.getElementById('op-log');
+                    list.innerHTML = '';
+                    this.logs.forEach(item => {
+                        const li = document.createElement('li');
+                        li.textContent = item;
+                        list.appendChild(li);
+                    });
+                },
+
+                parseInputValues() {
+                    const inp = document.getElementById('inputValue');
+                    const raw = inp.value.trim();
+                    if (!raw) {
+                        this.flashInputError('Please enter an integer first.');
+                        return null;
+                    }
+
+                    const parts = raw.split(/[\s,;]+/).filter(Boolean);
+                    const values = [];
+                    for (const p of parts) {
+                        if (!/^-?\d+$/.test(p)) {
+                            this.flashInputError(`Invalid integer: "${p}"`);
+                            return null;
+                        }
+                        const num = parseInt(p, 10);
+                        if (num < -9999 || num > 99999) {
+                            this.flashInputError('Values must be between -9999 and 99999.');
+                            return null;
+                        }
+                        values.push(num);
+                    }
+                    return values;
+                },
+
+                flashInputError(msg) {
+                    const inp = document.getElementById('inputValue');
+                    inp.classList.add('input-error');
+                    this.viz.setStatus(msg);
+                    setTimeout(() => inp.classList.remove('input-error'), 900);
+                },
+
+                syncPlaybackUI({ state, isPaused, isBusy, index, total }) {
+                    const mutatingIds = [
+                        'btnInsert', 'btnDelete', 'btnGetMin', 'btnMerge',
+                        'btnRandomBuild', 'btnBottomUp', 'btnClear'
+                    ];
+                    mutatingIds.forEach(id => {
+                        document.getElementById(id).disabled = isBusy;
+                    });
+
+                    document.getElementById('btnUndo').disabled = isBusy || this.heap.history.length === 0;
+
+                    const hasSteps = total > 1;
+                    const atEnd = index >= total - 1 && state === 'IDLE';
+                    document.getElementById('btnPause').disabled = !hasSteps || atEnd;
+                    document.getElementById('btnPause').innerText = isPaused ? 'Resume' : 'Pause';
+                    document.getElementById('btnStepBack').disabled = !hasSteps || (index === 0 && state === 'IDLE');
+                    document.getElementById('btnStepFwd').disabled = !hasSteps || atEnd;
+                    document.getElementById('btnSkip').disabled = !hasSteps || atEnd;
+
+                    document.getElementById('step-counter').innerText =
+                        total > 1 ? `Step: ${Math.min(index + 1, total)}/${total}` : 'Step: -';
+                },
+
+                updateTreeStats(root) {
+                    const count = TreeUtils.getWeight(root);
+                    const height = TreeUtils.getHeight(root);
+                    const minVal = root ? root.val : '-';
+                    document.getElementById('tree-stats').innerText = `Nodes: ${count} | Height: ${height} | Min: ${minVal}`;
+
+                    const { inorder, preorder, postorder, level } = TreeUtils.getTraversals(root);
+                    document.getElementById('trav-level').innerText = level.length ? level.join(', ') : '-';
+                    document.getElementById('trav-preorder').innerText = preorder.length ? preorder.join(', ') : '-';
+                    document.getElementById('trav-inorder').innerText = inorder.length ? inorder.join(', ') : '-';
+                    document.getElementById('trav-postorder').innerText = postorder.length ? postorder.join(', ') : '-';
+                },
+
+                updateUndoButton() {
+                    document.getElementById('btnUndo').disabled =
+                        this.viz.isBusy() || this.heap.history.length === 0;
+                },
+
+                createRandomTree(n) {
+                    const silent = { emit() {} };
+                    const tempHeap = new MaxiphobicHeap();
+                    for (let i = 0; i < n; i++) {
+                        tempHeap.insert(Math.floor(Math.random() * 99) + 1, silent);
+                    }
+                    return tempHeap.root;
+                },
+
+                runOp(fn, { instant = false, logText = null, recordHistory = true, resetBefore = false, initialText = null } = {}) {
+                    if (this.viz.isBusy()) return;
+
+                    const prevRoot = this.heap.root;
+                    if (resetBefore) {
+                        this.heap.clear();
+                    }
+
+                    const initialRoots = this.heap.root ? [this.heap.root] : [];
+                    const recorder = new SnapshotRecorder(initialRoots, this.heap.root, initialText);
+                    const result = fn(recorder);
+
+                    if (recordHistory) {
+                        this.heap.pushHistory(prevRoot);
+                    }
+
+                    this.viz.enqueueOperation(recorder.snapshots, instant);
+                    this.updateUndoButton();
+
+                    const msg = typeof logText === 'function' ? logText(result) : logText;
+                    if (msg) this.addLog(msg);
+                },
+
+                handleInsert() {
+                    const values = this.parseInputValues();
+                    if (!values) return;
+                    const instant = document.getElementById('chkInstant').checked;
+                    document.getElementById('inputValue').value = '';
+
+                    this.runOp(recorder => {
+                        const prefixFn = val => values.length > 1 ? `Insert ${val}: ` : '';
+                        for (const val of values) {
+                            this.heap.insert(val, recorder, prefixFn(val));
+                        }
+                        recorder.emit(this.heap.root ? [this.heap.root] : [], {
+                            statsRoot: this.heap.root,
+                            text: this.heap.root ? `Inserted ${values.join(', ')}. Ready.` : 'Ready.'
+                        });
+                    }, {
+                        instant,
+                        recordHistory: true,
+                        logText: `Insert: ${values.join(', ')}`
+                    });
+                },
+
+                handleDeleteMin() {
+                    const instant = document.getElementById('chkInstant').checked;
+                    this.runOp(recorder => this.heap.deleteMin(recorder), {
+                        instant,
+                        recordHistory: true,
+                        logText: removed => removed !== null ? `Delete Min (${removed})` : null
+                    });
+                },
+
+                handleGetMin() {
+                    const instant = document.getElementById('chkInstant').checked;
+                    this.runOp(recorder => this.heap.minimum(recorder), {
+                        instant,
+                        recordHistory: false,
+                        logText: minVal => minVal !== null ? `Minimum -> ${minVal}` : null
+                    });
+                },
+
+                handleMergeScenario() {
+                    const instant = document.getElementById('chkInstant').checked;
+                    this.runOp(recorder => {
+                        // Always generate two brand new random heaps on every Merge click
+                        const h1 = this.createRandomTree(6);
+                        const h2 = this.createRandomTree(5);
+                        const tree2Ids = TreeUtils.collectIds(h2);
+
+                        this.heap.root = this.heap.mergeWithSteps(h1, h2, recorder, {
+                            tree2Ids,
+                            statsRoot: null
+                        });
+
+                        recorder.emit([this.heap.root], {
+                            statsRoot: this.heap.root,
+                            text: 'Merge complete. Ready.'
+                        });
+                    }, {
+                        instant,
+                        recordHistory: true,
+                        resetBefore: true,
+                        initialText: 'Generated two new random heaps to merge.',
+                        logText: 'Merged two new random heaps'
+                    });
+                },
+
+                handleRandomBuild() {
+                    const instant = document.getElementById('chkInstant').checked;
+                    const vals = Array.from({ length: 9 }, () => Math.floor(Math.random() * 99) + 1);
+
+                    this.runOp(recorder => {
+                        for (const val of vals) {
+                            this.heap.insert(val, recorder, `Insert ${val}: `);
+                        }
+                        recorder.emit([this.heap.root], {
+                            statsRoot: this.heap.root,
+                            text: 'Random Heap Ready.'
+                        });
+                    }, {
+                        instant,
+                        recordHistory: true,
+                        resetBefore: true,
+                        initialText: 'Start Sequential Build O(n log n)',
+                        logText: `Build Random (${vals.join(', ')})`
+                    });
+                },
+
+                handleBottomUpBuild() {
+                    if (this.viz.isBusy()) return;
+                    const instant = document.getElementById('chkInstant').checked;
+                    const prevRoot = this.heap.root;
+                    this.heap.clear();
+
+                    const count = 12;
+                    const vals = Array.from({ length: count }, () => Math.floor(Math.random() * 99) + 1);
+                    const queue = vals.map(v => new Node(v));
+
+                    const initTree2Ids = new Set();
+                    queue.forEach((n, i) => {
+                        if (i % 2 === 1) initTree2Ids.add(n.id);
+                    });
+
+                    const recorder = new SnapshotRecorder(
+                        queue,
+                        null,
+                        'Initial Queue of 1-node Heaps (Bottom-Up O(n))'
+                    );
+                    recorder.snapshots[0].tree2Ids = initTree2Ids;
+                    recorder.snapshots[0].shouldFit = true;
+
+                    while (queue.length > 1) {
+                        const h1 = queue.shift();
+                        const h2 = queue.shift();
+                        const rest = [...queue];
+
+                        const pairTree2Ids = TreeUtils.collectIds(h2);
+                        rest.forEach((r, idx) => {
+                            if (idx % 2 === 1) TreeUtils.collectIds(r, pairTree2Ids);
+                        });
+
+                        recorder.emit([h1, h2, ...rest], {
+                            statsRoot: null,
+                            tree2Ids: pairTree2Ids,
+                            focusIndices: [0, 1],
+                            shouldFit: true,
+                            pause: 0.45,
+                            text: `Focusing on front pair (${h1.val}, ${h2.val})...`
+                        });
+
+                        const merged = this.heap.mergeWithSteps(h1, h2, recorder, {
+                            tree2Ids: TreeUtils.collectIds(h2),
+                            shouldFit: true,
+                            speedScale: 2.6,
+                            msgPrefix: 'Merging Pair: ',
+                            statsRoot: null
+                        });
+
+                        if (rest.length > 0) {
+                            const queueTree2Ids = new Set();
+                            rest.forEach((r, idx) => {
+                                if (idx % 2 === 0) TreeUtils.collectIds(r, queueTree2Ids);
+                            });
+
+                            recorder.emit([merged, ...rest], {
+                                statsRoot: null,
+                                tree2Ids: queueTree2Ids,
+                                focusIndices: [0],
+                                shouldFit: true,
+                                pause: 0.45,
+                                text: `Pair merged (root ${merged.val}). Enqueuing at back...`
+                            });
+
+                            recorder.emit([merged, ...rest], {
+                                statsRoot: null,
+                                tree2Ids: queueTree2Ids,
+                                shouldFit: true,
+                                pause: 0.45,
+                                text: 'Zooming out to queue...'
+                            });
+
+                            queue.push(merged);
+                            recorder.emit(queue, {
+                                statsRoot: null,
+                                tree2Ids: queueTree2Ids,
+                                shouldFit: true,
+                                pause: 0.45,
+                                text: 'Moved merged heap to end of queue.'
+                            });
+                        } else {
+                            queue.push(merged);
+                        }
+                    }
+
+                    this.heap.root = queue[0];
+                    recorder.emit([this.heap.root], {
+                        statsRoot: this.heap.root,
+                        shouldFit: true,
+                        text: 'Bottom-Up Build complete. Ready.'
+                    });
+
+                    this.heap.pushHistory(prevRoot);
+                    this.viz.enqueueOperation(recorder.snapshots, instant);
+                    this.updateUndoButton();
+                    this.addLog(`Build Bottom-Up (${vals.join(', ')})`);
+                },
+
+                handleUndo() {
+                    if (this.viz.isBusy() || this.heap.history.length === 0) return;
+
+                    const prevRoot = this.heap.root;
+                    const restored = this.heap.restoreFromHistory();
+
+                    const recorder = new SnapshotRecorder(prevRoot ? [prevRoot] : [], prevRoot);
+                    recorder.emit(restored ? [restored] : [], {
+                        statsRoot: restored,
+                        text: 'Undo successful.'
+                    });
+
+                    this.viz.enqueueOperation(recorder.snapshots, false);
+                    this.updateUndoButton();
+                    this.addLog('Undo');
+                },
+
+                handleClear() {
+                    if (this.viz.isBusy()) return;
+
+                    const prevRoot = this.heap.root;
+                    if (prevRoot !== null) {
+                        this.heap.clear();
+                        this.heap.pushHistory(prevRoot);
+                        this.addLog('Cleared heap');
+                    }
+                    this.viz.reset('Heap cleared. Ready.');
+                    this.updateUndoButton();
+                }
+            };
+
+            window.addEventListener('DOMContentLoaded', () => app.init());
+        })();
+    </script>
+</body>
+
+</html>
