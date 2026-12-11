@@ -6,11 +6,11 @@
   sortedarrayset.descriptor = {
     id: 'sortedarrayset',
     shortLabel: 'SortedArraySet',
-    fullTitle: 'SortedArraySet · Sorted Reference Array & Binary Search',
-    subtitle: 'Sorted unique elements with binary-search Finder, shifting inserts/deletes & two-pointer set merges',
+    fullTitle: 'SortedArraySet<T> · Sorted Array Set',
+    subtitle: 'Generic ordered set of unique elements using a binary-search Finder, shifting updates, capacity doubling, and O(n + m) set merges',
     drawerTitle: 'SortedArraySet State',
     defaultStatus: 'Ready. Wheel/Pinch to Zoom, Drag to Pan, Click an item to copy its value.',
-    helpTitle: 'SortedArraySet (Sorted Array Set & Binary Search)',
+    helpTitle: 'SortedArraySet<T>',
     getLegendItems() {
       return [
         { id: 'sas-set', label: 'set / finder / iterator ref', swatchKind: 'colorBox', colorKey: 'HANDLE_BG' },
@@ -25,32 +25,35 @@
     },
     helpSections: [
       {
-        title: 'Sorted Array Invariant & Binary Search',
+        title: 'Data Structure',
         paragraphs: [
-          'SortedArraySet stores unique comparable references in strictly ascending order inside elements[0 .. size - 1]. Lookups instantiate a binary-search Finder holding left, mid, and right bounds.'
-        ]
-      },
-      {
-        title: 'Two-Pointer Merge Algorithms',
-        bullets: [
-          {
-            lead: 'Union / Intersection / Difference:',
-            text: 'Walk set1 (elements) and set2 simultaneously with indices elem1 and elem2 in linear O(n + m) time without duplicates, doubling result capacity automatically when needed.'
-          },
-          {
-            lead: 'Batch Insert / Delete:',
-            text: 'Enter comma- or space-separated integers (e.g. 5, 12, 19) to trace each Finder lookup, reference shift, and GC update sequentially.'
-          }
+          'SortedArraySet<T> is a generic ordered set storing unique comparable elements of type T in strictly ascending order inside elements[0 .. size − 1].',
+          'Lookups use a binary-search Finder over the sorted array; sample values displayed in the UI are illustrative comparable elements.'
         ]
       },
       {
         title: 'Operations & Complexity',
         bullets: [
-          { lead: 'Contains(x):', text: 'Binary search via Finder (left, mid, right)', complexity: 'O(log n)' },
-          { lead: 'Insert(x):', text: 'Binary search + right shift of trailing references', complexity: 'O(n)' },
-          { lead: 'Delete(x):', text: 'Binary search + left shift and nulling unused slot', complexity: 'O(n)' },
-          { lead: 'Iterate / Clear:', text: 'Linear scan from 0 to size - 1', complexity: 'O(n)' },
-          { lead: 'Union / Intersection / Difference:', text: 'Linear two-pointer sorted merge', complexity: 'O(n + m)' }
+          { lead: 'Empty(cap):', text: 'Allocates an empty sorted set with the given initial array capacity.', complexity: 'O(1)' },
+          { lead: 'Contains(x):', text: 'Binary search via Finder (left, mid, right) returning whether x is present.', complexity: 'O(log n)' },
+          { lead: 'Minimum() / Maximum():', text: 'Returns the smallest or largest element directly from elements[0] or elements[size − 1].', complexity: 'O(1)' },
+          { lead: 'Insert(x):', text: 'Binary search via Finder; if absent, ensures capacity, shifts trailing references right, and writes x at Finder.index.', complexity: 'O(n)' },
+          { lead: 'Delete(x):', text: 'Binary search via Finder; if found, shifts trailing references left and nulls the unused slot.', complexity: 'O(n)' },
+          { lead: 'Iterate() / Clear():', text: 'Visits or clears all references from index 0 to size − 1.', complexity: 'O(n)' },
+          { lead: 'Union / Intersection / Difference:', text: 'Two-pointer linear merge across set1 and set2 producing a sorted result without duplicates.', complexity: 'O(n + m)' }
+        ]
+      },
+      {
+        title: 'Memory Concepts',
+        bullets: [
+          {
+            lead: 'Binary-search Finder:',
+            text: 'Tracks left, mid, and right bounds plus found/index; when found is false, index marks the exact sorted insertion slot.'
+          },
+          {
+            lead: 'Capacity doubling & GC (×):',
+            text: 'When size == capacity on insertion or merge, a 2× array is allocated and references are copied before reclaiming the old array; deletions and clear null out unused slots.'
+          }
         ]
       }
     ]

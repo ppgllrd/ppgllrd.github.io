@@ -189,6 +189,24 @@
         });
       };
 
+      const handleMinimum = () => {
+        if (engine.isBusy()) return;
+        if (!(getState()?.values?.length > 0)) return;
+        runOp(m => m.minimum(), {
+          recordHistory: false,
+          logText: r => (r.result != null ? `Minimum -> ${r.result}` : 'Minimum')
+        });
+      };
+
+      const handleMaximum = () => {
+        if (engine.isBusy()) return;
+        if (!(getState()?.values?.length > 0)) return;
+        runOp(m => m.maximum(), {
+          recordHistory: false,
+          logText: r => (r.result != null ? `Maximum -> ${r.result}` : 'Maximum')
+        });
+      };
+
       const handleIterate = () => {
         if (engine.isBusy()) return;
         const sz = (getState()?.values || []).length;
@@ -266,6 +284,18 @@
         title: 'Check membership using binary search',
         onClick: handleContains
       });
+      const minimumBtn = ui.createBtn({
+        label: 'Minimum',
+        color: 'sky',
+        title: 'Return smallest element in O(1) via elements[0]',
+        onClick: handleMinimum
+      });
+      const maximumBtn = ui.createBtn({
+        label: 'Maximum',
+        color: 'sky',
+        title: 'Return largest element in O(1) via elements[size - 1]',
+        onClick: handleMaximum
+      });
       const iterateBtn = ui.createBtn({
         label: 'Iterate',
         color: 'teal',
@@ -320,6 +350,8 @@
         insertBtn,
         deleteBtn,
         containsBtn,
+        minimumBtn,
+        maximumBtn,
         iterateBtn,
         emptyBtn,
         clearBtn,
@@ -335,6 +367,8 @@
         insertBtn,
         deleteBtn,
         containsBtn,
+        minimumBtn,
+        maximumBtn,
         iterateBtn,
         ui.createDivider(),
         emptyBtn,
@@ -364,6 +398,8 @@
           const emptyHint = 'Disabled: the set is empty.';
           ui.setBtnAvailability(deleteBtn, isBusy, isEmpty, emptyHint);
           ui.setBtnAvailability(containsBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(minimumBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(maximumBtn, isBusy, isEmpty, emptyHint);
           ui.setBtnAvailability(iterateBtn, isBusy, isEmpty, emptyHint);
           ui.setBtnAvailability(clearBtn, isBusy, isEmpty, 'Disabled: the set is already empty.');
           undoBtn.disabled = isBusy || !canUndo;

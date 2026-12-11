@@ -7,8 +7,8 @@
     id: 'dft',
     title: 'DFTPaths<V>',
     shortLabel: 'DFT (Graphs)',
-    fullTitle: 'DFTPaths<V> · Depth-First Traversal',
-    subtitle: 'Undirected graph depth-first traversal with stack, spanning tree, parentOf dictionary, and pathTo',
+    fullTitle: 'DFTPaths<V> · Depth-First Graph Traversal',
+    subtitle: 'Generic depth-first traversal on undirected graphs with explicit edge stack, spanning tree, parentOf dictionary, and path reconstruction',
     drawerTitle: 'Inspector',
     defaultStatus: 'Slides (A–H) ready. Choose a source vertex and click Run DFT.',
 
@@ -68,71 +68,46 @@
       ];
     },
 
-    helpTitle: 'DFTPaths<V> · Depth-First Traversal',
+    helpTitle: 'DFTPaths<V>',
     helpSections: [
       {
-        title: 'Overview',
+        title: 'Data Structure',
         paragraphs: [
-          'Depth-First Traversal (DFTPaths<V>) systematically explores an undirected graph G = (V, E) starting from a source vertex s. It follows each branch as deep as possible before backtracking using an explicit LIFO stack of pending directed edges (v → w).',
-          'As it runs, DFT produces three synchronized outputs: the visited traversal order, a spanning tree rooted at s for the connected component of s, and a parentOf dictionary that allows reconstructing a path from s to any reachable vertex.'
+          'DFTPaths<V> implements Depth-First Traversal over a generic graph G = (V, E) whose vertices have type V, starting from a chosen source vertex s.',
+          'Using an explicit LIFO stack of pending directed edges (v → w), it explores each branch deeply before backtracking and produces a visited order, a spanning tree for the connected component of s, and a parentOf dictionary.'
         ]
       },
       {
-        title: 'How the Algorithm Works',
+        title: 'Operations & Complexity',
         bullets: [
           {
-            lead: '1. Initialization:',
-            text: 'Set visited ← ∅, traversal ← [], parentOf ← ∅, and push the initial dummy edge (null → source) onto the empty stack.'
+            lead: 'Run DFT (DFTPaths(s)):',
+            text: 'Pushes (null → s), repeatedly pops (v → w), and when w ∉ visited marks w visited, records (w → v) in parentOf, adds v–w to the spanning tree, and pushes unvisited incident edges.',
+            complexity: 'Time O(|V| + |E|), Space O(|V| + |E|)'
           },
           {
-            lead: '2. Pop next edge:',
-            text: 'While the stack is not empty, pop the top directed edge (v → w) into Edge.'
-          },
-          {
-            lead: '3. Visited test:',
-            text: 'If w ∈ visited, discard (v → w) and skip the body of the if-statement (duplicate edges arise when multiple paths reach w before it is popped).'
-          },
-          {
-            lead: '4. Visit vertex:',
-            text: 'If w ∉ visited, mark w visited (flashing on the graph), append w to traversal, insert (w → v) into parentOf, and add edge v–w to the Spanning Tree (when v ≠ null).'
-          },
-          {
-            lead: '5. Push adjacent edges:',
-            text: 'For each unvisited neighbor u ∈ adj(w) \\ visited, highlight the edge w–u cumulatively and push (w → u) onto the stack one by one. Neighbors are pushed in reverse alphabetical order so the alphabetically smallest neighbor sits on top.'
-          }
-        ]
-      },
-      {
-        title: 'Complexity (Adjacency Lists)',
-        bullets: [
-          {
-            lead: 'Time — DFT(source):',
-            text: 'Each vertex is visited and expanded at most once, and each undirected edge {v, w} is inspected at most twice (once from each endpoint), pushing and popping at most 2|E| edges. Assuming O(1) expected set/dictionary operations: ',
-            complexity: 'O(|V| + |E|)'
-          },
-          {
-            lead: 'Space — DFT(source):',
-            text: 'Visited set, traversal list, and parentOf hold up to |V| items; the explicit edge stack can hold up to O(|E|) pending edges in dense graphs: ',
-            complexity: 'O(|V| + |E|)'
-          },
-          {
-            lead: 'Time — pathTo(dest):',
-            text: 'Follows parentOf links backward from dest to source (at most |V| − 1 hops) and reverses the sequence: ',
+            lead: 'Path To (pathTo(dest)):',
+            text: 'Follows parentOf links backward from dest to source across the spanning tree and reverses the vertex sequence.',
             complexity: 'O(|V|)'
+          },
+          {
+            lead: 'Reset:',
+            text: 'Clears the traversal, stack, spanning tree, parentOf dictionary, and highlighted paths.',
+            complexity: 'O(1)'
           }
         ]
       },
       {
-        title: 'Path Reconstruction & Disconnected Graphs',
-        paragraphs: [
-          'After running DFT, select any destination vertex (or click a visited node in the graph) to animate backward path reconstruction via parentOf across the Graph, Spanning Tree, and Dictionary. Tap empty canvas space to clear the highlighted path.',
-          'Note that DFT paths are not guaranteed to have the fewest edges (use Breadth-First Traversal for shortest unweighted paths). On disconnected graphs, DFT visits only the connected component containing source.'
-        ]
-      },
-      {
-        title: 'Canvas & View Options',
-        paragraphs: [
-          'All canvas zones stay in fixed positions so the camera never jumps mid-animation. Toggle Pseudocode in View Options to hide the syntax-highlighted code and expand Stack, Graph, and Traversal into the reclaimed space.'
+        title: 'Memory Concepts',
+        bullets: [
+          {
+            lead: 'Auxiliary traversal structures:',
+            text: 'Maintains a visited set, a traversal sequence, a parentOf<V, V> dictionary, and a LIFO edge stack holding up to O(|E|) candidate edges in dense graphs.'
+          },
+          {
+            lead: 'Connected components:',
+            text: 'Only vertices reachable from source enter visited and parentOf; paths found by DFT are valid component paths rather than guaranteed shortest unweighted paths.'
+          }
         ]
       }
     ]

@@ -265,7 +265,7 @@ test('BFT cumulative enqueues, queue animations, circleFlash without blue ring, 
   // Descriptor contract
   assert.equal(domain.descriptor.drawerTitle, 'Inspector');
   assert.ok(typeof domain.descriptor.helpTitle === 'string' && domain.descriptor.helpTitle.length > 0);
-  assert.ok(Array.isArray(domain.descriptor.helpSections) && domain.descriptor.helpSections.length >= 4);
+  assert.equal(domain.descriptor.helpSections?.length, 3);
   assert.ok(JSON.stringify(domain.descriptor.helpSections).includes('O(|V| + |E|)'));
 
   const legend = domain.descriptor.getLegendItems({}, light);

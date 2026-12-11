@@ -82,7 +82,7 @@
           el('h1', { textContent: 'AlgoStruct Studio' }),
           el('p', {
             textContent:
-              'Interactive data-structure and C-style pointer visualizers sharing a unified scene engine, step-by-step playback bar, camera navigation, and theme system.'
+              'Explore 33 interactive visualizers covering C pointer & array implementations, generic linear ADTs, priority queues, heaps, search trees, hash tables, undirected graphs, graph algorithms, and Union-Find.'
           })
         ]),
         cards

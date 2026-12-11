@@ -6,11 +6,11 @@
   leftist.descriptor = {
     id: 'leftist',
     shortLabel: 'Leftist Heap',
-    fullTitle: 'Weight-Biased Leftist Min-Heap · Crane / Tarjan Mergeable Heap',
-    subtitle: 'Right-spine recursive merge with weight-biased child swap, O(n) pairwise build & struct view',
+    fullTitle: 'Weight-Biased Leftist Min-Heap<T> · Mergeable Heap',
+    subtitle: 'Generic mergeable min-heap maintaining weight(left) ≥ weight(right) along the right spine for O(log n) merge and O(n) pairwise build',
     drawerTitle: 'Heap Traversals',
     defaultStatus: 'Ready. Wheel or pinch to zoom, drag to pan, hover node for weights.',
-    helpTitle: 'Weight-Biased Leftist Min-Heap · Algorithms & Controls',
+    helpTitle: 'Weight-Biased Leftist Min-Heap<T>',
     getLegendItems(viewOpts) {
       const structView = Boolean(viewOpts?.structView);
       const items = [
@@ -42,46 +42,29 @@
     },
     helpSections: [
       {
-        title: 'Weight-Biased Leftist Heap',
+        title: 'Data Structure',
         paragraphs: [
-          'A Weight-Biased Leftist Heap (WBLT) maintains the min-heap ordering plus the weight-biased leftist property: at every node, weight(left) >= weight(right). Because the heavier subtree always stays on the left, the right spine has at most log2(n + 1) nodes.'
+          'Weight-Biased Leftist Min-Heap<T> (WBLT) is a generic mergeable min-priority queue for comparable elements of type T satisfying both the min-heap property and weight(left) >= weight(right) at every node.',
+          'Because the heavier subtree always stays on the left, the right spine contains at most floor(log2(n + 1)) nodes, allowing two heaps to merge in logarithmic time.'
         ]
       },
       {
-        title: 'Operations & Merge Rule',
+        title: 'Operations & Complexity',
         bullets: [
-          { lead: 'Minimum:', text: 'Returns the root element directly.', complexity: 'O(1)' },
-          { lead: 'Insert:', text: 'Creates a single-node heap and merges it down the right spine.', complexity: 'O(log n)' },
-          { lead: 'Delete Min:', text: 'Removes the root and merges its Left and Right subtrees.', complexity: 'O(log n)' },
-          {
-            lead: 'Merge(H1, H2):',
-            text: 'Keeps the smaller root on top, recursively merges its Right child with the other heap along the right spine, then swaps Left ↔ Right whenever weight(left) < weight(right).',
-            complexity: 'O(log n)'
-          }
+          { lead: 'Minimum():', text: 'Reads the root element directly without restructuring.', complexity: 'O(1)' },
+          { lead: 'Insert(x):', text: 'Creates a single-node heap and merges it down the right spine.', complexity: 'O(log n)' },
+          { lead: 'Delete Min():', text: 'Removes the root and merges its left and right subtrees.', complexity: 'O(log n)' },
+          { lead: 'Merge(H1, H2):', text: 'Keeps the smaller root on top, recursively merges its right child with the other heap, updates weight, and swaps Left ↔ Right if weight(left) < weight(right).', complexity: 'O(log n)' },
+          { lead: 'Build Random:', text: 'Inserts n elements sequentially via single-node merges.', complexity: 'O(n log n)' },
+          { lead: 'Build Bottom-Up (Pairwise):', text: 'Enqueues single-node heaps and repeatedly merges adjacent pairs in rounds.', complexity: 'O(n)' },
+          { lead: 'Clear():', text: 'Drops the root reference so nodes become collectible.', complexity: 'O(1)' }
         ]
       },
       {
-        title: 'Build Algorithms',
+        title: 'Memory Concepts',
         bullets: [
-          { lead: 'Build Random (Sequential):', text: 'Inserts random elements sequentially.', complexity: 'O(n log n)' },
-          {
-            lead: 'Build Bottom-Up (Pairwise):',
-            text: 'Starts with 1-node heaps in a queue, repeatedly merges the front two, and re-enqueues the result.',
-            complexity: 'O(n)'
-          }
-        ]
-      },
-      {
-        title: 'Views & Interaction',
-        bullets: [
-          {
-            lead: 'Implementation View:',
-            text: 'Toggle Implementation to inspect the 4-cell memory strip (external value box, element pointer, yellow weight, cyan left/right pointers) and root pointer.'
-          },
-          {
-            lead: 'Hover Subtree:',
-            text: 'Hover any node when idle or paused to inspect its Left/Right weights, leftist check status, and depth.'
-          }
+          { lead: 'Node record layout:', text: 'Each heap node stores an element reference to type T, a subtree weight counter, and left/right child pointers (O(n) space).' },
+          { lead: 'Right-spine invariant & GC (×):', text: 'Top-down/single-pass weight updates keep the right spine short; deleting the root or clearing releases unreferenced nodes for GC.' }
         ]
       }
     ]

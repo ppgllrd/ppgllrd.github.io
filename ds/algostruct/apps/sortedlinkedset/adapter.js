@@ -648,6 +648,7 @@
           x: v.x,
           y: v.y,
           color: ptrCol,
+          uninitialized: v.target === UNINITIALIZED,
           target: tx != null && ty != null ? { x: tx, y: ty } : null,
           alpha: vAlpha,
           flash: Boolean(v.flash),

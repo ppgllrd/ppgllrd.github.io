@@ -969,6 +969,77 @@
       return { snapshots: snaps, nextState: cloneDomainState(this.state), result: fs.found };
     }
 
+    minimum() {
+      if (this.values.length === 0) {
+        return {
+          snapshots: [
+            this.snapshot('minimum() -> null (set is empty).', this.values, this.capacity, { pause: true }),
+            this.buildIdleSnapshot('Set is empty. Ready.')
+          ],
+          nextState: cloneDomainState(this.state),
+          result: null
+        };
+      }
+      const val = this.values[0];
+      const snaps = [
+        this.snapshot('minimum(): reading elements[0] in O(1).', this.values, this.capacity, {
+          greenArrayPointer: true,
+          flashCells: [0],
+          greenReferenceCells: [0],
+          pause: true
+        }),
+        this.snapshot(`minimum() -> ${val}.`, this.values, this.capacity, {
+          greenObjectArrows: [0],
+          flashObjects: [0],
+          pause: true
+        }),
+        this.snapshot(`minimum() = ${val}. Ready.`, this.values, this.capacity, {
+          visualOnly: true,
+          keepStatus: true
+        })
+      ];
+      return { snapshots: snaps, nextState: cloneDomainState(this.state), result: val };
+    }
+
+    maximum() {
+      if (this.values.length === 0) {
+        return {
+          snapshots: [
+            this.snapshot('maximum() -> null (set is empty).', this.values, this.capacity, { pause: true }),
+            this.buildIdleSnapshot('Set is empty. Ready.')
+          ],
+          nextState: cloneDomainState(this.state),
+          result: null
+        };
+      }
+      const lastIdx = this.values.length - 1;
+      const val = this.values[lastIdx];
+      const snaps = [
+        this.snapshot(
+          `maximum(): reading last occupied slot elements[${lastIdx}] (index size - 1) in O(1).`,
+          this.values,
+          this.capacity,
+          {
+            greenArrayPointer: true,
+            flashSize: true,
+            flashCells: [lastIdx],
+            greenReferenceCells: [lastIdx],
+            pause: true
+          }
+        ),
+        this.snapshot(`maximum() -> ${val}.`, this.values, this.capacity, {
+          greenObjectArrows: [lastIdx],
+          flashObjects: [lastIdx],
+          pause: true
+        }),
+        this.snapshot(`maximum() = ${val}. Ready.`, this.values, this.capacity, {
+          visualOnly: true,
+          keepStatus: true
+        })
+      ];
+      return { snapshots: snaps, nextState: cloneDomainState(this.state), result: val };
+    }
+
     clear() {
       const old = [...this.values];
       const work = makeDisplayStorage(this.values, this.capacity);

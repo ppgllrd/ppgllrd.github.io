@@ -6,11 +6,11 @@
   arraystack.descriptor = {
     id: 'arraystack',
     shortLabel: 'ArrayStack',
-    fullTitle: 'ArrayStack · Contiguous LIFO Stack',
-    subtitle: 'Array-backed LIFO stack with top/bottom tracking, doubling reallocation & GC clearing',
+    fullTitle: 'ArrayStack<T> · Resizable Array LIFO Stack',
+    subtitle: 'Generic LIFO stack backed by a resizable array of element references with O(1) push/pop/top, capacity doubling, and GC clearing',
     drawerTitle: 'Stack State',
     defaultStatus: 'Ready. Wheel/Pinch to Zoom, Drag to Pan, Click item to copy value.',
-    helpTitle: 'ArrayStack (Contiguous Array LIFO Stack)',
+    helpTitle: 'ArrayStack<T>',
     getLegendItems() {
       return [
         { id: 'as-stack', label: 'stack reference', swatchKind: 'colorBox', colorKey: 'HANDLE_BG' },
@@ -26,30 +26,32 @@
       {
         title: 'Data Structure',
         paragraphs: [
-          'ArrayStack stores elements contiguously at indices 0 through size - 1 inside an internal reference array (elements). Index 0 is the bottom of the stack and index size - 1 is the top.'
-        ]
-      },
-      {
-        title: 'Memory & Lifecycle',
-        bullets: [
-          {
-            lead: 'Capacity doubling:',
-            text: 'When size equals elements.length on push, a double-sized array is allocated and active references 0..size-1 are copied before writing the new top.'
-          },
-          {
-            lead: 'Garbage collection on Pop / Clear (×):',
-            text: 'Nulling the popped array slot drops the reference before decrementing size so obsolete objects can be collected.'
-          }
+          'ArrayStack<T> is a generic Last-In, First-Out (LIFO) stack backed by a resizable array (elements) of references to elements of type T and an integer size counter.',
+          'Active references occupy indices 0 (bottom) through size − 1 (top); elements[size .. capacity − 1] remain null.'
         ]
       },
       {
         title: 'Operations & Complexity',
         bullets: [
-          { lead: 'Push(x):', text: 'Stores at elements[size] and increments size (doubles when full)', complexity: 'O(1) amortized' },
-          { lead: 'Top():', text: 'Reads elements[size - 1] directly', complexity: 'O(1)' },
-          { lead: 'Pop():', text: 'Nulls elements[size - 1] and decrements size', complexity: 'O(1)' },
-          { lead: 'isEmpty() / Size():', text: 'Reads size field directly', complexity: 'O(1)' },
-          { lead: 'Clear():', text: 'Nulls all occupied slots then resets size = 0', complexity: 'O(n)' }
+          { lead: 'Empty:', text: 'Allocates an empty stack with the specified initial capacity and size = 0.', complexity: 'O(1)' },
+          { lead: 'Push(x):', text: 'Doubles array capacity if full, stores the reference at elements[size], and increments size.', complexity: 'O(1) amortized' },
+          { lead: 'Top():', text: 'Returns the element referenced by elements[size − 1] without modifying the stack.', complexity: 'O(1)' },
+          { lead: 'Pop():', text: 'Nulls elements[size − 1] (allowing GC of unreferenced objects) and decrements size.', complexity: 'O(1)' },
+          { lead: 'isEmpty() / Size():', text: 'Tests whether size == 0 or returns size directly.', complexity: 'O(1)' },
+          { lead: 'Clear():', text: 'Nulls all occupied slots 0..size − 1 and resets size = 0.', complexity: 'O(n)' }
+        ]
+      },
+      {
+        title: 'Memory Concepts',
+        bullets: [
+          {
+            lead: 'Capacity doubling:',
+            text: 'When size == elements.length on push, a 2× array is allocated, active references 0..size − 1 are copied, stack.elements is updated, and the old array becomes eligible for GC (×).'
+          },
+          {
+            lead: 'Garbage collection (×):',
+            text: 'Pop and clear explicitly assign null to unused array slots so obsolete element objects do not remain retained.'
+          }
         ]
       }
     ]

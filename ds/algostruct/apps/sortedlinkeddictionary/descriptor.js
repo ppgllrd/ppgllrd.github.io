@@ -8,7 +8,7 @@
     title: 'SortedLinkedDictionary<K, V>',
     shortLabel: 'SortedLinkedDictionary',
     fullTitle: 'SortedLinkedDictionary<K, V> · Sorted Linked Dictionary',
-    subtitle: 'Sorted linked dictionary with first & last pointers, external (key, value) Entry structs, Finder, and garbage collection',
+    subtitle: 'Generic ordered key-value dictionary in an ascending linked chain with first/last extremes, Entry<K, V> structs, Finder, and Iterator',
     drawerTitle: 'Inspector',
     defaultStatus: 'Ready.',
 
@@ -72,42 +72,32 @@
       ];
     },
 
-    helpTitle: 'SortedLinkedDictionary<K, V>: Algorithms & Controls',
+    helpTitle: 'SortedLinkedDictionary<K, V>',
     helpSections: [
       {
-        title: 'SortedLinkedDictionary Overview',
+        title: 'Data Structure',
         paragraphs: [
-          'SortedLinkedDictionary<K, V> implements an ordered key-value dictionary backed by a singly linked list kept strictly in ascending order of unique integer keys.',
-          'The header struct dict maintains three fields: first (pointer to the smallest key node), last (pointer to the largest key node), and size (total number of stored entries).'
+          'SortedLinkedDictionary<K, V> is a generic ordered key-value dictionary mapping unique comparable keys of type K to values of type V along a singly linked list kept in ascending key order.',
+          'The dict header stores first (smallest key node), last (largest key node), and size; each Node points to an Entry<K, V> holding references to its key and value objects (sample values shown are illustrative examples).'
         ]
       },
       {
-        title: 'Time & Space Complexity',
+        title: 'Operations & Complexity',
         bullets: [
-          { lead: 'minimum() / maximum():', text: 'Follow dict.first or dict.last directly to return the extreme (key, value) pair', complexity: 'O(1)' },
-          { lead: 'insert(key, value):', text: 'Locate position with Finder; update value in-place if key exists, or allocate and link newNode (updating first/last if at ends)', complexity: 'O(n)' },
-          { lead: 'delete(key):', text: 'Locate node with Finder, bypass via first or previous.next (updating last if tail), then reclaim Finder and unlinked node via GC', complexity: 'O(n)' },
-          { lead: 'valueOf(key) / isDefinedAt(key):', text: 'Linear search stopping early as soon as current.entry.key ≥ key', complexity: 'O(n)' },
-          { lead: 'iterate():', text: 'Traverse every (key, value) pair in ascending key order using current.next', complexity: 'O(n)' },
-          { lead: 'clear():', text: 'Reset first = null, last = null, size = 0 (GC reclaims unreachable nodes left to right)', complexity: 'O(1)' },
-          { lead: 'Space Complexity:', text: 'One Node, one Entry, and external Key/Value boxes per entry', complexity: 'O(n)' }
+          { lead: 'minimum() / maximum():', text: 'Follows dict.first or dict.last directly to read the extreme (key, value) pair.', complexity: 'O(1)' },
+          { lead: 'valueOf(key) / isDefinedAt(key):', text: 'Linear search via Finder stopping early once current key >= target key.', complexity: 'O(n)' },
+          { lead: 'insert(key, value):', text: 'Locates key with Finder; updates value in place if present, or links a new Node and Entry in order (updating first/last at ends).', complexity: 'O(n)' },
+          { lead: 'delete(key):', text: 'Locates node with Finder, bypasses it via first or previous.next (updating last if tail), and decrements size.', complexity: 'O(n)' },
+          { lead: 'iterate():', text: 'Traverses every (key, value) pair in ascending key order via current.next.', complexity: 'O(n)' },
+          { lead: 'clear():', text: 'Resets first = null, last = null, and size = 0.', complexity: 'O(1)' }
         ]
       },
       {
-        title: '3-Level Memory Architecture',
+        title: 'Memory Concepts',
         bullets: [
-          { lead: 'Level 1 — Node [elem | next]:', text: 'Borderless linked node with a purple elem pointer to its Entry and a cyan next pointer to the successor node (dot without arrow = null).' },
-          { lead: 'Level 2 — Entry [key | val]:', text: 'Two cyan pointer cells referencing the external key and value objects.' },
-          { lead: 'Level 3 — Key & Value Boxes:', text: 'Green box for the integer key (also used for dict.size and finder.found) and amber box for the mapped string value.' }
-        ]
-      },
-      {
-        title: 'Finder, newNode, Iterator & GC',
-        bullets: [
-          { lead: 'Finder (previous, current, found):', text: 'Created by insert, delete, valueOf, and isDefinedAt. Advances while current.entry.key < targetKey and keeps its pointers intact until reclaimed when the method returns.' },
-          { lead: 'newNode pointer:', text: 'Local cyan reference shown during insert from node allocation until method exit, when both finder and newNode are crossed out by GC.' },
-          { lead: 'Iterator (current):', text: 'Starts uninitialized, copies dict.first, yields each (key, value) pair in ascending order, advances via current.next until null, and is reclaimed at completion.' },
-          { lead: 'Batch Insert:', text: 'Enter comma-separated key:value pairs in the Key input (e.g. 5:bee, 25:owl) and click Insert. Click any node to copy its key and value into the toolbar.' }
+          { lead: '3-level object graph:', text: 'Nodes store [elem | next], where elem points to an Entry<K, V> [key | val] referencing separate K and V objects (O(n) total space).' },
+          { lead: 'Finder, newNode & Iterator:', text: 'Temporary Finder (previous, current, found), newNode, and Iterator objects live only for the operation and become eligible for GC (×) on return.' },
+          { lead: 'Garbage collection (×):', text: 'Unlinked nodes and replaced entries lose active references and are reclaimed by GC.' }
         ]
       }
     ]

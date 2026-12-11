@@ -6,11 +6,11 @@
   maxiphobic.descriptor = {
     id: 'maxiphobic',
     shortLabel: 'Maxiphobic Heap',
-    fullTitle: 'Maxiphobic Min-Heap · Okasaki Mergeable Heap',
-    subtitle: 'Mergeable min-heap placing heaviest subtree left, with pairwise O(n) build & struct view',
+    fullTitle: 'Maxiphobic Min-Heap<T> · Okasaki Mergeable Heap',
+    subtitle: 'Generic mergeable min-heap keeping the heaviest subtree unmerged on the left for O(log n) merge and O(n) bottom-up pairwise build',
     drawerTitle: 'Heap Traversals',
     defaultStatus: 'Ready. Wheel or pinch to zoom, drag to pan, hover node for weights.',
-    helpTitle: 'Maxiphobic Min-Heap Algorithms & Controls',
+    helpTitle: 'Maxiphobic Min-Heap<T>',
     getLegendItems(viewOpts) {
       const structView = Boolean(viewOpts?.structView);
       const items = [
@@ -40,46 +40,29 @@
     },
     helpSections: [
       {
-        title: 'Maxiphobic Heap',
+        title: 'Data Structure',
         paragraphs: [
-          'A Maxiphobic Heap (introduced by Chris Okasaki) is a mergeable min-heap designed to keep merge paths logarithmic without strict leftist balance constraints—it avoids merging into the heaviest subtree.'
+          'Maxiphobic Min-Heap<T> (Okasaki) is a generic mergeable min-priority queue for comparable elements of type T that avoids merging into the largest of the three candidate subtrees.',
+          'Each node tracks its subtree weight (node count), ensuring every recursive merge reduces weight by at least one-third and bounding merge paths to O(log n).'
         ]
       },
       {
-        title: 'Operations & Merge Rule',
+        title: 'Operations & Complexity',
         bullets: [
-          { lead: 'Minimum:', text: 'Always located at the root.', complexity: 'O(1)' },
-          { lead: 'Insert:', text: 'Creates a 1-node heap and merges it with the existing heap.', complexity: 'O(log n)' },
-          { lead: 'Delete Min:', text: 'Removes the root and merges its left and right subtrees.', complexity: 'O(log n)' },
-          {
-            lead: 'Merge(H1, H2):',
-            text: 'Smaller root stays on top; among remaining subtrees (H1.left, H1.right, H2), the heaviest becomes the Left child and the other two merge recursively to form the Right child.',
-            complexity: 'O(log n)'
-          }
+          { lead: 'Minimum():', text: 'Reads the root element directly without modifying the heap.', complexity: 'O(1)' },
+          { lead: 'Insert(x):', text: 'Creates a single-node heap and merges it with the existing root.', complexity: 'O(log n)' },
+          { lead: 'Delete Min():', text: 'Removes the root and merges its left and right subtrees.', complexity: 'O(log n)' },
+          { lead: 'Merge(H1, H2):', text: 'Keeps the smaller root on top; places the heaviest of (H1.left, H1.right, H2) as Left child and merges the lighter two into Right.', complexity: 'O(log n)' },
+          { lead: 'Build Random:', text: 'Inserts n elements sequentially via single-node merges.', complexity: 'O(n log n)' },
+          { lead: 'Build Bottom-Up (Pairwise):', text: 'Enqueues single-node heaps and repeatedly merges adjacent pairs in rounds.', complexity: 'O(n)' },
+          { lead: 'Clear():', text: 'Drops the root reference so nodes become collectible.', complexity: 'O(1)' }
         ]
       },
       {
-        title: 'Build Algorithms',
+        title: 'Memory Concepts',
         bullets: [
-          { lead: 'Build Random (Sequential):', text: 'Inserts random elements one by one.', complexity: 'O(n log n)' },
-          {
-            lead: 'Build Bottom-Up (Pairwise):',
-            text: 'Enqueues single-node heaps, repeatedly merges the front two, and appends the result.',
-            complexity: 'O(n)'
-          }
-        ]
-      },
-      {
-        title: 'Views & Shortcuts',
-        bullets: [
-          {
-            lead: 'Implementation View:',
-            text: 'Toggle Implementation to inspect the 4-cell memory strip (external value box, element pointer, yellow weight, cyan left/right pointers) and root pointer.'
-          },
-          {
-            lead: 'Hover Subtree:',
-            text: 'Hover any node when idle or paused to inspect its subtree weights and depth while dimming unrelated nodes.'
-          }
+          { lead: 'Node record layout:', text: 'Each node stores an element pointer to type T, a subtree weight counter, and left/right child pointers (O(n) space).' },
+          { lead: 'Garbage collection (×):', text: 'Removing the root or clearing releases unreachable node structs for GC.' }
         ]
       }
     ]

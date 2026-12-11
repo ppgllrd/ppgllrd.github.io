@@ -97,6 +97,8 @@
         btn('Insert', 'emerald', 'Insert element(s) into the sorted set', () => run('insert')),
         btn('Delete', 'rose', 'Delete element(s) from the set', () => run('del'), whenEmpty, emptyHint),
         btn('Contains', 'violet', 'Check if an element is in the set in O(n)', () => run('contains'), whenEmpty, emptyHint),
+        btn('Minimum', 'violet', 'Return smallest element in O(1) via set.first', () => run('minimum'), whenEmpty, emptyHint),
+        btn('Maximum', 'violet', 'Return largest element in O(n) by traversing to the last node', () => run('maximum'), whenEmpty, emptyHint),
         btn('Iterate', 'violet', 'Iterate with SortedLinkedSetIterator in O(n)', () => run('iterate'), whenEmpty, emptyHint),
         btn('Empty', 'amber', 'Create a new empty set', () => run('newList')),
         btn('Clear', 'slate', 'Clear the set by dropping its reference in O(1)', () => run('clear'), whenEmpty, 'Disabled: the set is already empty.'),

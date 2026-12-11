@@ -3,11 +3,11 @@
   domain.descriptor = {
     id: 'sortedlinkedpriorityqueue',
     shortLabel: 'SortedLinkedPriorityQueue',
-    fullTitle: 'SortedLinkedPriorityQueue · Sorted Linked Priority Queue',
-    subtitle: 'Ascending linked chain with first and size fields, previous/current ordered enqueue & O(1) dequeue',
+    fullTitle: 'SortedLinkedPriorityQueue<T> · Sorted Linked Priority Queue',
+    subtitle: 'Generic ascending linked priority queue with first and size fields, ordered previous/current enqueue, and O(1) first/dequeue',
     drawerTitle: 'SortedLinkedPriorityQueue State',
     defaultStatus: 'Ready. Wheel/Pinch to Zoom, Drag to Pan, Click node to copy Element.',
-    helpTitle: 'SortedLinkedPriorityQueue',
+    helpTitle: 'SortedLinkedPriorityQueue<T>',
     getLegendItems() {
       return [
         { id: 'queue', label: 'queue reference', swatchKind: 'colorBox', colorKey: 'HANDLE_BG' },
@@ -23,17 +23,25 @@
       {
         title: 'Data Structure',
         paragraphs: [
-          'SortedLinkedPriorityQueue maintains elements in ascending order so the highest-priority (smallest) element is always referenced directly by queue.first.',
-          'The queue struct stores only first and size (no last field); nodes are linked singly in ascending order, with equal priorities placed behind existing equal elements via previous and current pointers.'
+          'SortedLinkedPriorityQueue<T> is a generic priority queue for comparable elements of type T maintained in ascending priority order inside a singly linked chain.',
+          'Because the highest-priority (minimum) element is always referenced directly by queue.first, the queue object stores only first and size (no last pointer); equal elements are placed behind existing equal elements to preserve FIFO stability.'
         ]
       },
       {
         title: 'Operations & Complexity',
         bullets: [
-          { lead: 'Enqueue(x):', text: 'Traverses with previous and current until current == null or current.element > x, then links newNode in order.', complexity: 'O(n)' },
-          { lead: 'First():', text: 'Returns first.element without removing the front node.', complexity: 'O(1)' },
-          { lead: 'Dequeue():', text: 'Advances first = first.next and decrements size without returning a value.', complexity: 'O(1)' },
-          { lead: 'Clear / Empty:', text: 'Resets first = null and size = 0; unreachable nodes are reclaimed by GC.', complexity: 'O(1)' }
+          { lead: 'Empty():', text: 'Creates an empty priority queue with first = null and size = 0.', complexity: 'O(1)' },
+          { lead: 'Enqueue(x):', text: 'Advances previous and current while current != null and current.element <= x, then links the new node before current.', complexity: 'O(n)' },
+          { lead: 'First():', text: 'Returns first.element without modifying the queue.', complexity: 'O(1)' },
+          { lead: 'Dequeue():', text: 'Removes the highest-priority front node by setting first = first.next and decrementing size.', complexity: 'O(1)' },
+          { lead: 'Clear():', text: 'Resets first = null and size = 0.', complexity: 'O(1)' }
+        ]
+      },
+      {
+        title: 'Memory Concepts',
+        bullets: [
+          { lead: 'previous / current traversal:', text: 'Local references walk the chain until locating the exact insertion boundary, updating either first (when inserted at the head) or previous.next.' },
+          { lead: 'Garbage collection (×):', text: 'Nodes removed by Dequeue or Clear become unreachable and are reclaimed by GC, while temporary traversal pointers disappear on method return.' }
         ]
       }
     ]

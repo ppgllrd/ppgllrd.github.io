@@ -7,8 +7,8 @@
     id: 'dijkstra',
     title: 'DijkstraPaths<V>',
     shortLabel: 'Dijkstra (Graphs)',
-    fullTitle: 'DijkstraPaths<V> · Shortest Paths',
-    subtitle: 'Weighted graph shortest paths with a priority queue of extensions (from, to, cost), finalized dictionary, spanning tree, and pathTo',
+    fullTitle: 'DijkstraPaths<V> · Weighted Shortest Paths',
+    subtitle: 'Generic shortest-path algorithm for non-negatively weighted directed or undirected graphs using a min-priority queue and optional path recovery',
     drawerTitle: 'Inspector',
     defaultStatus: 'Sample (Trace) (Undirected) ready. Choose a source vertex and click Run Dijkstra.',
 
@@ -61,65 +61,46 @@
       return items;
     },
 
-    helpTitle: 'DijkstraPaths<V> · Shortest Paths',
+    helpTitle: 'DijkstraPaths<V>',
     helpSections: [
       {
-        title: 'Overview',
+        title: 'Data Structure',
         paragraphs: [
-          'Dijkstra’s algorithm computes shortest weighted paths from a source vertex s to every reachable vertex in a graph G = (V, E) with non-negative weights (w ≥ 0). Both undirected and directed graphs (with visible edge arrowheads) are supported.',
-          'Each vertex is either unseen (green) or finalized (yellow). A min-priority queue stores candidate extensions (from, to, totalCost), and a dictionary records finalized vertices mapped to (optimalCost, parent) in the spanning tree.'
+          'DijkstraPaths<V> computes single-source shortest paths over a generic graph G = (V, E) with vertex type V and non-negative edge weights (w >= 0), supporting both directed and undirected edges.',
+          'A min-priority queue orders candidate extensions (from, to, totalCost) while a finalized dictionary stores each reachable vertex mapped to its optimal cost (or (optimalCost, parent) when path tracking is enabled).'
         ]
       },
       {
-        title: 'How the Algorithm Works',
+        title: 'Operations & Complexity',
         bullets: [
           {
-            lead: '1. Initialization:',
-            text: 'Start with empty dict, finalized set, and priority queue pq. Enqueue the initial extension (null, source, 0).'
+            lead: 'Run Dijkstra (Dijkstra(source)):',
+            text: 'Enqueues (null, source, 0), extracts minimum-cost extensions, finalizes unseen vertices into dict, and enqueues extensions (to, v, cost + w) to unseen neighbors.',
+            complexity: 'Time O((|V| + |E|) log |V|), Space O(|V| + |E|)'
           },
           {
-            lead: '2. Dequeue best extension:',
-            text: 'While pq is not empty, extract the extension (from, to, cost) with the smallest total cost.'
-          },
-          {
-            lead: '3. Process only if unfinalized:',
-            text: 'If to ∉ finalized, finalize to and inspect its outgoing extensions; otherwise discard this obsolete extension.'
-          },
-          {
-            lead: '4. Finalize & record:',
-            text: 'Move to into finalized (yellow), insert dict[to] ← (cost, from), and add (from, to) to the shortest-path spanning tree.'
-          },
-          {
-            lead: '5. Enqueue adjacent extensions:',
-            text: 'For each unfinalized adjacent vertex (v, w) of to, enqueue the new extension (to, v, cost + w) into pq.'
-          }
-        ]
-      },
-      {
-        title: 'Complexity (Binary Heap Priority Queue)',
-        bullets: [
-          {
-            lead: 'Time — Dijkstra(source):',
-            text: 'Each vertex is finalized once and each edge generates at most one extension pushed into the priority queue (O(log |E|) = O(log |V|) per operation): ',
-            complexity: 'O((|V| + |E|) log |V|)'
-          },
-          {
-            lead: 'Space — Dijkstra(source):',
-            text: 'The dictionary and finalized set hold up to |V| entries; the priority queue holds up to O(|E|) pending extensions: ',
-            complexity: 'O(|V| + |E|)'
-          },
-          {
-            lead: 'Time — pathTo(dest):',
-            text: 'Follows parent links backward from dest to source in the dictionary and reverses the sequence: ',
+            lead: 'Path To (pathTo(dest)):',
+            text: 'When path tracking is enabled, follows recorded parent links backward from dest to source and reverses the sequence.',
             complexity: 'O(|V|)'
+          },
+          {
+            lead: 'Reset:',
+            text: 'Clears finalized vertices, dictionary entries, the priority queue, and any highlighted shortest path.',
+            complexity: 'O(1)'
           }
         ]
       },
       {
-        title: 'Controls & Path Reconstruction',
-        paragraphs: [
-          'Choose one of the 5 weighted presets or click Random to generate a new connected weighted graph (6–8 vertices), and switch between Undirected and Directed via Type.',
-          'After running Dijkstra, click any finalized vertex (or use Dest + Path To) to animate backward shortest-path reconstruction across the Graph, Spanning Tree, and Dictionary. Click empty canvas space to clear the highlighted path.'
+        title: 'Memory Concepts',
+        bullets: [
+          {
+            lead: 'Priority queue & dictionary:',
+            text: 'The dictionary and finalized set hold at most |V| entries; the binary-heap priority queue may hold up to O(|E|) candidate extensions in memory simultaneously.'
+          },
+          {
+            lead: 'Costs-only vs. path recovery:',
+            text: 'Storing only optimal distances requires one cost per vertex, whereas full path reconstruction stores (optimalCost, parent) pairs to recover exact routes.'
+          }
         ]
       }
     ]

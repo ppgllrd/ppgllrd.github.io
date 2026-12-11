@@ -7,8 +7,8 @@
     id: 'unionfind',
     title: 'Union-Find (Disjoint Set)',
     shortLabel: 'Union-Find',
-    fullTitle: 'Union-Find · Equivalence Classes & Parent Array',
-    subtitle: 'Disjoint-set forest of equivalence classes with root self-loops (parent[r] = r), synchronized parent[] array, union by size/rank, and path compression',
+    fullTitle: 'Union-Find · Disjoint-Set Equivalence Classes',
+    subtitle: 'Disjoint-set partition forest with root self-loops, synchronized parent[] array, union by size/rank, and path compression',
     drawerTitle: 'Inspector',
     defaultStatus: 'Sample forest ready. Click nodes/cells or enter x, y to run Union, Find(x), or Connected?.',
 
@@ -86,52 +86,51 @@
       ];
     },
 
-    helpTitle: 'Union-Find · Disjoint Set Union (DSU)',
+    helpTitle: 'Union-Find · Disjoint Set<T>',
     helpSections: [
       {
-        title: 'Overview',
+        title: 'Data Structure',
         paragraphs: [
-          'A Union-Find (Disjoint Set Union) structure maintains a partition of elements {0, …, n − 1} into disjoint equivalence classes. Each class is drawn as a directed graph where every element x points to its parent (x → parent[x]).',
-          'Because a root element r satisfies parent[r] = r, its graph node carries a self-loop arc connected to itself. Every node matches index i in the parent[] array below, which stores parent[i] directly.'
+          'Union-Find (Disjoint Set Union) maintains a dynamic partition of n elements (generically elements of type T indexed by integers {0, …, n − 1}) into disjoint equivalence classes.',
+          'Each class forms a rooted directed tree where every element x points to parent[x], and each class representative r satisfies parent[r] = r (drawn as a self-loop).'
         ]
       },
       {
-        title: 'Operations & Heuristics',
+        title: 'Operations & Complexity',
         bullets: [
           {
-            lead: 'find(x):',
-            text: 'Follow parent pointers from x upward until reaching an element r whose parent[r] = r (self-loop). When Path Compression is enabled, every visited node on the path is re-linked directly to r.'
+            lead: 'Find(x):',
+            text: 'Follows parent pointers from x until reaching a root r with parent[r] = r; with path compression, re-links every visited node directly to r.',
+            complexity: 'O(α(n)) amortized (O(log n) union by size/rank only, O(n) naive)'
           },
           {
-            lead: 'union(x, y):',
-            text: 'Compute rx = find(x) and ry = find(y). If rx ≠ ry, merge the two equivalence classes according to the chosen heuristic: By Size (smaller tree attaches to larger), By Rank (smaller rank attaches to larger), or Quick-Union (Naive).'
+            lead: 'Union(x, y):',
+            text: 'Finds roots rx and ry and merges the two classes if rx ≠ ry via By Size, By Rank, or Quick-Union (Naive).',
+            complexity: 'O(α(n)) amortized (O(log n) without compression, O(n) naive)'
           },
           {
-            lead: 'connected(x, y):',
-            text: 'Returns true iff find(x) === find(y), meaning x and y belong to the same equivalence class.'
-          }
-        ]
-      },
-      {
-        title: 'Complexity',
-        bullets: [
-          {
-            lead: 'With Union by Size / Rank + Path Compression:',
-            text: 'm operations over n elements run in virtually constant amortized time per operation (inverse Ackermann function α(n) ≤ 4 for all practical n): ',
+            lead: 'Connected?(x, y):',
+            text: 'Checks whether Find(x) == Find(y), returning whether x and y belong to the same equivalence class.',
             complexity: 'O(α(n)) amortized'
           },
           {
-            lead: 'Space Complexity:',
-            text: 'Stores parent[], plus optional size[] / rank[] metadata arrays of length n: ',
+            lead: 'Reset / Clear:',
+            text: 'Reinitializes n singleton classes where every element satisfies parent[i] = i.',
             complexity: 'O(n)'
           }
         ]
       },
       {
-        title: 'Interactive Controls',
-        paragraphs: [
-          'Click any node in an equivalence class graph or any slot in the parent[] array to alternate filling x and y (right-click always sets y).',
-          'Switch heuristics (By Size, By Rank, Quick-Union), toggle Path Compression, or load the Deep Chain preset to observe how Path Compression flattens trees in a single find().'
+        title: 'Memory Concepts',
+        bullets: [
+          {
+            lead: 'Contiguous parent[] array:',
+            text: 'The entire forest is encoded without tree-node pointers using a single integer array parent[0 .. n − 1] (plus optional size[] or rank[] metadata, O(n) space).'
+          },
+          {
+            lead: 'Path compression flattening:',
+            text: 'Updating parent[v] = r along find paths rewrites parent[] entries directly so subsequent finds take near-constant time.'
+          }
         ]
       }
     ]

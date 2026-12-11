@@ -47,6 +47,39 @@ test('SortedLinkedSet model handles insert, delete, contains, iterate, clear, se
   m2b.contains();
   assert.match(m2b.result().log, /false/i);
 
+  // Minimum (O(1) via set.first) and Maximum (O(n) traversal via current pointer)
+  const mMin = domain.createModel(r1.state);
+  assert.equal(mMin.minimum(), 2);
+  assert.equal(mMin.result().changed, false);
+  assert.equal(mMin.result().log, 'Minimum -> 2');
+  assert.ok(mMin.result().scenes.some(s => s.flashFirst && (s.greenRefs || []).includes('first')));
+
+  const mMax = domain.createModel(r1.state);
+  assert.equal(mMax.maximum(), 9);
+  assert.equal(mMax.result().changed, false);
+  assert.equal(mMax.result().log, 'Maximum -> 9');
+  assert.ok(mMax.result().scenes.some(s => (s.localVars || []).some(v => v.label === 'current' && v.target === 3)));
+  assert.ok(mMax.result().scenes.some(s => (s.localVars || []).some(v => v.label === 'current' && v.cross)));
+
+  // Compile mid-traversal maximum scene cleanly
+  const maxSnaps = wrapSnaps(mMax.result().scenes);
+  const curIdx = maxSnaps.findIndex(s => (s.meta.localVars || []).some(v => v.label === 'current' && v.target === 1));
+  assert.ok(curIdx > 0);
+  const compiledMaxMid = domain.sceneCompiler.compile({
+    snapA: maxSnaps[curIdx],
+    snapB: maxSnaps[curIdx + 1],
+    t: 0.5,
+    theme: CORE_THEMES.light,
+    hoveredRecordId: null
+  });
+  assert.ok(compiledMaxMid.pointers.some(p => p.id === 'ptr:var:current'));
+
+  // Empty set minimum / maximum return null
+  const mEmptyMin = domain.createModel({ values: [], ids: [], nextId: 0 });
+  assert.equal(mEmptyMin.minimum(), null);
+  const mEmptyMax = domain.createModel({ values: [], ids: [], nextId: 0 });
+  assert.equal(mEmptyMax.maximum(), null);
+
   // Delete middle & missing
   const m3 = domain.createModel(r1.state);
   m3.input = '5, 99';

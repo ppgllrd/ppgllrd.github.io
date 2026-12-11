@@ -6,11 +6,11 @@
   linearprobing.descriptor = {
     id: 'linearprobing',
     shortLabel: 'Linear Probing',
-    fullTitle: 'Hash Table · Linear Probing Open Addressing',
-    subtitle: 'Open-addressing hash table with probe arcs, displacement badges, cluster-rehash & backward-shift deletion',
+    fullTitle: 'Hash Table<K> · Linear Probing Open Addressing',
+    subtitle: 'Generic open-addressing hash table probing sequentially modulo capacity, with displacement tracking, cluster/backward-shift deletion, and rehashing',
     drawerTitle: 'Hash Table Metrics & Entries',
     defaultStatus: 'Ready. Click any key to copy, drag to pan, scroll to zoom.',
-    helpTitle: 'Linear Probing Hash Table · Operations & Controls',
+    helpTitle: 'Hash Table<K> (Linear Probing)',
     getLegendItems() {
       return [
         { id: 'slot-arr', label: 'Array Slot (keys[i])', swatchKind: 'colorBox', colorKey: 'NODE_PTR_BG' },
@@ -30,55 +30,27 @@
     },
     helpSections: [
       {
-        title: 'Hash Table (Linear Probing)',
+        title: 'Data Structure',
         paragraphs: [
-          'Linear probing is an open-addressing collision resolution strategy where all keys are stored directly inside a single contiguous table array. Collisions advance sequentially: (h(k) + i) mod capacity.'
+          'Hash Table (Linear Probing) is a generic open-addressing hash table storing hashable keys of type K directly inside a contiguous array of slots keys[0 .. capacity − 1].',
+          'Collisions probe sequentially modulo capacity along (h(k) + i) mod capacity until matching k or reaching an empty null slot (sample integers and strings shown are illustrative examples).'
         ]
       },
       {
-        title: 'Hash & Collision Handling',
+        title: 'Operations & Complexity',
         bullets: [
-          { lead: 'Integers:', text: '(key & 0x7fffffff) mod capacity.' },
-          { lead: '1-Char Strings:', text: 'ASCII charCode mod capacity.' },
-          { lead: 'Multi-Char Strings:', text: 'Java 31-multiplier polynomial hashCode mod capacity.' },
-          { lead: 'Updates:', text: 'Inserting an existing key updates it in place without increasing table size or triggering a rehash.' }
+          { lead: 'Search(k):', text: 'Starts at h(k) mod capacity and probes forward until matching k or hitting a null slot.', complexity: 'O(1) expected / O(n)' },
+          { lead: 'Insert(k):', text: 'Probes along the cluster; updates an existing key in place or stores k in the first null slot, triggering Rehash when alpha exceeds Max alpha.', complexity: 'O(1) expected / O(n)' },
+          { lead: 'Delete(k):', text: 'Removes k without tombstones by either Rehash Cluster (re-inserting subsequent cluster keys) or Backward Shift (pulling eligible keys back into the hole).', complexity: 'O(1) expected / O(n)' },
+          { lead: 'Iterate():', text: 'Maintains (currentIndex, yielded) counters and stops as soon as yielded == size.', complexity: 'O(capacity)' },
+          { lead: 'Rehash / Clear():', text: 'Allocates a >= 2× prime table and re-inserts active keys (O(n)), or nulls all slots (O(capacity)).', complexity: 'O(n) / O(capacity)' }
         ]
       },
       {
-        title: 'Deletion Modes (No Tombstones)',
+        title: 'Memory Concepts',
         bullets: [
-          {
-            lead: 'Rehash Cluster:',
-            text: 'Clears the deleted slot and re-inserts every subsequent key in the cluster cleanly in order.'
-          },
-          {
-            lead: 'Backward Shift:',
-            text: 'Scans forward through the cluster and shifts back the first key whose home hash distance allows moving into the hole.'
-          }
-        ]
-      },
-      {
-        title: 'Iterator',
-        bullets: [
-          {
-            lead: 'Fields:',
-            text: 'Maintains two counters: currentIndex (next array slot to inspect) and yielded (number of keys already returned).'
-          },
-          {
-            lead: 'hasNext() & next():',
-            text: 'Stops as soon as yielded == size without scanning trailing empty slots.',
-            complexity: 'O(capacity)'
-          }
-        ]
-      },
-      {
-        title: 'Automatic Rehashing',
-        bullets: [
-          {
-            lead: 'Trigger:',
-            text: 'When load factor size / capacity exceeds Max α, allocates a new prime table (>= 2 * capacity) and re-hashes every active key.',
-            complexity: 'O(n)'
-          }
+          { lead: 'Contiguous open addressing:', text: 'Only the backing reference array keys[] is allocated—no linked-list Node objects—with home-hash displacement determined purely by modular offsets.' },
+          { lead: 'Garbage collection (×):', text: 'Deleted slots are set back to null, and old backing arrays become eligible for GC after rehashing.' }
         ]
       }
     ]

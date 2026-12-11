@@ -6,10 +6,10 @@
   bst.descriptor = {
     id: 'bst',
     shortLabel: 'BST',
-    fullTitle: 'Binary Search Tree (BST)',
-    subtitle: 'Unbalanced binary search tree with recursive search, successor deletion, In-Order ribbon & memory view',
+    fullTitle: 'Binary Search Tree (BST<T>)',
+    subtitle: 'Generic ordered binary search tree with recursive search, successor deletion, min/max extremes, traversals, and memory-struct view',
     drawerTitle: 'BST Traversals',
-    helpTitle: 'Binary Search Tree (BST) · Guide & Shortcuts',
+    helpTitle: 'Binary Search Tree (BST<T>)',
     defaultStatus: 'Ready. Enter a value or click Random / Skewed O(n).',
     getLegendItems(viewOpts) {
       const items = [
@@ -32,25 +32,27 @@
     },
     helpSections: [
       {
-        title: 'BST Invariant',
-        bullets: [
-          'For every node x, all keys in x.left are strictly less than x.value, and all keys in x.right are strictly greater than x.value.',
-          'Unlike AVL trees, a standard BST performs no rotations—sorted insertions degenerate into a Skewed O(n) linked chain.'
+        title: 'Data Structure',
+        paragraphs: [
+          'Binary Search Tree (BST<T>) is a generic ordered binary tree storing unique comparable elements of type T under the BST invariant: for every node x, all elements in x.left are strictly less than x.element, and all elements in x.right are strictly greater than x.element.',
+          'Because an unbalanced BST performs no rotations, height h ranges from O(log n) when balanced to O(n) when sorted insertions form a skewed chain.'
         ]
       },
       {
         title: 'Operations & Complexity',
         bullets: [
-          'Insert / Search / Delete / Min / Max: O(h), where h is the tree height (O(log n) when balanced, O(n) when skewed).',
-          'Two-child deletion replaces the removed key with its In-Order Successor (minimum of the right subtree).',
-          'In-Order Traversal visits Left -> Node -> Right, producing keys in sorted ascending order with a live sequence ribbon.'
+          { lead: 'Insert(x) / Search(x):', text: 'Compares x recursively down left or right branches along tree height h.', complexity: 'O(h)' },
+          { lead: 'Delete(x):', text: 'Removes a leaf, bypasses a single-child node, or replaces a two-child node with its in-order successor (minimum of the right subtree).', complexity: 'O(h)' },
+          { lead: 'Min() / Max():', text: 'Follows leftmost or rightmost pointers to the extreme element.', complexity: 'O(h)' },
+          { lead: 'InOrder():', text: 'Visits Left → Node → Right to yield all elements in ascending order.', complexity: 'O(n)' },
+          { lead: 'Random / Skewed / Clear:', text: 'Builds sample trees (O(n log n) / O(n)) or resets root = null (O(1)).', complexity: 'O(n) / O(1)' }
         ]
       },
       {
-        title: 'Interactive Controls & Shortcuts',
+        title: 'Memory Concepts',
         bullets: [
-          'Hover any node to highlight its subtree and inspect Depth (d) and Height (h); click a node to copy its value.',
-          'Shortcuts: Space = Pause/Resume, Left/Right Arrows = Step Backward/Forward, Ctrl/Cmd+Z = Undo.'
+          { lead: 'Node<T> structure:', text: 'Each node stores an element reference to T alongside left and right child pointers (null when absent; O(n) space).' },
+          { lead: 'Garbage collection (×):', text: 'Unlinked nodes and cleared trees lose incoming references and are reclaimed by GC.' }
         ]
       }
     ]

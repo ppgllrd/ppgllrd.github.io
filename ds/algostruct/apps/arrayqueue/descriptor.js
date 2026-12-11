@@ -6,11 +6,11 @@
   arrayqueue.descriptor = {
     id: 'arrayqueue',
     shortLabel: 'ArrayQueue',
-    fullTitle: 'ArrayQueue · Circular Object Reference Queue',
-    subtitle: 'FIFO queue on a modular circular array with wrap-around flow & capacity doubling',
+    fullTitle: 'ArrayQueue<T> · Circular Array FIFO Queue',
+    subtitle: 'Generic FIFO queue on a modular circular reference array with wrap-around indexing, O(1) enqueue/dequeue, and capacity doubling',
     drawerTitle: 'ArrayQueue State',
     defaultStatus: 'Ready. Wheel/Pinch to Zoom, Drag to Pan, Click an item to copy its value.',
-    helpTitle: 'ArrayQueue (FIFO Queue on Circular Array)',
+    helpTitle: 'ArrayQueue<T>',
     getLegendItems() {
       return [
         { id: 'aq-ptr', label: 'queue reference', swatchKind: 'colorBox', colorKey: 'HANDLE_BG' },
@@ -25,36 +25,34 @@
     },
     helpSections: [
       {
-        title: 'Circular Buffer Architecture',
+        title: 'Data Structure',
         paragraphs: [
-          'ArrayQueue stores FIFO elements in a circular buffer (elements) bounded by first, last, and size indices using modular arithmetic modulo elements.length.'
-        ]
-      },
-      {
-        title: 'Memory & Reallocation',
-        bullets: [
-          {
-            lead: 'Modular wrap-around:',
-            text: 'When last reaches the end of the physical array, advancing moves it to index 0 as long as size < capacity.'
-          },
-          {
-            lead: 'Logical linearization on grow:',
-            text: 'When size == capacity on enqueue, capacity doubles and references are copied in FIFO order starting from first into indices 0..size-1 of the new array.'
-          },
-          {
-            lead: 'Garbage collection (×):',
-            text: 'Dequeue and clear explicitly write null at freed array cells so unreachable objects can be reclaimed.'
-          }
+          'ArrayQueue<T> is a generic First-In, First-Out (FIFO) queue backed by a circular array (elements) of references to elements of type T.',
+          'It tracks first (front index), last (rear index), and size using modular arithmetic modulo elements.length so insertions and removals never shift remaining elements.'
         ]
       },
       {
         title: 'Operations & Complexity',
         bullets: [
-          { lead: 'Enqueue(x):', text: 'Advances last modulo capacity and stores x', complexity: 'O(1) amortized' },
-          { lead: 'First():', text: 'Reads elements[first] without modifying indices', complexity: 'O(1)' },
-          { lead: 'Dequeue():', text: 'Nulls elements[first], advances first, decrements size', complexity: 'O(1)' },
-          { lead: 'isEmpty() / Size():', text: 'Reads the size field directly', complexity: 'O(1)' },
-          { lead: 'Clear():', text: 'Nulls all active slots and resets first=0, last=cap-1, size=0', complexity: 'O(n)' }
+          { lead: 'Empty:', text: 'Allocates an empty circular array with first = 0, last = cap − 1, and size = 0.', complexity: 'O(1)' },
+          { lead: 'Enqueue(x):', text: 'Doubles capacity if full, advances last = (last + 1) mod cap, stores x at elements[last], and increments size.', complexity: 'O(1) amortized' },
+          { lead: 'First():', text: 'Returns the element referenced by elements[first] without modifying the queue.', complexity: 'O(1)' },
+          { lead: 'Dequeue():', text: 'Nulls elements[first], advances first = (first + 1) mod cap, and decrements size.', complexity: 'O(1)' },
+          { lead: 'isEmpty() / Size():', text: 'Checks whether size == 0 or returns size directly.', complexity: 'O(1)' },
+          { lead: 'Clear():', text: 'Nulls all active slots and resets first = 0, last = cap − 1, and size = 0.', complexity: 'O(n)' }
+        ]
+      },
+      {
+        title: 'Memory Concepts',
+        bullets: [
+          {
+            lead: 'Modular wrap-around & linearization:',
+            text: 'When last passes the end of the array, it wraps back to index 0. When size == capacity on enqueue, a 2× array is allocated and references are copied in FIFO order starting from first into indices 0..size − 1.'
+          },
+          {
+            lead: 'Garbage collection (×):',
+            text: 'Dequeue and clear explicitly write null into vacated array slots so unreferenced element objects can be reclaimed.'
+          }
         ]
       }
     ]

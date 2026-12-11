@@ -71,7 +71,7 @@ test('CORE_THEMES and UI_THEMES expose symmetric light and dark tokens', () => {
 test('all app descriptors resolve legend colorKey tokens in both light and dark themes', () => {
   const catalogOnly = loadAlgoStruct([]);
   const catalog = catalogOnly.CATALOG;
-  assert.equal(catalog.length, 32);
+  assert.equal(catalog.length, 33);
 
   for (const entry of catalog) {
     const html = fs.readFileSync(path.join(ROOT_DIR, entry.href), 'utf8');
@@ -143,3 +143,58 @@ test('all theme token property accesses in apps/ and shared/ exist in CORE_THEME
 
   assert.deepEqual(missing, []);
 });
+
+test('all 33 apps synchronize catalog descriptions, use homogeneous 3-section help dialogs, and enforce numeric inputMode on numeric entry presets', () => {
+  const catalogOnly = loadAlgoStruct([]);
+  const catalog = catalogOnly.CATALOG;
+  assert.equal(catalog.length, 33);
+
+  const chromeSource = fs.readFileSync(path.join(ROOT_DIR, 'shared', 'js', 'ui', 'chrome.js'), 'utf8');
+  assert.ok(
+    !chromeSource.includes('Navigation & Keyboard Shortcuts'),
+    'chrome.js must not append Navigation & Keyboard Shortcuts to help dialogs'
+  );
+
+  // Verify chrome.js numeric presets all expose inputMode: 'numeric'
+  const { loadAlgoStructWithChrome } = {
+    loadAlgoStructWithChrome() {
+      return loadAlgoStruct(['shared/js/ui/chrome.js']);
+    }
+  };
+  const withChrome = loadAlgoStructWithChrome();
+  const presets = withChrome.ui.ENTRY_PRESETS;
+  for (const numericPreset of ['intValue', 'intList', 'otherSet', 'index', 'capacity', 'compactInt']) {
+    assert.equal(presets[numericPreset]?.inputMode, 'numeric', `Preset ${numericPreset} must set inputMode: 'numeric'`);
+  }
+
+  for (const entry of catalog) {
+    const html = fs.readFileSync(path.join(ROOT_DIR, entry.href), 'utf8');
+    const scripts = [...html.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)]
+      .map(m => m[1])
+      .filter(
+        src =>
+          src !== 'shared/js/core/themes.js' &&
+          src !== 'shared/js/core/sceneInterpolation.js' &&
+          src !== 'shared/js/appsCatalog.js' &&
+          src !== 'shared/js/bootstrap.js'
+      );
+
+    const AlgoStruct = loadAlgoStruct(scripts);
+    const app = AlgoStruct.getApp(entry.id);
+    assert.ok(app && app.descriptor, `Missing app descriptor for ${entry.id}`);
+
+    const d = app.descriptor;
+    assert.equal(d.shortLabel, entry.shortLabel, `${entry.id} descriptor.shortLabel mismatch with catalog`);
+    assert.equal(d.fullTitle, entry.fullTitle, `${entry.id} descriptor.fullTitle mismatch with catalog`);
+    assert.equal(d.subtitle, entry.subtitle, `${entry.id} descriptor.subtitle mismatch with catalog`);
+    assert.ok(typeof d.helpTitle === 'string' && d.helpTitle.length > 0, `${entry.id} missing helpTitle`);
+
+    const titles = (d.helpSections || []).map(s => s.title);
+    assert.deepEqual(
+      titles,
+      ['Data Structure', 'Operations & Complexity', 'Memory Concepts'],
+      `${entry.id} helpSections titles mismatch: ${JSON.stringify(titles)}`
+    );
+  }
+});
+

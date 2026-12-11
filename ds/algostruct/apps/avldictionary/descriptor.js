@@ -6,11 +6,11 @@
   avldict.descriptor = {
     id: 'avldictionary',
     shortLabel: 'AVL Dictionary',
-    fullTitle: 'AVLDictionary<K, V> · Sorted Dictionary',
-    subtitle: 'Self-balancing AVL search tree storing ordered (key, value) entries with memory struct view',
+    fullTitle: 'AVLDictionary<K, V> · Self-Balancing Sorted Dictionary',
+    subtitle: 'Generic ordered key-value dictionary backed by a height-balanced AVL tree with O(log n) lookups, rotations, and 3-level struct view',
     drawerTitle: 'Dictionary Views & Traversals',
     defaultStatus: 'Ready. Wheel or pinch to zoom, drag to pan, click a node to copy its key & value.',
-    helpTitle: 'AVLDictionary<K, V>: Algorithms & Controls',
+    helpTitle: 'AVLDictionary<K, V>',
     getLegendItems(viewOpts) {
       const structView = Boolean(viewOpts?.structView);
       return [
@@ -36,37 +36,27 @@
     },
     helpSections: [
       {
-        title: 'AVLDictionary Overview',
+        title: 'Data Structure',
         paragraphs: [
-          'AVLDictionary<K, V> implements a SortedDictionary backed by a self-balancing AVL search tree storing Entry<K, V> pairs ordered by their unique integer key.',
-          'Balance Factor (BF) = Height(Left) − Height(Right). Valid values are in {-1, 0, 1}. Inserting an existing key updates its mapped value in-place without changing heights.'
+          'AVLDictionary<K, V> is a generic ordered key-value dictionary backed by a height-balanced AVL search tree mapping unique comparable keys of type K to values of type V.',
+          'Each node stores an Entry<K, V> ordered by key, maintaining Balance Factor ∈ {-1, 0, 1} so every search, insertion, and deletion runs in worst-case O(log n) time (sample keys and values shown are illustrative examples).'
         ]
       },
       {
-        title: 'Time Complexity',
+        title: 'Operations & Complexity',
         bullets: [
-          { lead: 'insert(key, value):', text: 'BST insert/update + at most one single or double rotation', complexity: 'O(log n)' },
-          { lead: 'delete(key):', text: 'BST delete with inorder successor + ancestor rebalancing', complexity: 'O(log n)' },
-          { lead: 'valueOf(key) / isDefinedAt(key):', text: 'Balanced binary search by key', complexity: 'O(log n)' },
-          { lead: 'minimum() / maximum():', text: 'Follow leftmost or rightmost spine', complexity: 'O(log n)' },
-          { lead: 'keys() / values() / entries():', text: 'Inorder traversal over all entries', complexity: 'O(n)' }
+          { lead: 'insert(key, value):', text: 'Updates the mapped value in place if key exists, or inserts a new Entry and restores AVL balance via single (LL/RR) or double (LR/RL) rotation.', complexity: 'O(log n)' },
+          { lead: 'delete(key):', text: 'Deletes the node (using in-order successor replacement when it has two children) and rebalances ancestors.', complexity: 'O(log n)' },
+          { lead: 'valueOf(key) / isDefinedAt(key):', text: 'Balanced binary search comparing keys from root downward.', complexity: 'O(log n)' },
+          { lead: 'minimum() / maximum():', text: 'Follows the leftmost or rightmost spine to read the smallest or largest key entry.', complexity: 'O(log n)' },
+          { lead: 'Clear():', text: 'Resets root = null and size = 0.', complexity: 'O(1)' }
         ]
       },
       {
-        title: 'Implementation View',
+        title: 'Memory Concepts',
         bullets: [
-          { lead: 'Purple cell (elem):', text: 'Pointer referencing a two-pointer Entry<K, V> struct in cyan (first pointer -> Key in green, second pointer -> Value in amber).' },
-          { lead: 'Yellow cell (height):', text: 'Height of the subtree rooted at this node.' },
-          { lead: 'Cyan cells (left / right):', text: 'Child pointers (a blue dot without an arrow indicates null), together with the top root reference box.' }
-        ]
-      },
-      {
-        title: 'AVL Rotations & Batch Input',
-        bullets: [
-          { lead: 'Right (LL) / Left (RR):', text: 'Single rotation when child leans in the same direction.' },
-          { lead: 'Left-Right (LR) / Right-Left (RL):', text: 'Double rotation for zig-zag imbalance.' },
-          { lead: 'Batch Insert:', text: 'Enter comma-separated key:value pairs in the Key input (e.g. 30:sun, 10:sea, 50:sky) and click insert.' },
-          { lead: 'Batch Delete:', text: 'Enter comma-separated integer keys (e.g. 10, 30) and click delete.' }
+          { lead: '3-level object hierarchy:', text: 'Each AVL Node [elem | H | L | R] references an Entry<K, V> [key | val] pointing to external key (K) and value (V) objects (O(n) space).' },
+          { lead: 'Rotations & GC (×):', text: 'Single and double rotations rewire child pointers without reallocating Entry objects; deleted nodes and replaced Entries become eligible for GC.' }
         ]
       }
     ]

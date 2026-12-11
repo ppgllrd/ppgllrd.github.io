@@ -2,10 +2,10 @@
   const domain = root.AlgoStruct.domains.separatechaining;
   domain.descriptor = {
     id: 'separatechaining', shortLabel: 'Separate Chaining',
-    fullTitle: 'Hash Table · Separate Chaining',
-    subtitle: 'Hash table with linked collision chains, Finder and rehashing',
+    fullTitle: 'Hash Table<K> · Separate Chaining',
+    subtitle: 'Generic hash table resolving collisions with linked bucket chains, Finder search, load-factor rehashing, and bucket-skipping Iterator',
     drawerTitle: 'Buckets', defaultStatus: 'Ready.',
-    helpTitle: 'Separate Chaining Hash Table',
+    helpTitle: 'Hash Table<K> (Separate Chaining)',
     getLegendItems() {
       return [
         { id: 'bucket', label: 'Bucket / next reference', swatchKind: 'colorBox', colorKey: 'NODE_PTR_BG' },
@@ -21,12 +21,29 @@
       ];
     },
     helpSections: [
-      { title: 'Separate Chaining', paragraphs: ['Each bucket points to a linked list of keys that share the same hash index.'] },
-      { title: 'Operations', bullets: [
-        { lead: 'Insert / Delete / Search:', text: 'Compute the hash and traverse the selected chain.', complexity: 'O(chain length)' },
-        { lead: 'Iterate:', text: 'Maintains a single current pointer to the next node to yield (or null when hasNext() is false), advancing along current.next and skipping empty buckets.', complexity: 'O(capacity + n)' },
-        { lead: 'Rehash:', text: 'When load factor exceeds the maximum, redistribute keys into a larger prime table.', complexity: 'O(n)' }
-      ] }
+      {
+        title: 'Data Structure',
+        paragraphs: [
+          'Hash Table (Separate Chaining) stores generic hashable keys of type K across an array of bucket heads. Each bucket points to a singly linked chain of nodes whose keys hash to the same index h(k) mod capacity.',
+          'Under uniform hashing with bounded load factor alpha = size / capacity, expected chain length remains O(1).'
+        ]
+      },
+      {
+        title: 'Operations & Complexity',
+        bullets: [
+          { lead: 'Insert(k) / Delete(k) / Search(k):', text: 'Hashes k to its bucket index and walks that chain with a Finder (previous, current, found).', complexity: 'O(1) expected / O(chain length)' },
+          { lead: 'Iterate():', text: 'Uses a current node pointer along non-empty chains and skips empty buckets until size elements are yielded.', complexity: 'O(capacity + n)' },
+          { lead: 'Rehash:', text: 'Triggered automatically when size / capacity exceeds Max alpha, migrating all nodes into a larger prime-sized bucket table.', complexity: 'O(n)' },
+          { lead: 'Clear():', text: 'Nulls all bucket references and resets size = 0.', complexity: 'O(capacity)' }
+        ]
+      },
+      {
+        title: 'Memory Concepts',
+        bullets: [
+          { lead: 'Bucket array + linked nodes:', text: 'Each bucket cell stores a head pointer (or null) to Node<K> records; rehashing allocates a new bucket array and relinks nodes into their new buckets.' },
+          { lead: 'Garbage collection (×):', text: 'Unlinked nodes, completed Finders/Iterators, and the replaced bucket array during rehash become eligible for GC.' }
+        ]
+      }
     ]
   };
 })(globalThis);

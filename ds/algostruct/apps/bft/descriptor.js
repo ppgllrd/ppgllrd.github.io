@@ -7,8 +7,8 @@
     id: 'bft',
     title: 'BFTPaths<V>',
     shortLabel: 'BFT (Graphs)',
-    fullTitle: 'BFTPaths<V> · Breadth-First Traversal',
-    subtitle: 'Undirected graph breadth-first traversal with queue, shortest-path spanning tree, parentOf dictionary, and pathTo',
+    fullTitle: 'BFTPaths<V> · Breadth-First Graph Traversal',
+    subtitle: 'Generic breadth-first traversal with FIFO edge queue, shortest-edge spanning tree, parentOf dictionary, and shortest unweighted paths',
     drawerTitle: 'Inspector',
     defaultStatus: 'Slides (A–H) ready. Choose a source vertex and click Run BFT.',
 
@@ -68,71 +68,46 @@
       ];
     },
 
-    helpTitle: 'BFTPaths<V> · Breadth-First Traversal',
+    helpTitle: 'BFTPaths<V>',
     helpSections: [
       {
-        title: 'Overview',
+        title: 'Data Structure',
         paragraphs: [
-          'Breadth-First Traversal (BFTPaths<V>) systematically explores an undirected graph G = (V, E) level by level starting from a source vertex s. It uses a FIFO queue of pending directed edges (v → w), visiting all vertices at distance d from s before visiting any vertex at distance d + 1.',
-          'Because it expands vertices in non-decreasing distance order, the resulting spanning tree and parentOf dictionary guarantee a shortest unweighted path (fewest edges) from s to every reachable vertex.'
+          'BFTPaths<V> implements Breadth-First Traversal over a generic graph G = (V, E) whose vertices have type V, exploring vertices level by level from a source vertex s.',
+          'Using a FIFO queue of pending directed edges (v → w), it visits all vertices at edge distance d before any at d + 1, building a shortest-edge spanning tree and a parentOf dictionary.'
         ]
       },
       {
-        title: 'How the Algorithm Works',
+        title: 'Operations & Complexity',
         bullets: [
           {
-            lead: '1. Initialization:',
-            text: 'Set visited ← ∅, traversal ← [], parentOf ← ∅, and enqueue the initial dummy edge (null → source) into the empty FIFO queue.'
+            lead: 'Run BFT (BFTPaths(s)):',
+            text: 'Enqueues (null → s), dequeues (v → w), and when w ∉ visited marks w visited, records (w → v) in parentOf, adds v–w to the spanning tree, and enqueues unvisited incident edges.',
+            complexity: 'Time O(|V| + |E|), Space O(|V| + |E|)'
           },
           {
-            lead: '2. Dequeue next edge:',
-            text: 'While the queue is not empty, dequeue the front directed edge (v → w) into Edge.'
-          },
-          {
-            lead: '3. Visited test:',
-            text: 'If w ∈ visited, discard (v → w) and skip the body of the if-statement (duplicate edges enter the queue when multiple vertices discover w before it reaches the front).'
-          },
-          {
-            lead: '4. Visit vertex:',
-            text: 'If w ∉ visited, mark w visited (flashing on the graph), append w to traversal, insert (w → v) into parentOf, and add edge v–w to the Spanning Tree (when v ≠ null).'
-          },
-          {
-            lead: '5. Enqueue adjacent edges:',
-            text: 'For each unvisited neighbor u ∈ adj(w) \\ visited, highlight the edge w–u cumulatively and enqueue (w → u) at the rear of the queue one by one in ascending alphabetical order.'
-          }
-        ]
-      },
-      {
-        title: 'Complexity (Adjacency Lists)',
-        bullets: [
-          {
-            lead: 'Time — BFT(source):',
-            text: 'Each vertex is visited and expanded at most once, and each undirected edge {v, w} is inspected at most twice (once from each endpoint), enqueueing and dequeueing at most 2|E| edges. Assuming O(1) expected set/dictionary operations: ',
-            complexity: 'O(|V| + |E|)'
-          },
-          {
-            lead: 'Space — BFT(source):',
-            text: 'Visited set, traversal list, and parentOf hold up to |V| items; the explicit edge queue can hold up to O(|E|) pending edges in dense graphs: ',
-            complexity: 'O(|V| + |E|)'
-          },
-          {
-            lead: 'Time — pathTo(dest):',
-            text: 'Follows parentOf links backward from dest to source (at most |V| − 1 hops) and reverses the sequence: ',
+            lead: 'Path To (pathTo(dest)):',
+            text: 'Traces parentOf links backward from dest to source, yielding a shortest unweighted path (fewest edges).',
             complexity: 'O(|V|)'
+          },
+          {
+            lead: 'Reset:',
+            text: 'Clears the traversal, FIFO queue, spanning tree, parentOf dictionary, and active path highlights.',
+            complexity: 'O(1)'
           }
         ]
       },
       {
-        title: 'Shortest Paths & Disconnected Graphs',
-        paragraphs: [
-          'After running BFT, select any destination vertex (or click a visited node in the graph) to animate backward path reconstruction via parentOf across the Graph, Spanning Tree, and Dictionary. Every reconstructed path is guaranteed to have the minimum possible number of edges. Tap empty canvas space to clear the highlighted path.',
-          'On disconnected graphs, BFT visits only the connected component containing source and reports unreachable destinations cleanly.'
-        ]
-      },
-      {
-        title: 'Canvas & View Options',
-        paragraphs: [
-          'All canvas zones stay in fixed positions so the camera never jumps mid-animation, and the Queue automatically compacts its rows for larger graphs (such as the 4×4 grid). Toggle Pseudocode in View Options to hide the syntax-highlighted code and expand Queue, Graph, and Traversal into the reclaimed space.'
+        title: 'Memory Concepts',
+        bullets: [
+          {
+            lead: 'Auxiliary traversal structures:',
+            text: 'Stores a visited set, traversal sequence, parentOf<V, V> dictionary (at most |V| entries), and a FIFO edge queue holding up to O(|E|) candidate edges.'
+          },
+          {
+            lead: 'Shortest-edge invariant:',
+            text: 'FIFO ordering guarantees the first time any vertex w is dequeued and marked visited, it is reached via a path with minimum edge count from source.'
+          }
         ]
       }
     ]

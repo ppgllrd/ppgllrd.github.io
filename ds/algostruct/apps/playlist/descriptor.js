@@ -5,12 +5,12 @@
 
   playlist.descriptor = {
     id: 'playlist',
-    shortLabel: 'Doubly Linked PlayList',
-    fullTitle: 'PlayList · Doubly Linked List',
-    subtitle: 'Step-by-step C pointer semantics, malloc/free lifecycle & dangling references',
+    shortLabel: 'Doubly Linked PlayList (C)',
+    fullTitle: 'PlayList (C) · Doubly Linked List',
+    subtitle: 'C doubly linked song playlist with p_prev/p_next pointers, p_first, p_playing cursor, bidirectional navigation, and bubble sort',
     drawerTitle: 'PlayList State',
     defaultStatus: 'Ready. Click node to copy Target, right-click to copy Song.',
-    helpTitle: 'Doubly Linked PlayList',
+    helpTitle: 'Doubly Linked PlayList (C)',
     getLegendItems() {
       return [
         { id: 'song', label: 'songName', swatchKind: 'colorBox', colorKey: 'WARM_CELL_BG' },
@@ -29,28 +29,33 @@
       {
         title: 'Data Structure',
         paragraphs: [
-          'The playlist is implemented as a doubly linked list. Each node stores songName, p_prev, and p_next. The PlayList struct stores p_first and p_playing.'
+          'A C doubly linked list implementing a song playlist. Each heap node stores a songName string along with two pointers: p_prev (to the preceding node) and p_next (to the following node).',
+          'The PlayList header struct stores p_first (head of the list) and p_playing (cursor pointing to the currently active song, or NULL).'
         ]
       },
       {
         title: 'Operations & Complexity',
         bullets: [
-          { lead: 'Insert front / Delete front:', text: 'Constant-time head update', complexity: 'O(1)' },
-          { lead: 'Insert end / in order / after / before / Delete song:', text: 'Linear pointer traversal', complexity: 'O(n)' },
-          { lead: 'Previous / Next / Playing song:', text: 'Direct p_playing navigation', complexity: 'O(1)' },
-          { lead: 'Sort:', text: 'Bubble-sorts song names across passes', complexity: 'O(n²)' }
+          { lead: 'New:', text: 'Initializes an empty PlayList with p_first = NULL and p_playing = NULL.', complexity: 'O(1)' },
+          { lead: 'Insert front(s) / Delete front():', text: 'Allocates or frees the head node and updates p_first and p_prev/p_next links.', complexity: 'O(1)' },
+          { lead: 'Insert end(s) / Insert in order(s):', text: 'Traverses from p_first to the tail or alphabetical insertion position.', complexity: 'O(n)' },
+          { lead: 'Insert after(t, s) / Insert before(t, s):', text: 'Searches for target song t and splices a new node using both p_prev and p_next pointers.', complexity: 'O(n)' },
+          { lead: 'Delete song(t):', text: 'Finds song t, repairs its neighbors’ p_prev/p_next pointers (updating p_playing if needed), and frees the node.', complexity: 'O(n)' },
+          { lead: 'Previous() / Next() / Playing song():', text: 'Moves or inspects p_playing directly via p_prev or p_next.', complexity: 'O(1)' },
+          { lead: 'Print() / Delete all():', text: 'Traverses every node from p_first to print songs or free all heap nodes.', complexity: 'O(n)' },
+          { lead: 'Sort():', text: 'Bubble-sorts nodes alphabetically by songName across multiple passes.', complexity: 'O(n²)' }
         ]
       },
       {
-        title: 'Pointer Tracing & Controls',
+        title: 'Memory Concepts',
         bullets: [
           {
-            lead: '4-Phase Assignment:',
-            text: 'Every pointer write highlights read sources (green), flashes the target, commits the write (red), and restores colors.'
+            lead: 'Bidirectional heap links:',
+            text: 'Every node maintains symmetric p_prev and p_next pointers (NULL at the ends), allowing O(1) backward and forward cursor movement.'
           },
           {
-            lead: 'Step-by-step Mode:',
-            text: 'Pauses at each logical algorithm step while automatically running layout alignment shifts.'
+            lead: 'Heap allocation & dangling pointers:',
+            text: 'Removing a song frees its heap node with free() (×); pointers still referencing a freed node appear in orange (dangling) until reassigned or set to NULL.'
           }
         ]
       }

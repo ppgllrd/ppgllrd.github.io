@@ -110,6 +110,7 @@
       placeholder: '25 or 10, 20, 30',
       title: 'Integer or comma-separated integers (-9999..99999). Enter = Insert.',
       className: 'w-entry-lg',
+      inputMode: 'numeric',
       srOnlyLabel: false
     }),
     otherSet: Object.freeze({
@@ -117,6 +118,7 @@
       placeholder: '2, 5, 9',
       title: 'Comma-separated integers for Union / Intersection / Difference. Enter = Union.',
       className: 'w-entry-md',
+      inputMode: 'numeric',
       srOnlyLabel: false
     }),
     index: Object.freeze({
@@ -874,28 +876,6 @@
       }
       container.appendChild(secEl);
     }
-
-    const navSec = el('section', { className: 'modal-section' }, [
-      el('h3', { textContent: 'Navigation & Keyboard Shortcuts' }),
-      el('ul', {}, [
-        el('li', {}, [
-          el('strong', { textContent: 'Canvas: ' }),
-          'Drag to pan, scroll wheel or pinch to zoom, click any node to copy into input.'
-        ]),
-        el('li', {}, [
-          el('strong', { textContent: 'Playback: ' }),
-          el('kbd', { className: 'modal-kbd', textContent: 'Space' }),
-          ' Pause/Resume/Next, ',
-          el('kbd', { className: 'modal-kbd', textContent: '←' }),
-          '/',
-          el('kbd', { className: 'modal-kbd', textContent: '→' }),
-          ' Step Back/Forward, ',
-          el('kbd', { className: 'modal-kbd', textContent: 'Ctrl+Z' }),
-          ' Undo.'
-        ])
-      ])
-    ]);
-    container.appendChild(navSec);
   }
 
   ui.mountWorkspace = function mountWorkspace(rootEl, appPlugin) {
@@ -933,7 +913,7 @@
         type: 'button',
         className: 'icon-btn icon-btn-circle',
         'aria-label': `Help for ${descriptor.shortLabel}`,
-        title: 'Algorithm info & shortcuts'
+        title: 'Data structure & algorithm info'
       },
       [ui.createIcon('help', 'icon-svg-lg')]
     );

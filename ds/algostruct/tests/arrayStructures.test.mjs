@@ -190,6 +190,41 @@ test('SortedArraySetModel binary search, batch insert/delete, contains, iterate 
   const miss = m.contains(10);
   assert.equal(miss.result, false);
 
+  // O(1) minimum() and maximum()
+  const minRes = m.minimum();
+  assert.equal(minRes.result, 2);
+  assert.ok(minRes.snapshots.some(s => (s.meta.flashObjects || []).includes(0)));
+  assert.deepEqual(minRes.nextState.values, sample.values);
+  const minScene = sortedarrayset.SortedArraySetSceneCompiler.compile({
+    snapA: { ...minRes.snapshots[0], resolved: sortedarrayset.SortedArraySetLayout.resolve(minRes.snapshots[0]) },
+    snapB: null,
+    t: 0,
+    rawMorphProgress: 0,
+    playbackState: 'IDLE',
+    theme: CORE_THEMES.light,
+    hoveredRecordId: null
+  });
+  assert.ok(minScene.records.some(r => r.id === 'cell:c0'));
+
+  const maxRes = m.maximum();
+  assert.equal(maxRes.result, 21);
+  assert.ok(maxRes.snapshots.some(s => (s.meta.flashObjects || []).includes(4) && s.text.includes('21')));
+  assert.deepEqual(maxRes.nextState.values, sample.values);
+  const maxScene = sortedarrayset.SortedArraySetSceneCompiler.compile({
+    snapA: { ...maxRes.snapshots[0], resolved: sortedarrayset.SortedArraySetLayout.resolve(maxRes.snapshots[0]) },
+    snapB: null,
+    t: 0,
+    rawMorphProgress: 0,
+    playbackState: 'IDLE',
+    theme: CORE_THEMES.dark,
+    hoveredRecordId: null
+  });
+  assert.ok(maxScene.records.some(r => r.id === 'cell:c4'));
+
+  const emptySet = new sortedarrayset.SortedArraySetModel(sortedarrayset.createEmptyState(4));
+  assert.equal(emptySet.minimum().result, null);
+  assert.equal(emptySet.maximum().result, null);
+
   // Compile a Finder snapshot in Dark theme
   const finderSnap = hit.snapshots.find(s => (s.meta.searchBoxes || []).length >= 3 && s.meta.searchCompare);
   assert.ok(finderSnap);

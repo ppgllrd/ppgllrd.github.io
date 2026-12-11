@@ -6,224 +6,232 @@
       id: 'singly',
       href: 'singly.html',
       shortLabel: 'Singly Linked List (C)',
-      fullTitle: 'Singly Linked List · Linked List and Pointers',
-      subtitle: 'C linked-list structure with single pointer to first node'
+      fullTitle: 'Singly Linked List (C) · Heap Nodes & Pointers',
+      subtitle: 'C singly linked list of integers represented solely by p_first, with step-by-step malloc/free node lifecycle and dangling pointer detection'
     },
     {
       id: 'clinkedlist',
       href: 'clinkedlist.html',
       shortLabel: 'LinkedList (C)',
-      fullTitle: 'LinkedList (C) · Linked List and Pointers',
-      subtitle: 'C linked-list structure with first, last and size fields'
-    },    
+      fullTitle: 'LinkedList (C) · First, Last & Size Struct',
+      subtitle: 'C integer linked list maintaining p_first, p_last, and size for O(1) ends, indexed traversal, and explicit node deallocation'
+    },
     {
       id: 'carraylist',
       href: 'carraylist.html',
       shortLabel: 'ArrayList (C)',
-      fullTitle: 'ArrayList (C) · Contiguous and Dynamic Array',
-      subtitle: 'C dynamic array storage with size, capacity and reallocation'
+      fullTitle: 'ArrayList (C) · Contiguous Dynamic Array',
+      subtitle: 'C dynamic integer array storing elements contiguously with size, capacity, index shifts, and 2× heap reallocation'
     },
     {
       id: 'taskscheduler',
       href: 'taskscheduler.html',
       shortLabel: 'TaskScheduler (C)',
       fullTitle: 'TaskScheduler (C) · Circular Linked Scheduler',
-      subtitle: 'Weighted round-robin scheduling with circular C pointers'
+      subtitle: 'Weighted round-robin task scheduler built on a C circular singly linked list with p_last pointer and O(1) rotation'
     },
     {
       id: 'playlist',
       href: 'playlist.html',
       shortLabel: 'Doubly Linked PlayList (C)',
       fullTitle: 'PlayList (C) · Doubly Linked List',
-      subtitle: 'C doubly linked list with previous and next pointers'
-    },{
+      subtitle: 'C doubly linked song playlist with p_prev/p_next pointers, p_first, p_playing cursor, bidirectional navigation, and bubble sort'
+    },
+    {
       id: 'arraystack',
       href: 'arraystack.html',
       shortLabel: 'ArrayStack',
-      fullTitle: 'ArrayStack · Contiguous LIFO Stack',
-      subtitle: 'LIFO stack over resizable object reference array with push/pop/top, GC lifecycle & capacity doubling'
+      fullTitle: 'ArrayStack<T> · Resizable Array LIFO Stack',
+      subtitle: 'Generic LIFO stack backed by a resizable array of element references with O(1) push/pop/top, capacity doubling, and GC clearing'
     },
     {
       id: 'arrayqueue',
       href: 'arrayqueue.html',
       shortLabel: 'ArrayQueue',
-      fullTitle: 'ArrayQueue · Circular FIFO Queue',
-      subtitle: 'FIFO queue on a modular circular array with wrap-around flow & capacity doubling'
+      fullTitle: 'ArrayQueue<T> · Circular Array FIFO Queue',
+      subtitle: 'Generic FIFO queue on a modular circular reference array with wrap-around indexing, O(1) enqueue/dequeue, and capacity doubling'
     },
     {
       id: 'sortedarraypriorityqueue',
       href: 'sortedarraypriorityqueue.html',
       shortLabel: 'SortedArrayPriorityQueue',
-      fullTitle: 'SortedArrayPriorityQueue · Reverse-Sorted Priority Queue',
-      subtitle: 'Reverse-sorted array for O(1) dequeue, binary-search ordered enqueue & capacity doubling'
+      fullTitle: 'SortedArrayPriorityQueue<T> · Reverse-Sorted Priority Queue',
+      subtitle: 'Generic priority queue on a reverse-sorted array for O(1) first/dequeue, binary-search ordered enqueue, and capacity doubling'
     },
     {
       id: 'arraylist',
       href: 'arraylist.html',
       shortLabel: 'ArrayList',
-      fullTitle: 'ArrayList · Resizable Object Reference Array',
-      subtitle: 'Dynamic doubling array with reference-to-object boxes, shifts, GC lifecycle & capacity doubling'
-    },    
+      fullTitle: 'ArrayList<T> · Resizable Reference Array List',
+      subtitle: 'Generic indexed list over a resizable reference array with O(1) random access, shifting insertions/deletions, capacity doubling, and Iterator'
+    },
     {
       id: 'sortedarrayset',
       href: 'sortedarrayset.html',
       shortLabel: 'SortedArraySet',
-      fullTitle: 'SortedArraySet · Sorted Reference Array & Binary Search',
-      subtitle: 'Sorted unique elements with binary-search Finder, shifting inserts/deletes, GC lifecycle & capacity doubling'
+      fullTitle: 'SortedArraySet<T> · Sorted Array Set',
+      subtitle: 'Generic ordered set of unique elements using a binary-search Finder, shifting updates, capacity doubling, and O(n + m) set merges'
     },
     {
       id: 'sortedarraydictionary',
       href: 'sortedarraydictionary.html',
       shortLabel: 'SortedArrayDictionary',
       fullTitle: 'SortedArrayDictionary<K, V> · Sorted Array Dictionary',
-      subtitle: 'Contiguous pointer array to (key, value) Entry structs with binary-search Finder, shifting & capacity doubling'
+      subtitle: 'Generic ordered key-value dictionary backed by a sorted array of Entry<K, V> references with binary-search Finder and capacity doubling'
     },
     {
       id: 'sortedarraybag',
       href: 'sortedarraybag.html',
       shortLabel: 'SortedArrayBag',
-      fullTitle: 'SortedArrayBag<T> · Sorted Array Bag',
-      subtitle: 'Contiguous pointer array to Entry[elem | count] structs, capacity doubling, binary-search Finder & multi-copy Iterator'
+      fullTitle: 'SortedArrayBag<T> · Sorted Array Bag (Multiset)',
+      subtitle: 'Generic ordered multiset pairing distinct elements with occurrence counts in a sorted reference array, with binary-search Finder and multi-copy Iterator'
     },
     {
       id: 'linkedstack',
       href: 'linkedstack.html',
       shortLabel: 'LinkedStack',
-      fullTitle: 'LinkedStack · Linked LIFO Stack',
-      subtitle: 'Linked stack with reference-to-object boxes, reference assignments and garbage collection'
+      fullTitle: 'LinkedStack<T> · Linked LIFO Stack',
+      subtitle: 'Generic linked LIFO stack with top and size fields, O(1) push/pop/top reference updates, and garbage-collected nodes'
     },
     {
       id: 'linkedqueue',
       href: 'linkedqueue.html',
       shortLabel: 'LinkedQueue',
-      fullTitle: 'LinkedQueue · Linked FIFO Queue',
-      subtitle: 'Linked queue with reference-to-object boxes, reference assignments and garbage collection'
+      fullTitle: 'LinkedQueue<T> · Linked FIFO Queue',
+      subtitle: 'Generic linked FIFO queue maintaining first, last, and size for O(1) enqueue/dequeue/first and automatic garbage collection'
     },
     {
       id: 'sortedlinkedpriorityqueue',
       href: 'sortedlinkedpriorityqueue.html',
       shortLabel: 'SortedLinkedPriorityQueue',
-      fullTitle: 'SortedLinkedPriorityQueue · Sorted Linked Priority Queue',
-      subtitle: 'Ascending sorted linked priority queue with first/size, previous & current ordered enqueue & O(1) dequeue'
+      fullTitle: 'SortedLinkedPriorityQueue<T> · Sorted Linked Priority Queue',
+      subtitle: 'Generic ascending linked priority queue with first and size fields, ordered previous/current enqueue, and O(1) first/dequeue'
     },
     {
       id: 'linkedlist',
       href: 'linkedlist.html',
       shortLabel: 'LinkedList',
-      fullTitle: 'LinkedList · Linked List',
-      subtitle: 'Indexed linked-list with reference-to-object boxes, reference assignments and garbage collection'
+      fullTitle: 'LinkedList<T> · Singly Linked List',
+      subtitle: 'Generic indexed linked list with first, last, and size fields, O(1) ends, sequential traversal, and Iterator support'
     },
     {
       id: 'sortedlinkedset',
       href: 'sortedlinkedset.html',
       shortLabel: 'SortedLinkedSet',
-      fullTitle: 'SortedLinkedSet · Sorted Linked Set',
-      subtitle: 'Sorted linked set with unique elements, Finder and garbage collection'
+      fullTitle: 'SortedLinkedSet<T> · Sorted Linked Set',
+      subtitle: 'Generic ordered set of unique elements in an ascending linked chain with Finder search, Iterator, and O(n + m) set operations'
     },
     {
       id: 'sortedlinkeddictionary',
       href: 'sortedlinkeddictionary.html',
       shortLabel: 'SortedLinkedDictionary',
       fullTitle: 'SortedLinkedDictionary<K, V> · Sorted Linked Dictionary',
-      subtitle: 'Sorted linked dictionary with external (key, value) Entry structs, Finder, and garbage collection'
+      subtitle: 'Generic ordered key-value dictionary in an ascending linked chain with first/last extremes, Entry<K, V> structs, Finder, and Iterator'
     },
     {
       id: 'sortedlinkedbag',
       href: 'sortedlinkedbag.html',
       shortLabel: 'SortedLinkedBag',
-      fullTitle: 'SortedLinkedBag<T> · Sorted Linked Bag',
-      subtitle: 'Sorted multiset storing unique elements paired with occurrence counts, Finder, multi-copy Iterator & GC'
+      fullTitle: 'SortedLinkedBag<T> · Sorted Linked Bag (Multiset)',
+      subtitle: 'Generic ordered multiset over an ascending linked chain storing distinct elements with occurrence counts, Finder, and multi-copy Iterator'
     },
     {
       id: 'heap',
       href: 'heap.html',
       shortLabel: 'Binary Heap',
-      fullTitle: 'Binary Min-Heap · Tree & Contiguous Array',
-      subtitle: 'Complete binary tree with Floyd O(n) build & interactive level-to-array mapping'
+      fullTitle: 'Binary Min-Heap<T> · Tree & Contiguous Array',
+      subtitle: 'Generic min-priority heap over a complete binary tree mapped to a contiguous array, featuring Floyd’s O(n) bottom-up build and sift operations'
     },
     {
       id: 'leftist',
       href: 'leftist.html',
       shortLabel: 'Leftist Heap',
-      fullTitle: 'Weight-Biased Leftist Min-Heap · Crane / Tarjan Mergeable Heap',
-      subtitle: 'Right-spine recursive merge with weight-biased child swaps and pairwise O(n) build'
+      fullTitle: 'Weight-Biased Leftist Min-Heap<T> · Mergeable Heap',
+      subtitle: 'Generic mergeable min-heap maintaining weight(left) ≥ weight(right) along the right spine for O(log n) merge and O(n) pairwise build'
     },
     {
       id: 'maxiphobic',
       href: 'maxiphobic.html',
       shortLabel: 'Maxiphobic Heap',
-      fullTitle: 'Maxiphobic Min-Heap · Okasaki Mergeable Heap',
-      subtitle: 'Mergeable min-heap placing heaviest subtree left, with pairwise O(n) build'
+      fullTitle: 'Maxiphobic Min-Heap<T> · Okasaki Mergeable Heap',
+      subtitle: 'Generic mergeable min-heap keeping the heaviest subtree unmerged on the left for O(log n) merge and O(n) bottom-up pairwise build'
     },
     {
       id: 'bst',
       href: 'bst.html',
       shortLabel: 'BST',
-      fullTitle: 'Binary Search Tree (BST)',
-      subtitle: 'Unbalanced binary search tree'
+      fullTitle: 'Binary Search Tree (BST<T>)',
+      subtitle: 'Generic ordered binary search tree with recursive search, successor deletion, min/max extremes, traversals, and memory-struct view'
     },
     {
       id: 'avl',
       href: 'avl.html',
       shortLabel: 'AVL Tree',
-      fullTitle: 'Adelson-Velskii & Landis (AVL) Tree',
-      subtitle: 'Self-balancing binary search tree'
+      fullTitle: 'AVL Tree<T> · Self-Balancing Binary Search Tree',
+      subtitle: 'Generic self-balancing search tree enforcing balance factor ∈ {-1, 0, 1} via single and double rotations for guaranteed O(log n) operations'
     },
     {
       id: 'avldictionary',
       href: 'avldictionary.html',
       shortLabel: 'AVL Dictionary',
-      fullTitle: 'AVLDictionary<K, V> · Sorted Dictionary',
-      subtitle: 'Self-balancing AVL tree storing ordered (key, value) entries with memory struct view'
+      fullTitle: 'AVLDictionary<K, V> · Self-Balancing Sorted Dictionary',
+      subtitle: 'Generic ordered key-value dictionary backed by a height-balanced AVL tree with O(log n) lookups, rotations, and 3-level struct view'
     },
     {
       id: 'avlbag',
       href: 'avlbag.html',
       shortLabel: 'AVL Bag',
-      fullTitle: 'AVLBag<T> · Sorted Bag (Multiset)',
-      subtitle: 'Self-balancing AVL tree storing unique elements with occurrence counts and 3-level struct view'
+      fullTitle: 'AVLBag<T> · Self-Balancing Sorted Bag (Multiset)',
+      subtitle: 'Generic ordered multiset backed by an AVL tree pairing distinct elements with occurrence counts in O(log d) time and 3-level struct view'
     },
     {
       id: 'separatechaining',
       href: 'separatechaining.html',
       shortLabel: 'Separate Chaining',
-      fullTitle: 'Hash Table · Separate Chaining',
-      subtitle: 'Hash table with linked collision chains, Finder and rehashing'
+      fullTitle: 'Hash Table<K> · Separate Chaining',
+      subtitle: 'Generic hash table resolving collisions with linked bucket chains, Finder search, load-factor rehashing, and bucket-skipping Iterator'
     },
     {
       id: 'linearprobing',
       href: 'linearprobing.html',
-      shortLabel: 'LinearProbing',
-      fullTitle: 'Hash Table · Linear Probing Open Addressing',
-      subtitle: 'Open-addressing hash table with linear probing, cluster deletion & rehashing'
+      shortLabel: 'Linear Probing',
+      fullTitle: 'Hash Table<K> · Linear Probing Open Addressing',
+      subtitle: 'Generic open-addressing hash table probing sequentially modulo capacity, with displacement tracking, cluster/backward-shift deletion, and rehashing'
+    },
+    {
+      id: 'undirectedgraph',
+      href: 'undirectedgraph.html',
+      shortLabel: 'Undirected Graph',
+      fullTitle: 'Undirected Graph<V> · Adjacency Dictionary Mapping',
+      subtitle: 'Generic simple undirected graph backed by a V → Set<V> dictionary with mathematical mapping diagram, symmetric edges, and isolated vertices'
     },
     {
       id: 'dft',
       href: 'dft.html',
       shortLabel: 'DFT (Graphs)',
-      fullTitle: 'DFTPaths<V> · Depth-First Traversal',
-      subtitle: 'Undirected graph depth-first traversal with stack, spanning tree, parentOf dictionary & pathTo'
+      fullTitle: 'DFTPaths<V> · Depth-First Graph Traversal',
+      subtitle: 'Generic depth-first traversal on undirected graphs with explicit edge stack, spanning tree, parentOf dictionary, and path reconstruction'
     },
     {
       id: 'bft',
       href: 'bft.html',
       shortLabel: 'BFT (Graphs)',
-      fullTitle: 'BFTPaths<V> · Breadth-First Traversal',
-      subtitle: 'Undirected graph breadth-first traversal with queue, shortest-path spanning tree, parentOf dictionary & pathTo'
+      fullTitle: 'BFTPaths<V> · Breadth-First Graph Traversal',
+      subtitle: 'Generic breadth-first traversal with FIFO edge queue, shortest-edge spanning tree, parentOf dictionary, and shortest unweighted paths'
     },
     {
       id: 'dijkstra',
       href: 'dijkstra.html',
       shortLabel: 'Dijkstra (Graphs)',
-      fullTitle: 'DijkstraPaths<V> · Shortest Paths',
-      subtitle: 'Weighted graph shortest paths with min-priority queue, directed/undirected mode, costOpt dictionary & pathTo'
+      fullTitle: 'DijkstraPaths<V> · Weighted Shortest Paths',
+      subtitle: 'Generic shortest-path algorithm for non-negatively weighted directed or undirected graphs using a min-priority queue and optional path recovery'
     },
     {
       id: 'unionfind',
       href: 'unionfind.html',
       shortLabel: 'Union-Find',
-      fullTitle: 'Union-Find · Equivalence Classes & Parent Array',
-      subtitle: 'Disjoint-set equivalence class graphs with root self-loops, parent[] array, union by size/rank & path compression'
+      fullTitle: 'Union-Find · Disjoint-Set Equivalence Classes',
+      subtitle: 'Disjoint-set partition forest with root self-loops, synchronized parent[] array, union by size/rank, and path compression'
     }
   ];
 

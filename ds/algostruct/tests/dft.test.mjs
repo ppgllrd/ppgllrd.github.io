@@ -333,7 +333,7 @@ test('DFT legend swatches, O(|V|+|E|) help docs, cumulative one-by-one pushes, c
 
   // Help uses chrome.js helpTitle + helpSections schema and documents O(|V| + |E|)
   assert.ok(typeof domain.descriptor.helpTitle === 'string' && domain.descriptor.helpTitle.length > 0);
-  assert.ok(Array.isArray(domain.descriptor.helpSections) && domain.descriptor.helpSections.length >= 4);
+  assert.equal(domain.descriptor.helpSections?.length, 3);
   const helpText = JSON.stringify(domain.descriptor.helpSections);
   assert.ok(helpText.includes('O(|V| + |E|)'), 'Help must document O(|V| + |E|) complexity');
 

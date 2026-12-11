@@ -7,8 +7,8 @@
     id: 'sortedlinkedbag',
     title: 'SortedLinkedBag<T>',
     shortLabel: 'SortedLinkedBag',
-    fullTitle: 'SortedLinkedBag<T> · Sorted Linked Bag',
-    subtitle: 'Sorted multiset storing unique elements with integer occurrence counts, Finder, multi-copy Iterator & GC',
+    fullTitle: 'SortedLinkedBag<T> · Sorted Linked Bag (Multiset)',
+    subtitle: 'Generic ordered multiset over an ascending linked chain storing distinct elements with occurrence counts, Finder, and multi-copy Iterator',
     drawerTitle: 'Inspector',
     defaultStatus: 'Ready.',
 
@@ -66,41 +66,32 @@
       ];
     },
 
-    helpTitle: 'SortedLinkedBag<T>: Algorithms & Controls',
+    helpTitle: 'SortedLinkedBag<T>',
     helpSections: [
       {
-        title: 'SortedLinkedBag Overview',
+        title: 'Data Structure',
         paragraphs: [
-          'SortedLinkedBag<T> implements a sorted multiset (bag) backed by a singly linked list of distinct ascending elements, each paired with an integer occurrence counter.',
-          'The header struct bag maintains first (smallest element node), last (largest element node), and size (total number of elements across all occurrences).'
+          'SortedLinkedBag<T> is a generic ordered multiset (bag) storing comparable elements of type T with multiplicity inside a singly linked list of distinct ascending entries.',
+          'The bag header maintains first, last, and size (total element count across all multiplicities); each Node references an Entry[elemPtr | count] pairing the T element with its occurrence count (sample values shown are illustrative examples).'
         ]
       },
       {
-        title: 'Time & Space Complexity',
+        title: 'Operations & Complexity',
         bullets: [
-          { lead: 'minimum() / maximum():', text: 'Follow bag.first or bag.last directly to return the smallest or largest element', complexity: 'O(1)' },
-          { lead: 'insert(x):', text: 'Locate x with Finder; increment count if already present, or allocate a new Node/Entry with count = 1', complexity: 'O(n)' },
-          { lead: 'delete(x):', text: 'Locate x with Finder; decrement count (keeping the node if count > 0) or unlink and reclaim via GC if count reaches 0', complexity: 'O(n)' },
-          { lead: 'occurrences(x):', text: 'Search with Finder (stopping early when current element ≥ x) and return count or 0', complexity: 'O(n)' },
-          { lead: 'iterate():', text: 'Yield each distinct element count times in ascending order before advancing current.next', complexity: 'O(n + size)' },
-          { lead: 'clear():', text: 'Reset first = null, last = null, size = 0 (GC reclaims unreachable nodes left to right)', complexity: 'O(1)' },
-          { lead: 'Space Complexity:', text: 'One Node, one [elemPtr | count] struct, and one Element box per distinct value', complexity: 'O(d)' }
+          { lead: 'minimum() / maximum():', text: 'Follows bag.first or bag.last directly to read the smallest or largest element.', complexity: 'O(1)' },
+          { lead: 'occurrences(x):', text: 'Searches via Finder (stopping early when current element >= x) and returns count or 0.', complexity: 'O(n)' },
+          { lead: 'insert(x):', text: 'Locates x with Finder; increments count if present or links a new Node and Entry with count = 1.', complexity: 'O(n)' },
+          { lead: 'delete(x):', text: 'Locates x with Finder; decrements count if positive or unlinks the node when count reaches 0.', complexity: 'O(n)' },
+          { lead: 'iterate():', text: 'Yields each distinct element count times in ascending order before advancing current.next.', complexity: 'O(n + size)' },
+          { lead: 'clear():', text: 'Resets first = null, last = null, and size = 0.', complexity: 'O(1)' }
         ]
       },
       {
-        title: '3-Level Memory Architecture',
+        title: 'Memory Concepts',
         bullets: [
-          { lead: 'Level 1 — Node [elem | next]:', text: 'Purple pointer to the inner struct and cyan next pointer to the successor node (dot without arrow = null).' },
-          { lead: 'Level 2 — Entry [elemPtr | count]:', text: 'Left cyan pointer points to the external Element object; right primitive green cell displays the integer occurrence count directly inside the struct.' },
-          { lead: 'Level 3 — Element Box:', text: 'Green box holding the unquoted integer element value in red.' }
-        ]
-      },
-      {
-        title: 'Finder & Multi-Copy Iterator',
-        bullets: [
-          { lead: 'Finder (previous, current, found):', text: 'Used by insert, delete, and occurrences. Keeps its pointers intact until method exit, then is reclaimed by GC before unlinked nodes.' },
-          { lead: 'Iterator (current, copies):', text: 'Points current to the active node and tracks copies remaining to yield from that node. Each next() call returns a copy of current element and decrements copies; only when copies hits 0 does current advance to current.next.' },
-          { lead: 'Batch & Selection:', text: 'Enter comma/space-separated integers for Insert or Delete (e.g. 10, 25, 10). Click any node or box to copy its element into the toolbar.' }
+          { lead: '3-level Node → Entry → Element layout:', text: 'Nodes store [elem | next] pointing to Entry[elemPtr | count], sharing one object and counter per distinct element (space O(d)).' },
+          { lead: 'Finder & Multi-copy Iterator:', text: 'Finder tracks (previous, current, found); Iterator tracks (current, copies) and advances current.next only when copies reaches 0.' },
+          { lead: 'Garbage collection (×):', text: 'Removed nodes/entries and completed Finder or Iterator objects are reclaimed by GC once unreferenced.' }
         ]
       }
     ]

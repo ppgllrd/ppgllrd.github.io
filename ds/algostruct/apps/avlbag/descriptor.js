@@ -6,11 +6,11 @@
   avlbag.descriptor = {
     id: 'avlbag',
     shortLabel: 'AVL Bag',
-    fullTitle: 'AVLBag<T> · Sorted Bag (Multiset)',
-    subtitle: 'Self-balancing AVL search tree storing unique elements with integer occurrence counts and 3-level struct view',
+    fullTitle: 'AVLBag<T> · Self-Balancing Sorted Bag (Multiset)',
+    subtitle: 'Generic ordered multiset backed by an AVL tree pairing distinct elements with occurrence counts in O(log d) time and 3-level struct view',
     drawerTitle: 'Bag Views & Traversals',
     defaultStatus: 'Ready. Wheel or pinch to zoom, drag to pan, click a node to copy its element.',
-    helpTitle: 'AVLBag<T>: Algorithms & Controls',
+    helpTitle: 'AVLBag<T>',
     getLegendItems(viewOpts) {
       const structView = Boolean(viewOpts?.structView);
       return [
@@ -36,36 +36,27 @@
     },
     helpSections: [
       {
-        title: 'AVLBag Overview',
+        title: 'Data Structure',
         paragraphs: [
-          'AVLBag<T> implements a SortedBag (multiset) backed by a self-balancing AVL search tree where each node stores a unique integer element and its occurrence count (count ≥ 1).',
-          'Balance Factor (BF) = Height(Left) − Height(Right), maintained in {-1, 0, 1}. Inserting an existing element increments its count without changing tree shape or heights.'
+          'AVLBag<T> is a generic ordered multiset (bag) storing comparable elements of type T with multiplicity inside a self-balancing AVL tree.',
+          'Each node represents one distinct element (d = number of distinct elements) together with its integer occurrence count >= 1, keeping Balance Factor ∈ {-1, 0, 1} so tree height is O(log d) (sample values shown are illustrative examples).'
         ]
       },
       {
-        title: 'Time Complexity',
+        title: 'Operations & Complexity',
         bullets: [
-          { lead: 'insert(elem):', text: 'Increment count if present, or insert new node (count = 1) + AVL rebalancing', complexity: 'O(log d)' },
-          { lead: 'delete(elem):', text: 'Decrement count if count > 1, or remove node with successor replacement + AVL rebalancing', complexity: 'O(log d)' },
-          { lead: 'occurrences(elem):', text: 'Balanced binary search returning occurrence count (or 0 if absent)', complexity: 'O(log d)' },
-          { lead: 'minimum() / maximum():', text: 'Follow leftmost or rightmost spine', complexity: 'O(log d)' },
-          { lead: 'elements() / multiplicities():', text: 'Inorder traversal expanding each element count times', complexity: 'O(n)' }
+          { lead: 'insert(elem):', text: 'Increments count if elem is present (no rotation needed), or inserts a new node with count = 1 and rebalances ancestors.', complexity: 'O(log d)' },
+          { lead: 'delete(elem):', text: 'Decrements count when count > 1, or removes the node with successor replacement and rebalances ancestors when count reaches 0.', complexity: 'O(log d)' },
+          { lead: 'occurrences(elem):', text: 'Balanced search returning the occurrence count or 0 if absent.', complexity: 'O(log d)' },
+          { lead: 'minimum() / maximum():', text: 'Follows the leftmost or rightmost spine to read the extreme element.', complexity: 'O(log d)' },
+          { lead: 'Clear():', text: 'Resets root = null and size = 0.', complexity: 'O(1)' }
         ]
       },
       {
-        title: 'Implementation View (3-Level Structs)',
+        title: 'Memory Concepts',
         bullets: [
-          { lead: 'Level 1 — AVL Node [elem | H | L | R]:', text: 'Purple elem pointer references the Entry struct; yellow cell holds subtree height H; cyan left/right pointers reference children.' },
-          { lead: 'Level 2 — Entry [elemPtr | count]:', text: 'Top cyan pointer points left to the Element object; bottom primitive green cell holds the integer occurrence count directly inside the struct.' },
-          { lead: 'Level 3 — Element Box:', text: 'Green box holding the unquoted integer element in red.' }
-        ]
-      },
-      {
-        title: 'AVL Rotations & Batch Input',
-        bullets: [
-          { lead: 'Right (LL) / Left (RR):', text: 'Single rotation when child leans in the same direction.' },
-          { lead: 'Left-Right (LR) / Right-Left (RL):', text: 'Double rotation for zig-zag imbalance.' },
-          { lead: 'Batch Insert / Delete:', text: 'Enter comma/space-separated integers (e.g. 30, 15, 30) and click insert or delete.' }
+          { lead: '3-level Node → Entry → Element layout:', text: 'AVL Node [elem | H | L | R] points to Entry [elemPtr | count], sharing one object and counter per distinct element (O(d) space).' },
+          { lead: 'Rotations & GC (×):', text: 'LL/RR/LR/RL rotations rewire child pointers without duplicating elements; unlinked nodes and Entries are reclaimed by GC.' }
         ]
       }
     ]

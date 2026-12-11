@@ -6,11 +6,11 @@
   avl.descriptor = {
     id: 'avl',
     shortLabel: 'AVL Tree',
-    fullTitle: 'Adelson-Velskii & Landis (AVL) Tree',
-    subtitle: 'Self-balancing binary search tree with live memory-structure inspection',
+    fullTitle: 'AVL Tree<T> · Self-Balancing Binary Search Tree',
+    subtitle: 'Generic self-balancing search tree enforcing balance factor ∈ {-1, 0, 1} via single and double rotations for guaranteed O(log n) operations',
     drawerTitle: 'Tree Traversals',
     defaultStatus: 'Ready. Wheel or pinch to zoom, drag to pan, click a node to copy its value.',
-    helpTitle: 'AVL Tree Algorithms & Controls',
+    helpTitle: 'AVL Tree<T>',
     getLegendItems(viewOpts) {
       const structView = Boolean(viewOpts?.structView);
       return [
@@ -36,29 +36,26 @@
     },
     helpSections: [
       {
-        title: 'AVL Property',
+        title: 'Data Structure',
         paragraphs: [
-          'An AVL tree is a self-balancing Binary Search Tree (BST) where the height difference between left and right subtrees is at most 1 for every node.',
-          'Balance Factor (BF) = Height(Left) − Height(Right). Valid values are in {-1, 0, 1}.'
+          'AVL Tree<T> (Adelson-Velskii & Landis) is a generic self-balancing Binary Search Tree storing unique comparable elements of type T.',
+          'At every node, the Balance Factor BF = Height(Left) − Height(Right) is kept in {-1, 0, 1}, guaranteeing tree height h = O(log n) in the worst case.'
         ]
       },
       {
-        title: 'Complexity',
+        title: 'Operations & Complexity',
         bullets: [
-          { lead: 'Search:', text: 'Balanced binary search', complexity: 'O(log n)' },
-          { lead: 'Insert:', text: 'BST insert + at most one single or double rotation', complexity: 'O(log n)' },
-          { lead: 'Delete:', text: 'BST delete + ancestor rebalancing', complexity: 'O(log n)' }
+          { lead: 'Search(x):', text: 'Follows left/right branches along logarithmic height.', complexity: 'O(log n)' },
+          { lead: 'Insert(x):', text: 'Performs BST insertion, updates ancestor heights, and restores balance with at most one single (LL/RR) or double (LR/RL) rotation.', complexity: 'O(log n)' },
+          { lead: 'Delete(x):', text: 'Performs BST deletion (with in-order successor replacement for two-child nodes) and rebalances ancestors back to the root.', complexity: 'O(log n)' },
+          { lead: 'Rotation Presets / Clear():', text: 'Demonstrates canonical Right (LL), Left (RR), LR, RL, and deletion rotations (O(log n)), or resets root = null (O(1)).', complexity: 'O(log n) / O(1)' }
         ]
       },
       {
-        title: 'Rotations & Views',
+        title: 'Memory Concepts',
         bullets: [
-          { lead: 'Right (LL) / Left (RR):', text: 'Single rotation when child leans in the same direction.' },
-          { lead: 'Left-Right (LR) / Right-Left (RL):', text: 'Double rotation for zig-zag imbalance.' },
-          {
-            lead: 'Implementation View:',
-            text: 'Toggle Implementation to inspect memory records (value box, elem pointer, height, left/right pointers, root).'
-          }
+          { lead: 'Node<T> fields:', text: 'Each node stores an element reference to T, its integer subtree height, and left/right child pointers (O(n) space).' },
+          { lead: 'Pointer rewiring & GC (×):', text: 'Rotations restore balance solely by updating child references and heights; unlinked nodes are reclaimed by GC.' }
         ]
       }
     ]

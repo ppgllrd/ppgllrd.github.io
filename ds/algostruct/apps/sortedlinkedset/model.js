@@ -558,6 +558,129 @@ contains() {
     this.addLog(`Contains(${e}) -> ${res.found}`);
 },
 
+minimum() {
+    if (this.isBusy()) return null;
+    const instant = false;
+    const vals = [...this.values], ids = [...this.ids], size = vals.length;
+    const nodes = this.baseNodes(vals, ids);
+    const firstId = ids[0] ?? null;
+
+    if (size === 0) {
+        this.viz.enqueue([
+            this.snapshot('minimum() -> null (set is empty).', nodes, { firstId: null, size: 0, pause: true }),
+            this.snapshot('Ready.', nodes, { firstId: null, size: 0, visualOnly: true })
+        ], instant);
+        this.updateUI();
+        this.addLog('Minimum -> null');
+        return null;
+    }
+
+    const firstNode = nodes[0];
+    const snaps = [
+        this.snapshot('minimum(): reading set.first in O(1).', nodes, {
+            firstId, size, flashFirst: true, greenRefs: ['first'], pause: true
+        }),
+        this.snapshot(
+            `minimum() -> ${firstNode.e}.`,
+            nodes.map(n => n.id === firstNode.id ? { ...n, flashElementRef: true, flashElement: true } : n),
+            { firstId, size, greenRefs: ['first', 'element:' + firstNode.id], pause: true }
+        ),
+        this.snapshot(`minimum() = ${firstNode.e}. Ready.`, nodes, {
+            firstId, size, visualOnly: true
+        })
+    ];
+    this.viz.enqueue(snaps, instant);
+    this.updateUI();
+    this.addLog(`Minimum -> ${firstNode.e}`);
+    return firstNode.e;
+},
+
+maximum() {
+    if (this.isBusy()) return null;
+    const instant = false;
+    const vals = [...this.values], ids = [...this.ids], size = vals.length;
+    const nodes = this.baseNodes(vals, ids);
+    const firstId = ids[0] ?? null;
+
+    if (size === 0) {
+        this.viz.enqueue([
+            this.snapshot('maximum() -> null (set is empty).', nodes, { firstId: null, size: 0, pause: true }),
+            this.snapshot('Ready.', nodes, { firstId: null, size: 0, visualOnly: true })
+        ], instant);
+        this.updateUI();
+        this.addLog('Maximum -> null');
+        return null;
+    }
+
+    const varAt = (node, targetId, extra = {}) => ({
+        label: 'current',
+        target: targetId,
+        x: node.x - 60,
+        y: node.y + 145,
+        targetPart: 'node',
+        ...extra
+    });
+
+    const snaps = [
+        this.snapshot('Starting maximum(): traversing from set.first to the last node in O(n).', nodes, {
+            firstId, size
+        }),
+        this.snapshot('Local pointer current created (uninitialized).', nodes, {
+            firstId, size, localVars: [varAt(nodes[0], UNINITIALIZED)], pause: true
+        }),
+        this.snapshot('set.first is going to initialize current.', nodes, {
+            firstId, size, localVars: [varAt(nodes[0], UNINITIALIZED)], greenRefs: ['first'], pause: true
+        }),
+        this.snapshot('current is selected to be updated.', nodes, {
+            firstId, size, localVars: [varAt(nodes[0], UNINITIALIZED, { flash: true })], greenRefs: ['first'], flashFirst: true, pause: true
+        }),
+        this.snapshot('current now references set.first.', nodes, {
+            firstId, size, localVars: [varAt(nodes[0], firstId)], greenRefs: ['first'], redRefs: ['var:current'], pause: true
+        }),
+        this.snapshot('Visualization only: assignment highlights cleared.', nodes, {
+            firstId, size, localVars: [varAt(nodes[0], firstId)], visualOnly: true
+        })
+    ];
+
+    for (let k = 0; k < nodes.length - 1; k++) {
+        const curNode = nodes[k];
+        const nextNode = nodes[k + 1];
+        snaps.push(this.snapshot(`current.next is not null; advancing current to node(${nextNode.e}).`, nodes, {
+            firstId, size, localVars: [varAt(curNode, curNode.id)], greenRefs: ['var:current', 'next:' + curNode.id], pause: true
+        }));
+        snaps.push(this.snapshot('current is selected to be updated.', nodes, {
+            firstId, size, localVars: [varAt(curNode, curNode.id, { flash: true })], greenRefs: ['var:current', 'next:' + curNode.id], pause: true
+        }));
+        snaps.push(this.snapshot('current now references current.next.', nodes, {
+            firstId, size, localVars: [varAt(curNode, nextNode.id)], redRefs: ['var:current'], pause: true
+        }));
+        snaps.push(this.snapshot('Visualization only: pointer current repositioned.', nodes, {
+            firstId, size, localVars: [varAt(nextNode, nextNode.id)]
+        }));
+    }
+
+    const lastNode = nodes[nodes.length - 1];
+    snaps.push(this.snapshot('current.next is null; current points to the last (maximum) node.', nodes, {
+        firstId, size, localVars: [varAt(lastNode, lastNode.id)], greenRefs: ['var:current', 'next:' + lastNode.id], pause: true
+    }));
+    snaps.push(this.snapshot(
+        `maximum() -> ${lastNode.e}.`,
+        nodes.map(n => n.id === lastNode.id ? { ...n, flashElementRef: true, flashElement: true } : n),
+        { firstId, size, localVars: [varAt(lastNode, lastNode.id)], greenRefs: ['var:current', 'element:' + lastNode.id], pause: true }
+    ));
+    snaps.push(this.snapshot('Method returns; local pointer current leaves call stack.', nodes, {
+        firstId, size, localVars: [varAt(lastNode, lastNode.id, { cross: true })], pause: true
+    }));
+    snaps.push(this.snapshot(`maximum() = ${lastNode.e}. Ready.`, nodes, {
+        firstId, size, visualOnly: true
+    }));
+
+    this.viz.enqueue(snaps, instant);
+    this.updateUI();
+    this.addLog(`Maximum -> ${lastNode.e}`);
+    return lastNode.e;
+},
+
 iterate() {
     if (this.isBusy()) return;
     const instant = false;
