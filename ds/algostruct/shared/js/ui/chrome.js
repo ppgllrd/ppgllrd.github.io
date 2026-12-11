@@ -878,9 +878,278 @@
     }
   }
 
+  function normalizeSearchText(str) {
+    return String(str || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+  }
+
+  ui.createAppSwitcher = function createAppSwitcher({
+    currentId = null,
+    triggerLabel = null,
+    catalog = AlgoStruct.CATALOG || [],
+    categories = AlgoStruct.CATALOG_CATEGORIES || [],
+    placeholder = 'Filter 33 structures by name, topic, or complexity...',
+    homeHref = 'index.html',
+    showHomeLink = true,
+    onBeforeOpen = null
+  } = {}) {
+    const currentItem = currentId ? catalog.find(item => item.id === currentId) : null;
+    const labelText = triggerLabel || currentItem?.shortLabel || 'Structures';
+
+    const chevronIcon = ui.createIcon ? ui.createIcon('chevronDown', 'icon-svg app-switcher-chevron') : null;
+    const gridIcon = ui.createIcon ? ui.createIcon('grid', 'icon-svg') : null;
+    const triggerBtn = el(
+      'button',
+      {
+        type: 'button',
+        className: 'app-switcher-btn',
+        'aria-haspopup': 'dialog',
+        'aria-expanded': 'false',
+        title: 'Browse structures by category (Ctrl+K)'
+      },
+      [
+        gridIcon,
+        el('span', { className: 'app-switcher-label', textContent: labelText }),
+        chevronIcon
+      ]
+    );
+
+    const searchIcon = ui.createIcon ? ui.createIcon('search', 'icon-svg app-mega-search-icon') : null;
+    const searchInput = el('input', {
+      type: 'search',
+      className: 'app-mega-search-input',
+      placeholder,
+      'aria-label': 'Filter data structures',
+      autocomplete: 'off',
+      spellcheck: 'false'
+    });
+    const clearSearchBtn = el('button', {
+      type: 'button',
+      className: 'app-mega-clear-btn',
+      title: 'Clear filter',
+      'aria-label': 'Clear filter',
+      textContent: '×',
+      hidden: true
+    });
+    const homeLink = showHomeLink
+      ? el('a', {
+          className: 'app-mega-home-link',
+          href: homeHref,
+          textContent: 'All Cards'
+        })
+      : null;
+    const closeBtn = el('button', {
+      type: 'button',
+      className: 'modal-close',
+      title: 'Close structure menu (Esc)',
+      'aria-label': 'Close structure menu',
+      textContent: '×'
+    });
+
+    const searchWrap = el('div', { className: 'app-mega-search-wrap' }, [
+      searchIcon,
+      searchInput,
+      clearSearchBtn
+    ]);
+    const panelTop = el('div', { className: 'app-mega-top' }, [
+      searchWrap,
+      el('div', { className: 'app-mega-top-actions' }, [homeLink, closeBtn])
+    ]);
+
+    const gridEl = el('div', { className: 'app-mega-grid' });
+    const emptyEl = el('div', {
+      className: 'app-mega-empty',
+      textContent: 'No matching data structures found.',
+      hidden: true
+    });
+
+    const catById = new Map(categories.map(c => [c.id, c]));
+    const orderedGroups = [];
+    for (const cat of categories) {
+      const items = catalog.filter(item => item.category === cat.id);
+      if (items.length > 0) orderedGroups.push({ cat, items });
+    }
+    const uncategorized = catalog.filter(item => !catById.has(item.category));
+    if (uncategorized.length > 0) {
+      orderedGroups.push({ cat: { id: 'other', label: 'Other Structures', shortLabel: 'Other' }, items: uncategorized });
+    }
+
+    const groupEntries = orderedGroups.map(({ cat, items }) => {
+      const countEl = el('span', { className: 'app-mega-group-count', textContent: String(items.length) });
+      const headEl = el('div', { className: 'app-mega-group-head' }, [
+        el('span', { className: 'app-mega-group-title', textContent: cat.label }),
+        countEl
+      ]);
+      const linkEntries = items.map(item => {
+        const isCurrent = item.id === currentId;
+        const link = el('a', {
+          className: `app-mega-link${isCurrent ? ' is-current' : ''}`,
+          href: item.href,
+          title: item.fullTitle || item.subtitle || item.shortLabel,
+          'aria-current': isCurrent ? 'page' : null,
+          textContent: item.shortLabel
+        });
+        const haystack = normalizeSearchText(
+          `${item.shortLabel} ${item.fullTitle || ''} ${item.subtitle || ''} ${item.id} ${cat.label} ${cat.shortLabel || ''}`
+        );
+        return { item, link, haystack };
+      });
+      const listEl = el(
+        'div',
+        { className: 'app-mega-list' },
+        linkEntries.map(entry => entry.link)
+      );
+      const groupEl = el('section', { className: 'app-mega-group', 'aria-label': cat.label }, [headEl, listEl]);
+      gridEl.appendChild(groupEl);
+      return { cat, groupEl, countEl, linkEntries };
+    });
+
+    const panel = el(
+      'div',
+      {
+        className: 'app-mega-panel',
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-label': 'Browse Data Structure Modules'
+      },
+      [panelTop, gridEl, emptyEl]
+    );
+    const backdrop = el('div', { className: 'app-mega-backdrop', hidden: true }, [panel]);
+
+    let isOpen = false;
+
+    const getVisibleLinks = () =>
+      groupEntries.flatMap(g => g.linkEntries.filter(e => !e.link.hidden).map(e => e.link));
+
+    const applyFilter = () => {
+      const q = normalizeSearchText(searchInput.value.trim());
+      clearSearchBtn.hidden = q.length === 0;
+      let totalVisible = 0;
+      for (const group of groupEntries) {
+        let groupVisible = 0;
+        for (const entry of group.linkEntries) {
+          const match = !q || entry.haystack.includes(q);
+          entry.link.hidden = !match;
+          if (match) groupVisible++;
+        }
+        group.groupEl.hidden = groupVisible === 0;
+        group.countEl.textContent = String(groupVisible);
+        totalVisible += groupVisible;
+      }
+      emptyEl.hidden = totalVisible > 0;
+    };
+
+    const open = () => {
+      if (isOpen) return;
+      onBeforeOpen?.();
+      isOpen = true;
+      backdrop.hidden = false;
+      triggerBtn.setAttribute('aria-expanded', 'true');
+      triggerBtn.classList.add('is-open');
+      applyFilter();
+      root.requestAnimationFrame?.(() => {
+        searchInput.focus?.();
+        searchInput.select?.();
+      });
+    };
+
+    const close = ({ restoreFocus = true } = {}) => {
+      if (!isOpen) return;
+      isOpen = false;
+      backdrop.hidden = true;
+      triggerBtn.setAttribute('aria-expanded', 'false');
+      triggerBtn.classList.remove('is-open');
+      if (restoreFocus) triggerBtn.focus?.();
+    };
+
+    triggerBtn.addEventListener('click', () => {
+      if (isOpen) close({ restoreFocus: false });
+      else open();
+    });
+    closeBtn.addEventListener('click', () => close());
+    backdrop.addEventListener('click', e => {
+      if (e.target === backdrop) close();
+    });
+    searchInput.addEventListener('input', applyFilter);
+    clearSearchBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      applyFilter();
+      searchInput.focus?.();
+    });
+    searchInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        const first = getVisibleLinks()[0];
+        if (first) {
+          e.preventDefault();
+          first.click();
+        }
+      } else if (e.key === 'ArrowDown') {
+        const first = getVisibleLinks()[0];
+        if (first) {
+          e.preventDefault();
+          first.focus?.();
+        }
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        close();
+      }
+    });
+    panel.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        close();
+        return;
+      }
+      if (e.target !== searchInput && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+        const visible = getVisibleLinks();
+        const idx = visible.indexOf(e.target);
+        if (idx >= 0) {
+          e.preventDefault();
+          if (e.key === 'ArrowDown') {
+            visible[(idx + 1) % visible.length]?.focus?.();
+          } else if (idx === 0) {
+            searchInput.focus?.();
+          } else {
+            visible[idx - 1]?.focus?.();
+          }
+        }
+      }
+    });
+
+    const onGlobalKey = e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (isOpen) close();
+        else open();
+        return;
+      }
+      if (e.key === 'Escape' && isOpen) {
+        e.preventDefault();
+        close();
+      }
+    };
+    root.addEventListener?.('keydown', onGlobalKey);
+
+    const wrapper = el('div', { className: 'app-switcher' }, [triggerBtn, backdrop]);
+
+    return {
+      element: wrapper,
+      triggerBtn,
+      backdrop,
+      searchInput,
+      open,
+      close,
+      isOpen: () => isOpen,
+      destroy() {
+        root.removeEventListener?.('keydown', onGlobalKey);
+      }
+    };
+  };
+
   ui.mountWorkspace = function mountWorkspace(rootEl, appPlugin) {
     const descriptor = appPlugin.descriptor;
-    const catalog = AlgoStruct.CATALOG || [];
 
     let drawerOpen = false;
     let helpOpen = false;
@@ -918,33 +1187,25 @@
       [ui.createIcon('help', 'icon-svg-lg')]
     );
 
-    const nav = el(
-      'nav',
-      { 'aria-label': 'Data Structure Modules', className: 'app-nav' },
-      catalog.map(item =>
-        el('a', {
-          className: 'nav-pill',
-          href: item.href,
-          title: item.fullTitle || item.shortLabel,
-          'aria-current': item.id === descriptor.id ? 'page' : null,
-          textContent: item.shortLabel
-        })
-      )
-    );
+    const closeHelp = () => {
+      helpOpen = false;
+      modalBackdrop.hidden = true;
+    };
 
-    const currentPage = location.pathname.split('/').pop();
-
-    const currentItem = catalog.find(
-      item => item.href === currentPage
-    );
+    const switcher = ui.createAppSwitcher({
+      currentId: descriptor.id,
+      triggerLabel: descriptor.shortLabel,
+      onBeforeOpen: () => {
+        if (helpOpen) closeHelp();
+      }
+    });
 
     const header = el('header', { className: 'app-header' }, [
-      el('a', { className: 'brand-link', href: 'index.html', title: 'AlgoStruct Studio Home', textContent: 'AlgoStruct Studio' }),
-      el('span', {
-        className: 'current-app',
-        textContent: currentItem?.shortLabel || ''
-      }),
-      nav,
+      el('div', { className: 'header-left' }, [
+        el('a', { className: 'brand-link', href: 'index.html', title: 'AlgoStruct Studio Home', textContent: 'AlgoStruct Studio' }),
+        el('span', { className: 'header-sep', 'aria-hidden': 'true', textContent: '/' }),
+        switcher.element
+      ]),
       el('div', { className: 'header-actions' }, [drawerBtn, themeBtn, helpBtn])
     ]);
 
@@ -1333,13 +1594,10 @@
     });
     themeBtn.addEventListener('click', () => session.toggleDark());
     helpBtn.addEventListener('click', () => {
+      if (switcher.isOpen()) switcher.close({ restoreFocus: false });
       helpOpen = true;
       modalBackdrop.hidden = false;
     });
-    const closeHelp = () => {
-      helpOpen = false;
-      modalBackdrop.hidden = true;
-    };
     modalCloseBtn.addEventListener('click', closeHelp);
     modalBackdrop.addEventListener('click', e => {
       if (e.target === modalBackdrop) closeHelp();
@@ -1412,14 +1670,20 @@
       if (isTyping) return;
 
       if (e.code === 'Space') {
+        if (switcher.isOpen()) return;
         e.preventDefault();
         session.togglePause();
       } else if (e.code === 'ArrowRight') {
+        if (switcher.isOpen()) return;
         e.preventDefault();
         session.stepForward();
       } else if (e.code === 'ArrowLeft') {
+        if (switcher.isOpen()) return;
         e.preventDefault();
         session.stepBackward();
+      } else if (e.key === '/' && !switcher.isOpen()) {
+        e.preventDefault();
+        switcher.open();
       }
     };
     root.addEventListener('keydown', onKeyDown);
@@ -1428,6 +1692,7 @@
       session,
       destroy() {
         unsubscribe();
+        switcher.destroy();
         root.removeEventListener('keydown', onKeyDown);
         mq?.removeEventListener?.('change', onMqChange);
         session.destroy();

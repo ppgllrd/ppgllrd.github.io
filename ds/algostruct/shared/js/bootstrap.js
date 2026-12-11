@@ -38,42 +38,123 @@
     });
 
     const catalog = AlgoStruct.CATALOG || [];
-    const nav = el(
-      'nav',
-      { 'aria-label': 'Data Structure Modules', className: 'app-nav' },
-      catalog.map(item =>
-        el('a', {
-          className: 'nav-pill',
-          href: item.href,
-          title: item.fullTitle || item.shortLabel,
-          textContent: item.shortLabel
-        })
-      )
-    );
+    const categories = AlgoStruct.CATALOG_CATEGORIES || [];
+    const catById = new Map(categories.map(c => [c.id, c]));
+
+    const switcher = ui.createAppSwitcher({
+      currentId: null,
+      triggerLabel: `All ${catalog.length} Structures`,
+      showHomeLink: false
+    });
 
     const header = el('header', { className: 'app-header' }, [
-      el('a', { className: 'brand-link', href: 'index.html', title: 'AlgoStruct Studio Home', textContent: 'AlgoStruct Studio' }),
-      nav,
+      el('div', { className: 'header-left' }, [
+        el('a', { className: 'brand-link', href: 'index.html', title: 'AlgoStruct Studio Home', textContent: 'AlgoStruct Studio' }),
+        el('span', { className: 'header-sep', 'aria-hidden': 'true', textContent: '/' }),
+        switcher.element
+      ]),
       el('div', { className: 'header-actions' }, [themeBtn])
     ]);
+
+    let activeCategory = 'all';
+    const filterButtons = [];
+
+    const mkFilterBtn = (id, label, count) => {
+      const btn = el(
+        'button',
+        {
+          type: 'button',
+          className: `hub-filter-btn${id === 'all' ? ' is-active' : ''}`,
+          'aria-pressed': String(id === 'all'),
+          onClick: () => {
+            activeCategory = id;
+            for (const entry of filterButtons) {
+              const active = entry.id === activeCategory;
+              entry.btn.classList.toggle('is-active', active);
+              entry.btn.setAttribute('aria-pressed', String(active));
+            }
+            applyHubFilter();
+          }
+        },
+        `${label} (${count})`
+      );
+      filterButtons.push({ id, btn });
+      return btn;
+    };
+
+    const filterTabs = el('div', { className: 'hub-filter-tabs', role: 'group', 'aria-label': 'Filter by structure family' }, [
+      mkFilterBtn('all', 'All', catalog.length),
+      ...categories
+        .map(cat => ({ cat, count: catalog.filter(item => item.category === cat.id).length }))
+        .filter(g => g.count > 0)
+        .map(g => mkFilterBtn(g.cat.id, g.cat.shortLabel || g.cat.label, g.count))
+    ]);
+
+    const hubSearchInput = el('input', {
+      type: 'search',
+      className: 'hub-search-input',
+      placeholder: 'Filter cards...',
+      'aria-label': 'Filter data structure cards',
+      autocomplete: 'off',
+      spellcheck: 'false'
+    });
+    const hubSearchWrap = el('div', { className: 'hub-search-wrap' }, [
+      ui.createIcon ? ui.createIcon('search', 'icon-svg app-mega-search-icon') : null,
+      hubSearchInput
+    ]);
+
+    const hubControls = el('div', { className: 'hub-controls' }, [filterTabs, hubSearchWrap]);
+
+    const cardEntries = catalog.map(item => {
+      const cat = catById.get(item.category);
+      const metaText = cat ? `${cat.label} · ${item.href}` : item.href;
+      const card = el('a', { className: 'hub-card', href: item.href, title: `Open ${item.fullTitle || item.shortLabel}` }, [
+        el('div', {}, [
+          el('span', { className: 'hub-card-tag', textContent: metaText }),
+          el('h2', { textContent: item.shortLabel }),
+          el('p', { textContent: item.subtitle })
+        ]),
+        el('div', { className: 'hub-card-footer' }, [
+          el('span', { textContent: `Open ${item.shortLabel}` }),
+          ui.createIcon('arrowRight', 'icon-svg')
+        ])
+      ]);
+      const haystack = `${item.shortLabel} ${item.fullTitle || ''} ${item.subtitle || ''} ${item.id} ${cat?.label || ''}`
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+      return { item, card, haystack };
+    });
 
     const cards = el(
       'section',
       { 'aria-label': 'Available Visualizers', className: 'hub-grid' },
-      catalog.map(item =>
-        el('a', { className: 'hub-card', href: item.href, title: `Open ${item.fullTitle || item.shortLabel}` }, [
-          el('div', {}, [
-            el('span', { className: 'hub-card-tag', textContent: item.href }),
-            el('h2', { textContent: item.shortLabel }),
-            el('p', { textContent: item.subtitle })
-          ]),
-          el('div', { className: 'hub-card-footer' }, [
-            el('span', { textContent: `Open ${item.shortLabel}` }),
-            ui.createIcon('arrowRight', 'icon-svg')
-          ])
-        ])
-      )
+      cardEntries.map(e => e.card)
     );
+    const hubEmpty = el('p', {
+      className: 'hub-empty',
+      textContent: 'No data structures match the current filter.',
+      hidden: true
+    });
+
+    function applyHubFilter() {
+      const q = hubSearchInput.value
+        .trim()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+      let visibleCount = 0;
+      for (const entry of cardEntries) {
+        const catOk = activeCategory === 'all' || entry.item.category === activeCategory;
+        const textOk = !q || entry.haystack.includes(q);
+        const show = catOk && textOk;
+        entry.card.hidden = !show;
+        if (show) visibleCount++;
+      }
+      hubEmpty.hidden = visibleCount > 0;
+    }
+
+    hubSearchInput.addEventListener('input', applyHubFilter);
 
     const shell = el('div', { className: 'hub-shell' }, [
       header,
@@ -85,7 +166,9 @@
               'Explore 33 interactive visualizers covering C pointer & array implementations, generic linear ADTs, priority queues, heaps, search trees, hash tables, undirected graphs, graph algorithms, and Union-Find.'
           })
         ]),
-        cards
+        hubControls,
+        cards,
+        hubEmpty
       ])
     ]);
 

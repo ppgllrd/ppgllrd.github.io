@@ -1,9 +1,20 @@
 (function (root) {
   const AlgoStruct = (root.AlgoStruct = root.AlgoStruct || {});
 
+  AlgoStruct.CATALOG_CATEGORIES = [
+    { id: 'c', label: 'C / Manual Memory', shortLabel: 'C Memory' },
+    { id: 'array', label: 'Array Structures', shortLabel: 'Arrays' },
+    { id: 'linked', label: 'Linked Structures', shortLabel: 'Linked' },
+    { id: 'heap', label: 'Priority Heaps', shortLabel: 'Heaps' },
+    { id: 'tree', label: 'Search Trees', shortLabel: 'Trees' },
+    { id: 'hash', label: 'Hash Tables', shortLabel: 'Hash' },
+    { id: 'graph', label: 'Graphs & Union-Find', shortLabel: 'Graphs' }
+  ];
+
   AlgoStruct.CATALOG = [
     {
       id: 'singly',
+      category: 'c',
       href: 'singly.html',
       shortLabel: 'Singly Linked List (C)',
       fullTitle: 'Singly Linked List (C) · Heap Nodes & Pointers',
@@ -11,6 +22,7 @@
     },
     {
       id: 'clinkedlist',
+      category: 'c',
       href: 'clinkedlist.html',
       shortLabel: 'LinkedList (C)',
       fullTitle: 'LinkedList (C) · First, Last & Size Struct',
@@ -18,6 +30,7 @@
     },
     {
       id: 'carraylist',
+      category: 'c',
       href: 'carraylist.html',
       shortLabel: 'ArrayList (C)',
       fullTitle: 'ArrayList (C) · Contiguous Dynamic Array',
@@ -25,6 +38,7 @@
     },
     {
       id: 'taskscheduler',
+      category: 'c',
       href: 'taskscheduler.html',
       shortLabel: 'TaskScheduler (C)',
       fullTitle: 'TaskScheduler (C) · Circular Linked Scheduler',
@@ -32,6 +46,7 @@
     },
     {
       id: 'playlist',
+      category: 'c',
       href: 'playlist.html',
       shortLabel: 'Doubly Linked PlayList (C)',
       fullTitle: 'PlayList (C) · Doubly Linked List',
@@ -39,6 +54,7 @@
     },
     {
       id: 'arraystack',
+      category: 'array',
       href: 'arraystack.html',
       shortLabel: 'ArrayStack',
       fullTitle: 'ArrayStack<T> · Resizable Array LIFO Stack',
@@ -46,6 +62,7 @@
     },
     {
       id: 'arrayqueue',
+      category: 'array',
       href: 'arrayqueue.html',
       shortLabel: 'ArrayQueue',
       fullTitle: 'ArrayQueue<T> · Circular Array FIFO Queue',
@@ -53,6 +70,7 @@
     },
     {
       id: 'sortedarraypriorityqueue',
+      category: 'array',
       href: 'sortedarraypriorityqueue.html',
       shortLabel: 'SortedArrayPriorityQueue',
       fullTitle: 'SortedArrayPriorityQueue<T> · Reverse-Sorted Priority Queue',
@@ -60,6 +78,7 @@
     },
     {
       id: 'arraylist',
+      category: 'array',
       href: 'arraylist.html',
       shortLabel: 'ArrayList',
       fullTitle: 'ArrayList<T> · Resizable Reference Array List',
@@ -67,6 +86,7 @@
     },
     {
       id: 'sortedarrayset',
+      category: 'array',
       href: 'sortedarrayset.html',
       shortLabel: 'SortedArraySet',
       fullTitle: 'SortedArraySet<T> · Sorted Array Set',
@@ -74,6 +94,7 @@
     },
     {
       id: 'sortedarraydictionary',
+      category: 'array',
       href: 'sortedarraydictionary.html',
       shortLabel: 'SortedArrayDictionary',
       fullTitle: 'SortedArrayDictionary<K, V> · Sorted Array Dictionary',
@@ -81,6 +102,7 @@
     },
     {
       id: 'sortedarraybag',
+      category: 'array',
       href: 'sortedarraybag.html',
       shortLabel: 'SortedArrayBag',
       fullTitle: 'SortedArrayBag<T> · Sorted Array Bag (Multiset)',
@@ -88,6 +110,7 @@
     },
     {
       id: 'linkedstack',
+      category: 'linked',
       href: 'linkedstack.html',
       shortLabel: 'LinkedStack',
       fullTitle: 'LinkedStack<T> · Linked LIFO Stack',
@@ -95,6 +118,7 @@
     },
     {
       id: 'linkedqueue',
+      category: 'linked',
       href: 'linkedqueue.html',
       shortLabel: 'LinkedQueue',
       fullTitle: 'LinkedQueue<T> · Linked FIFO Queue',
@@ -102,6 +126,7 @@
     },
     {
       id: 'sortedlinkedpriorityqueue',
+      category: 'linked',
       href: 'sortedlinkedpriorityqueue.html',
       shortLabel: 'SortedLinkedPriorityQueue',
       fullTitle: 'SortedLinkedPriorityQueue<T> · Sorted Linked Priority Queue',
@@ -109,6 +134,7 @@
     },
     {
       id: 'linkedlist',
+      category: 'linked',
       href: 'linkedlist.html',
       shortLabel: 'LinkedList',
       fullTitle: 'LinkedList<T> · Singly Linked List',
@@ -116,6 +142,7 @@
     },
     {
       id: 'sortedlinkedset',
+      category: 'linked',
       href: 'sortedlinkedset.html',
       shortLabel: 'SortedLinkedSet',
       fullTitle: 'SortedLinkedSet<T> · Sorted Linked Set',
@@ -123,6 +150,7 @@
     },
     {
       id: 'sortedlinkeddictionary',
+      category: 'linked',
       href: 'sortedlinkeddictionary.html',
       shortLabel: 'SortedLinkedDictionary',
       fullTitle: 'SortedLinkedDictionary<K, V> · Sorted Linked Dictionary',
@@ -130,6 +158,7 @@
     },
     {
       id: 'sortedlinkedbag',
+      category: 'linked',
       href: 'sortedlinkedbag.html',
       shortLabel: 'SortedLinkedBag',
       fullTitle: 'SortedLinkedBag<T> · Sorted Linked Bag (Multiset)',
@@ -137,6 +166,7 @@
     },
     {
       id: 'heap',
+      category: 'heap',
       href: 'heap.html',
       shortLabel: 'Binary Heap',
       fullTitle: 'Binary Min-Heap<T> · Tree & Contiguous Array',
@@ -144,6 +174,7 @@
     },
     {
       id: 'leftist',
+      category: 'heap',
       href: 'leftist.html',
       shortLabel: 'Leftist Heap',
       fullTitle: 'Weight-Biased Leftist Min-Heap<T> · Mergeable Heap',
@@ -151,6 +182,7 @@
     },
     {
       id: 'maxiphobic',
+      category: 'heap',
       href: 'maxiphobic.html',
       shortLabel: 'Maxiphobic Heap',
       fullTitle: 'Maxiphobic Min-Heap<T> · Okasaki Mergeable Heap',
@@ -158,6 +190,7 @@
     },
     {
       id: 'bst',
+      category: 'tree',
       href: 'bst.html',
       shortLabel: 'BST',
       fullTitle: 'Binary Search Tree (BST<T>)',
@@ -165,6 +198,7 @@
     },
     {
       id: 'avl',
+      category: 'tree',
       href: 'avl.html',
       shortLabel: 'AVL Tree',
       fullTitle: 'AVL Tree<T> · Self-Balancing Binary Search Tree',
@@ -172,6 +206,7 @@
     },
     {
       id: 'avldictionary',
+      category: 'tree',
       href: 'avldictionary.html',
       shortLabel: 'AVL Dictionary',
       fullTitle: 'AVLDictionary<K, V> · Self-Balancing Sorted Dictionary',
@@ -179,6 +214,7 @@
     },
     {
       id: 'avlbag',
+      category: 'tree',
       href: 'avlbag.html',
       shortLabel: 'AVL Bag',
       fullTitle: 'AVLBag<T> · Self-Balancing Sorted Bag (Multiset)',
@@ -186,6 +222,7 @@
     },
     {
       id: 'separatechaining',
+      category: 'hash',
       href: 'separatechaining.html',
       shortLabel: 'Separate Chaining',
       fullTitle: 'Hash Table<K> · Separate Chaining',
@@ -193,6 +230,7 @@
     },
     {
       id: 'linearprobing',
+      category: 'hash',
       href: 'linearprobing.html',
       shortLabel: 'Linear Probing',
       fullTitle: 'Hash Table<K> · Linear Probing Open Addressing',
@@ -200,6 +238,7 @@
     },
     {
       id: 'undirectedgraph',
+      category: 'graph',
       href: 'undirectedgraph.html',
       shortLabel: 'Undirected Graph',
       fullTitle: 'Undirected Graph<V> · Adjacency Dictionary Mapping',
@@ -207,6 +246,7 @@
     },
     {
       id: 'dft',
+      category: 'graph',
       href: 'dft.html',
       shortLabel: 'DFT (Graphs)',
       fullTitle: 'DFTPaths<V> · Depth-First Graph Traversal',
@@ -214,6 +254,7 @@
     },
     {
       id: 'bft',
+      category: 'graph',
       href: 'bft.html',
       shortLabel: 'BFT (Graphs)',
       fullTitle: 'BFTPaths<V> · Breadth-First Graph Traversal',
@@ -221,6 +262,7 @@
     },
     {
       id: 'dijkstra',
+      category: 'graph',
       href: 'dijkstra.html',
       shortLabel: 'Dijkstra (Graphs)',
       fullTitle: 'DijkstraPaths<V> · Weighted Shortest Paths',
@@ -228,6 +270,7 @@
     },
     {
       id: 'unionfind',
+      category: 'graph',
       href: 'unionfind.html',
       shortLabel: 'Union-Find',
       fullTitle: 'Union-Find · Disjoint-Set Equivalence Classes',
