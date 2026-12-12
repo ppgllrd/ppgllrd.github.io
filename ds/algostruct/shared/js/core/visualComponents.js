@@ -1208,6 +1208,312 @@
       return;
     }
 
+    if (variant === 'doublyObject') {
+      const c = spec.cell ?? std.cell;
+      const ng = spec.nodeGap ?? std.nodeGap;
+      const nw = spec.nodeW ?? (c * 3 + ng * 2);
+      const ey = spec.elemOffsetY ?? std.elemOffsetY;
+      const radius = spec.radius ?? std.radius;
+      const dotR = spec.dotR ?? std.dotR;
+      const head = spec.arrowHead ?? std.stroke.arrowHeadLength;
+      const prevTrackY = spec.prevTrackY ?? 38;
+      const nextTrackY = spec.nextTrackY ?? 20;
+      const elemColor = spec.elemColor ?? theme.PTR_BLUE;
+      const prevColor = spec.prevColor ?? theme.PTR_BLUE;
+      const nextColor = spec.nextColor ?? theme.PTR_BLUE;
+      const nextCellOffsetX = (c + ng) * 2;
+
+      const valCell = vp.valueCell(theme, {
+        offsetX: c + ng,
+        offsetY: ey,
+        w: c,
+        h: c,
+        radius,
+        value: n.e,
+        valueType: spec.valueType || 'int',
+        isWrite: spec.isWriteElem,
+        baseFontSize: spec.valueBaseFontSize ?? 28,
+        fontMode: spec.valueFontMode || 'linked',
+        font: spec.valueFont,
+        textOffsetX: spec.textOffsetX,
+        textOffsetY: spec.textOffsetY,
+        topLabel: n.index !== undefined
+          ? {
+              text: String(n.index),
+              offsetX: spec.indexOffsetX ?? 0,
+              offsetY: spec.indexOffsetY ?? 8,
+              font: spec.indexFont || std.fonts.indexLabel,
+              color: theme.TEXT_DARK,
+              baseline: 'alphabetic',
+              alpha
+            }
+          : undefined
+      });
+
+      const prevPtrCell = vp.pointerCell(theme, {
+        offsetX: 0,
+        offsetY: 0,
+        w: c,
+        h: c,
+        radius,
+        externalDot: true
+      });
+      const elemPtrCell = vp.pointerCell(theme, {
+        offsetX: c + ng,
+        offsetY: 0,
+        w: c,
+        h: c,
+        radius,
+        externalDot: true
+      });
+      const nextPtrCell = vp.pointerCell(theme, {
+        offsetX: nextCellOffsetX,
+        offsetY: 0,
+        w: c,
+        h: c,
+        radius,
+        externalDot: true
+      });
+
+      if (isHovered) {
+        const hoverInset = spec.hoverExpand ?? 2;
+        const hoverLw = spec.hoverLineWidth ?? 2.5;
+        const hoverR = spec.hoverRadius ?? 9;
+        scene.addOverlay(
+          vp.flashOverlay('strokeRect', {
+            id: `hover:body:${n.id}`,
+            x: n.x - hoverInset,
+            y: n.y - (spec.hoverTopPad ?? hoverInset),
+            w: nw + hoverInset * 2,
+            h: c + (spec.hoverTopPad ?? hoverInset) * 2,
+            stroke: theme.RING_FOCUS,
+            lineWidth: hoverLw,
+            radius: hoverR,
+            alpha
+          })
+        );
+        scene.addOverlay(
+          vp.flashOverlay('strokeRect', {
+            id: `hover:elem:${n.id}`,
+            x: n.x + c + ng - hoverInset,
+            y: n.y + ey - (spec.hoverTopPad ?? hoverInset),
+            w: c + hoverInset * 2,
+            h: c + (spec.hoverTopPad ?? hoverInset) * 2,
+            stroke: theme.RING_FOCUS,
+            lineWidth: hoverLw,
+            radius: hoverR,
+            alpha
+          })
+        );
+      }
+
+      scene.addRecord(
+        vp.recordBox({
+          id: recId,
+          entityId: n.id,
+          payload: spec.payload ?? n,
+          x: n.x,
+          y: n.y,
+          w: nw,
+          h: c,
+          alpha,
+          interactive: spec.interactive !== false,
+          headerLabel: spec.bottomLabel
+            ? {
+                text: spec.bottomLabel,
+                offsetX: nw / 2,
+                offsetY: c + (spec.bottomLabelOffsetY ?? 17),
+                font: spec.bottomLabelFont || std.fonts.roleLabel,
+                color: theme.TEXT_DARK,
+                align: 'center',
+                baseline: 'middle'
+              }
+            : undefined,
+          hitBoxes: [
+            { shape: 'rect', x: 0, y: 0, w: nw, h: c },
+            { shape: 'rect', x: c + ng, y: ey, w: c, h: c }
+          ],
+          tooltip: spec.tooltip,
+          cells: [valCell, prevPtrCell, elemPtrCell, nextPtrCell]
+        }),
+        bundleOpts
+      );
+
+      // Element pointer arrow and dot (vertical up)
+      scene.addConnector(
+        vp.pointerArrow({
+          id: `node:${n.id}:elemArrow`,
+          x1: n.x + c + ng + c / 2,
+          y1: n.y + c / 2,
+          x2: n.x + c + ng + c / 2,
+          y2: n.y + ey + c,
+          color: elemColor,
+          lineWidth: std.stroke.normalWidth,
+          head,
+          alpha
+        }),
+        bundleOpts
+      );
+      scene.addDot(
+        vp.pointerDot({
+          id: spec.elemDotId || `dot:node:${n.id}:element`,
+          x: n.x + c + ng + c / 2,
+          y: n.y + c / 2,
+          r: dotR,
+          color: elemColor,
+          alpha
+        }),
+        bundleOpts
+      );
+
+      const prevDotY = spec.prevDotY ?? (n.prev == null ? n.y + c / 2 : n.y + prevTrackY);
+      const nextDotY = spec.nextDotY ?? (n.next == null ? n.y + c / 2 : n.y + nextTrackY);
+
+      // Previous pointer dot and connector
+      if (!spec.prevUninitialized) {
+        scene.addDot(
+          vp.pointerDot({
+            id: spec.prevDotId || `dot:node:${n.id}:prev`,
+            x: n.x + c / 2,
+            y: prevDotY,
+            r: dotR,
+            color: prevColor,
+            alpha: (spec.prevDotAlpha ?? 1) * alpha
+          }),
+          bundleOpts
+        );
+      }
+      if (spec.prevArrow) {
+        scene.addConnector(
+          vp.connector({
+            id: `node:${n.id}:prev`,
+            route: spec.prevArrow.routed ? 'routed' : 'straight',
+            below: spec.prevArrow.below !== false,
+            x1: n.x + c / 2,
+            y1: prevDotY,
+            x2: spec.prevArrow.x2,
+            y2: spec.prevArrow.y2,
+            color: prevColor,
+            lineWidth: std.stroke.normalWidth,
+            head,
+            dashed: Boolean(spec.prevDangling),
+            alpha: spec.prevArrow.alpha ?? alpha
+          }),
+          bundleOpts
+        );
+      }
+
+      // Next pointer dot and connector
+      if (!spec.nextUninitialized) {
+        scene.addDot(
+          vp.pointerDot({
+            id: spec.nextDotId || `dot:node:${n.id}:next`,
+            x: n.x + nextCellOffsetX + c / 2,
+            y: nextDotY,
+            r: dotR,
+            color: nextColor,
+            alpha: (spec.nextDotAlpha ?? 1) * alpha
+          }),
+          bundleOpts
+        );
+      }
+      if (spec.nextArrow) {
+        scene.addConnector(
+          vp.connector({
+            id: `node:${n.id}:next`,
+            route: spec.nextArrow.routed ? 'routed' : 'straight',
+            below: spec.nextArrow.below ?? false,
+            x1: n.x + nextCellOffsetX + c / 2,
+            y1: nextDotY,
+            x2: spec.nextArrow.x2,
+            y2: spec.nextArrow.y2,
+            color: nextColor,
+            lineWidth: std.stroke.normalWidth,
+            head,
+            dashed: Boolean(spec.nextDangling),
+            alpha: spec.nextArrow.alpha ?? alpha
+          }),
+          bundleOpts
+        );
+      }
+
+      // Overlays
+      if (spec.flashNew) {
+        scene.addOverlay(
+          vp.flashOverlay('boxFlash', {
+            id: `flash:new:${n.id}`,
+            x: n.x - 4,
+            y: n.y - 4,
+            w: nw + 8,
+            h: c + 8
+          })
+        );
+      }
+      if (spec.flashElemRef) {
+        scene.addOverlay(
+          vp.flashOverlay('circleFlash', {
+            id: `flash:elemref:${n.id}`,
+            x: n.x + c + ng + c / 2,
+            y: n.y + c / 2,
+            r: std.flashRadius
+          })
+        );
+      }
+      if (spec.flashPrev) {
+        scene.addOverlay(
+          vp.flashOverlay('circleFlash', {
+            id: `flash:prev:${n.id}`,
+            x: n.x + c / 2,
+            y: prevDotY,
+            r: std.flashRadius
+          })
+        );
+      }
+      if (spec.flashNext) {
+        scene.addOverlay(
+          vp.flashOverlay('circleFlash', {
+            id: `flash:next:${n.id}`,
+            x: n.x + nextCellOffsetX + c / 2,
+            y: nextDotY,
+            r: std.flashRadius
+          })
+        );
+      }
+      if (spec.flashElement) {
+        const ep = spec.flashElementPad ?? 2;
+        scene.addOverlay(
+          vp.flashOverlay('boxFlash', {
+            id: `flash:elem:${n.id}`,
+            x: n.x + c + ng - ep,
+            y: n.y + ey - ep,
+            w: c + (spec.flashElementExtraW ?? 4),
+            h: c + (spec.flashElementExtraW ?? 4)
+          })
+        );
+      }
+      if (spec.cross) {
+        scene.addOverlay(
+          vp.flashOverlay('cross', {
+            id: `cross:node:${n.id}`,
+            x: n.x,
+            y: n.y,
+            w: nw,
+            h: c
+          })
+        );
+        scene.addOverlay(
+          vp.flashOverlay('cross', {
+            id: `cross:elem:${n.id}`,
+            x: n.x + c + ng,
+            y: n.y + ey,
+            w: c,
+            h: c
+          })
+        );
+      }
+      return;
+    }
+
     if (variant === 'singly') {
       const c = spec.cell ?? std.cell;
       const ng = spec.nodeGap ?? std.nodeGap;

@@ -215,12 +215,12 @@ function withMockBrowser(run) {
   }
 }
 
-test('all 33 catalog structures belong to a valid non-empty category', () => {
+test('all 36 catalog structures belong to a valid non-empty category', () => {
   const AlgoStruct = loadAlgoStruct([]);
   const categories = AlgoStruct.CATALOG_CATEGORIES || [];
   const catalog = AlgoStruct.CATALOG || [];
 
-  assert.equal(catalog.length, 33);
+  assert.equal(catalog.length, 36);
   assert.ok(categories.length >= 5);
 
   const catIds = new Set(categories.map(c => c.id));
@@ -255,7 +255,7 @@ test('createAppSwitcher groups structures, filters live, highlights current app,
     assert.equal(groups.length, AlgoStruct.CATALOG_CATEGORIES.length);
 
     const links = switcher.backdrop.querySelectorAll('.app-mega-link');
-    assert.equal(links.length, 33);
+    assert.equal(links.length, 36);
     const currentLinks = links.filter(l => l.classList.contains('is-current'));
     assert.equal(currentLinks.length, 1);
     assert.equal(currentLinks[0].getAttribute('href'), 'avl.html');
@@ -312,7 +312,7 @@ test('bootstrapHub uses categorized switcher in header and filters hub cards by 
     assert.equal(rootEl.querySelector('.app-mega-home-link'), null, 'Hub switcher omits redundant All Cards link');
 
     const cards = rootEl.querySelectorAll('.hub-card');
-    assert.equal(cards.length, 33);
+    assert.equal(cards.length, 36);
 
     const filterBtns = rootEl.querySelectorAll('.hub-filter-btn');
     assert.equal(filterBtns.length, 1 + AlgoStruct.CATALOG_CATEGORIES.length);

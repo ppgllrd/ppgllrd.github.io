@@ -66,12 +66,14 @@
         const greenPtrs = [...(extra.redPtrs || [])];
         const greenStruct = [...(extra.redStruct || [])];
         const greenNext = [...(extra.redNext || [])];
+        const greenPrev = [...(extra.redPrev || [])];
         const greenElement = [...(extra.redElement || [])];
         const greenPNode = Boolean(extra.redPNode);
         const greenIterator = Boolean(extra.redIterator);
         delete readOnly.redPtrs;
         delete readOnly.redStruct;
         delete readOnly.redNext;
+        delete readOnly.redPrev;
         delete readOnly.redElement;
         delete readOnly.redPNode;
         delete readOnly.redIterator;
@@ -96,9 +98,11 @@
           ...(isStack ? {} : { redPtrs: [], greenPtrs }),
           redStruct: [],
           redNext: [],
+          redPrev: [],
           redElement: [...(readOnly.writeElement || [])],
           greenStruct,
           greenNext,
+          greenPrev,
           greenElement,
           greenPNode,
           ...(hasIterator ? { greenIterator } : {}),
@@ -141,9 +145,11 @@
           ...(isStack ? {} : { redPtrs: [...(s.redPtrs || [])], greenPtrs: [...(s.greenPtrs || [])] }),
           redStruct: [...(s.redStruct || [])],
           redNext: [...(s.redNext || [])],
+          redPrev: [...(s.redPrev || [])],
           redElement: [...(s.redElement || [])],
           greenStruct: [...(s.greenStruct || [])],
           greenNext: [...(s.greenNext || [])],
+          greenPrev: [...(s.greenPrev || [])],
           greenElement: [...(s.greenElement || [])],
           ...(isStack ? {} : { flashPtrs: [...(s.flashPtrs || [])] }),
           flashStruct: [...(s.flashStruct || [])],
@@ -168,10 +174,12 @@
         }
         q.redStruct = [];
         q.redNext = [];
+        q.redPrev = [];
         q.redElement = [];
         q.redPNode = false;
         q.greenStruct = [];
         q.greenNext = [];
+        q.greenPrev = [];
         q.greenElement = [];
         q.greenPNode = false;
         if (hasIterator) {
@@ -181,6 +189,7 @@
         }
         q.flashStruct = [];
         delete q.flashNext;
+        delete q.flashPrev;
         q.flashPNode = false;
         q.flashElement = [];
         q.flashNew = [];
@@ -200,6 +209,7 @@
           if (ref.kind === 'ptr' && !isStack) add(list('Ptrs'), ref.key);
           else if (ref.kind === 'struct') add(list('Struct'), ref.key);
           else if (ref.kind === 'next' && ref.key != null) add(list('Next'), ref.key);
+          else if (ref.kind === 'prev' && ref.key != null) add(list('Prev'), ref.key);
           else if (ref.kind === 'element' && ref.key != null) add(list('Element'), ref.key);
           else if (ref.kind === 'pnode') s[g ? 'greenPNode' : 'redPNode'] = true;
           else if (ref.kind === 'iterator' && hasIterator) s[g ? 'greenIterator' : 'redIterator'] = true;
@@ -234,6 +244,8 @@
           if (!s.flashStruct.includes(ref.key)) s.flashStruct.push(ref.key);
         } else if (ref.kind === 'next' && ref.key != null) {
           s.flashNext = ref.key;
+        } else if (ref.kind === 'prev' && ref.key != null) {
+          s.flashPrev = ref.key;
         } else if (ref.kind === 'pnode') {
           s.flashPNode = true;
         } else if (ref.kind === 'iterator' && hasIterator) {
@@ -269,7 +281,7 @@
           })
         );
         const sources = source ? (Array.isArray(source) ? source : [source]) : [];
-        const fieldTargets = targets.filter(t => t.kind === 'next');
+        const fieldTargets = targets.filter(t => t.kind === 'next' || t.kind === 'prev');
         const isCaseB = fieldTargets.length > 0;
         const access =
           accessPtr !== undefined

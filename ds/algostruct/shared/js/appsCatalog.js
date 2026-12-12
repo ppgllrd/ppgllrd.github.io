@@ -141,6 +141,14 @@
       subtitle: 'Generic indexed linked list with first, last, and size fields, O(1) ends, sequential traversal, and Iterator support'
     },
     {
+      id: 'doublelinkedlist',
+      category: 'linked',
+      href: 'doublelinkedlist.html',
+      shortLabel: 'DoubleLinkedList',
+      fullTitle: 'DoubleLinkedList<T> · Doubly Linked List',
+      subtitle: 'Generic doubly linked list with first, last, and size fields, O(1) ends, bidirectional traversal, and Iterator support'
+    },
+    {
       id: 'sortedlinkedset',
       category: 'linked',
       href: 'sortedlinkedset.html',
@@ -244,6 +252,15 @@
       fullTitle: 'Undirected Graph<V> · Adjacency Dictionary Mapping',
       subtitle: 'Generic simple undirected graph backed by a V → Set<V> dictionary with mathematical mapping diagram, symmetric edges, and isolated vertices'
     },
+    /*{
+      id: 'matrixgraph',
+      category: 'graph',
+      href: 'matrixgraph.html',
+      shortLabel: 'Undirected Graph (Matrix)',
+      fullTitle: 'Undirected Graph<V> · Adjacency Matrix & Free-Index Pool',
+      subtitle:
+        'Generic simple undirected graph backed by a boolean[][] adjacency matrix, vertexToIndex map, indexToVertex[] array, and freeIndices min-priority queue without stored vertex or edge counts'
+    },*/
     {
       id: 'dft',
       category: 'graph',
@@ -267,6 +284,14 @@
       shortLabel: 'Dijkstra (Graphs)',
       fullTitle: 'DijkstraPaths<V> · Weighted Shortest Paths',
       subtitle: 'Generic shortest-path algorithm for non-negatively weighted directed or undirected graphs using a min-priority queue and optional path recovery'
+    },
+    {
+      id: 'prim',
+      category: 'graph',
+      href: 'prim.html',
+      shortLabel: 'Prim MST (Graphs)',
+      fullTitle: 'PrimMST<V> · Minimum Spanning Tree',
+      subtitle: 'Generic minimum spanning tree algorithm for weighted undirected graphs using a min-priority queue, spanningTree dictionary, and progressive vertex coloring'
     },
     {
       id: 'unionfind',

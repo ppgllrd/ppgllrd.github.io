@@ -1,16 +1,18 @@
 (function (root) {
   const AlgoStruct = root.AlgoStruct;
   const core = AlgoStruct.core;
-  const ui = AlgoStruct.ui;
+  const ui = (AlgoStruct.ui = AlgoStruct.ui || {});
   const port = core.linkedJavaPort;
 
-  ui.createLinkedJavaWorkspace = function createLinkedJavaWorkspace(domain, isQueue) {
-    const Model = isQueue ? domain.LinkedQueueModel : domain.LinkedListModel;
-    const Item = isQueue ? domain.QueueItem : domain.ListItem;
-    const State = isQueue ? domain.LinkedQueueState : domain.LinkedListState;
-    const Utils = isQueue ? domain.QueueUtils : domain.ListUtils;
-    const name = isQueue ? 'LinkedQueue' : 'LinkedList';
-    const appId = isQueue ? 'linkedqueue' : 'linkedlist';
+  ui.createLinkedJavaWorkspace = function createLinkedJavaWorkspace(domain, mode = false) {
+    const isQueue = mode === true || mode === 'queue';
+    const isDouble = mode === 'double' || mode === 'doublelinkedlist' || Boolean(domain.DoubleLinkedListModel);
+    const Model = isQueue ? domain.LinkedQueueModel : (isDouble ? domain.DoubleLinkedListModel : domain.LinkedListModel);
+    const Item = isQueue ? domain.QueueItem : (isDouble ? domain.DoubleListItem : domain.ListItem);
+    const State = isQueue ? domain.LinkedQueueState : (isDouble ? domain.DoubleLinkedListState : domain.LinkedListState);
+    const Utils = isQueue ? domain.QueueUtils : (isDouble ? domain.DoubleListUtils : domain.ListUtils);
+    const name = isQueue ? 'LinkedQueue' : (isDouble ? 'DoubleLinkedList' : 'LinkedList');
+    const appId = isQueue ? 'linkedqueue' : (isDouble ? 'doublelinkedlist' : 'linkedlist');
     const kind = isQueue ? 'queue' : 'list';
     const random = (rng = Math.random) => port.randomState(Item, State, !isQueue, rng);
     const idle = (state, text, isTransition = false) => port.idle(domain, Model, state, text, isTransition);
@@ -151,7 +153,7 @@
             btn('Get', 'violet', 'Get the element at the selected index', () => indexOperation('get'), whenEmpty, emptyHint),
             btn('Set', 'sky', 'Replace the element at the selected index', () => indexOperation('set'), whenEmpty, emptyHint),
             btn('Delete', 'rose', 'Delete the node at the selected index in O(n)', () => indexOperation('del'), whenEmpty, emptyHint),
-            btn('Iterate', 'violet', 'Iterate over all elements using LinkedListIterator in O(n)', () => run('iterate', [], out => `Iterate -> [${out.join(', ')}]`), whenEmpty, emptyHint)
+            btn('Iterate', 'violet', `Iterate over all elements using ${isDouble ? 'DoubleLinkedListIterator' : 'LinkedListIterator'} in O(n)`, () => run('iterate', [], out => `Iterate -> [${out.join(', ')}]`), whenEmpty, emptyHint)
           ]),
           { type: 'divider' },
           btn('Empty', 'amber', `Create a new empty ${kind}`, () => replace(domain.EMPTY_STATE,

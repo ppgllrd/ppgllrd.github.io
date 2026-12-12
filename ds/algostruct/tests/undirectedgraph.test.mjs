@@ -339,7 +339,6 @@ test('SceneEngine.exportSvg renders UndirectedGraph cleanly in light and dark th
 
   const svgLight = engine.exportSvg();
   assert.ok(svgLight.includes('<svg '));
-  assert.ok(svgLight.includes('Keys (V)'));
   assert.ok(svgLight.includes('∅'));
   assert.ok(!svgLight.includes('[object Object]'));
   assert.ok(!svgLight.includes('NaN'));

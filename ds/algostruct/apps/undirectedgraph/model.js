@@ -387,6 +387,15 @@
   }
 
   function createEmptyState(presetId = 'sample') {
+    if (presetId === 'empty') {
+      return {
+        vertices: [],
+        adj: {},
+        positions: {},
+        presetId: 'empty',
+        lastResult: null
+      };
+    }
     const preset = PRESETS.find(p => p.id === presetId) || PRESETS[0];
     const vertices = sortVertexIds(preset.vertices);
     const adj = {};

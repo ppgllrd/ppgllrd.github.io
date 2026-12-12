@@ -71,7 +71,7 @@ test('CORE_THEMES and UI_THEMES expose symmetric light and dark tokens', () => {
 test('all app descriptors resolve legend colorKey tokens in both light and dark themes', () => {
   const catalogOnly = loadAlgoStruct([]);
   const catalog = catalogOnly.CATALOG;
-  assert.equal(catalog.length, 33);
+  assert.equal(catalog.length, 36);
 
   for (const entry of catalog) {
     const html = fs.readFileSync(path.join(ROOT_DIR, entry.href), 'utf8');
@@ -144,10 +144,10 @@ test('all theme token property accesses in apps/ and shared/ exist in CORE_THEME
   assert.deepEqual(missing, []);
 });
 
-test('all 33 apps synchronize catalog descriptions, use homogeneous 3-section help dialogs, and enforce numeric inputMode on numeric entry presets', () => {
+test('all 36 apps synchronize catalog descriptions, use homogeneous 3-section help dialogs, and enforce numeric inputMode on numeric entry presets', () => {
   const catalogOnly = loadAlgoStruct([]);
   const catalog = catalogOnly.CATALOG;
-  assert.equal(catalog.length, 33);
+  assert.equal(catalog.length, 36);
 
   const chromeSource = fs.readFileSync(path.join(ROOT_DIR, 'shared', 'js', 'ui', 'chrome.js'), 'utf8');
   assert.ok(
