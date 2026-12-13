@@ -282,7 +282,7 @@
             type: 'button',
             label: 'Add Edge',
             color: 'sky',
-            title: 'Set matrix[i1][i2] = matrix[i2][i1] = true for undirected edge (u, v).',
+            title: 'Set matrix[i1][i2] = matrix[i2][i1] = true for undirected edge u - v.',
             onClick: () => execute('addEdge')
           },
           {

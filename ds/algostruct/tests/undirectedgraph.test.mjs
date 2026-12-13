@@ -172,14 +172,14 @@ test('UndirectedGraph model enforces preconditions, gap animations, non-destruct
   assert.ok(vSnaps.some(s => s.meta?.querySet?.items?.length === 6));
   assert.deepEqual(vSnaps[vSnaps.length - 1].meta, {});
 
-  // edges() scans every key and every neighbor, builds {u, w}, adds new edges and shows symmetric matches
+  // edges() scans every key and every neighbor, builds u - w, adds new edges and shows symmetric matches
   const eSnaps = model.queryEdges();
   assert.equal(
     model.getState().lastResult.text,
-    'edges() = {{A, B}, {A, C}, {B, C}, {B, D}}'
+    'edges() = {A - B, A - C, B - C, B - D}'
   );
-  assert.ok(eSnaps.some(s => s.meta?.querySet?.candidate === '{B, A}' && s.meta?.querySet?.activeMode === 'MATCH'));
-  assert.ok(eSnaps.some(s => s.meta?.querySet?.candidate === '{A, B}' && s.meta?.querySet?.activeMode === 'NEW'));
+  assert.ok(eSnaps.some(s => s.meta?.querySet?.candidate === 'B - A' && s.meta?.querySet?.activeMode === 'MATCH'));
+  assert.ok(eSnaps.some(s => s.meta?.querySet?.candidate === 'A - B' && s.meta?.querySet?.activeMode === 'NEW'));
   assert.deepEqual(eSnaps[eSnaps.length - 1].meta, {});
 
   // deleteVertex('B') keeps adj(B) = ['A','C','D'] COMPLETELY INTACT until final removal,
@@ -313,7 +313,55 @@ test('UndirectedGraph scene renders flat borderless figures, non-obscured key hi
       o => o.id?.startsWith('ug-label:result-seg:') && o.color === theme.VAL_TEXT
     );
     assert.deepEqual(redResultTokens.map(o => o.text), ['B', 'A', 'C', 'D']);
+
+    // edges() renders "u - v" with blue hyphen in both querySet overlays and bottom result bar
+    const edgeQueryModel = ug.createModel(ug.createEmptyState('sample'));
+    const edgeQuerySnaps = edgeQueryModel.queryEdges();
+    const candSnap = edgeQuerySnaps.find(s => s.meta?.querySet?.candidate === 'A - B' && (s.meta?.querySet?.items || []).length > 0);
+    assert.ok(candSnap);
+    const candScene = plugin.sceneCompiler.compile({
+      snapA: { ...candSnap, resolved: plugin.layoutEngine.resolve(candSnap) },
+      snapB: null,
+      t: 1,
+      theme
+    });
+    const candHyphen = candScene.overlays.find(o => o.id === 'ug-qset:cand:p1');
+    assert.equal(candHyphen?.text, ' - ');
+    assert.equal(candHyphen?.color, theme.PTR_BLUE);
+    assert.equal(candScene.overlays.find(o => o.id === 'ug-qset:cand:p0')?.color, theme.VAL_TEXT);
+    assert.equal(candScene.overlays.find(o => o.id === 'ug-qset:cand:p2')?.color, theme.VAL_TEXT);
+
+    const itemHyphen = candScene.overlays.find(o => o.id === 'ug-qset:item:0:p1');
+    assert.equal(itemHyphen?.text, ' - ');
+    assert.equal(itemHyphen?.color, theme.PTR_BLUE);
+
+    const edgeFinalSnap = edgeQuerySnaps[edgeQuerySnaps.length - 1];
+    const edgeFinalScene = plugin.sceneCompiler.compile({
+      snapA: { ...edgeFinalSnap, resolved: plugin.layoutEngine.resolve(edgeFinalSnap) },
+      snapB: null,
+      t: 1,
+      theme
+    });
+    const resultHyphens = edgeFinalScene.overlays.filter(
+      o => o.id?.startsWith('ug-label:result-seg:') && o.text === ' - '
+    );
+    assert.equal(resultHyphens.length, 4);
+    for (const h of resultHyphens) {
+      assert.equal(h.color, theme.PTR_BLUE);
+    }
   }
+
+  // Legend item borders match actual canvas defaults and highlight rings
+  const legendItems = plugin.descriptor.getLegendItems({}, runtime.core.CORE_THEMES.light);
+  const byId = Object.fromEntries(legendItems.map(item => [item.id, item]));
+  assert.equal(byId.vertex.borderColorKey, undefined);
+  assert.equal(byId.adjset.borderColorKey, undefined);
+  assert.equal(byId.isolated.borderColorKey, undefined);
+  assert.equal(byId.active.borderColorKey, 'PATH_EDGE');
+  assert.equal(byId.found.borderColorKey, 'GREEN');
+  assert.equal(byId.delete.borderColorKey, 'RED');
+  assert.equal(byId.edge.colorKey, 'PTR_BLUE');
+  assert.ok(byId.edge.label.includes('u - v'));
 });
 
 test('SceneEngine.exportSvg renders UndirectedGraph cleanly in light and dark themes without NaN', () => {

@@ -84,12 +84,19 @@
   function renderColoredPairText(scene, vp, theme, idPrefix, cx, cy, pairStr, fontSize, alpha = 1) {
     const str = String(pairStr ?? '');
     const charW = fontSize * 0.62;
+    const edgeMatch = /^([A-Z][A-Z0-9]{0,2})\s*-\s*([A-Z][A-Z0-9]{0,2})$/.exec(str);
     const innerMatch = /^\(([^,]+),\s*([^)]+)\)$/.exec(str);
     const termMatch = /^([A-Z][A-Z0-9]{0,2}):(\d+)$/.exec(str);
     const isVertexToken = /^[A-Z][A-Z0-9]{0,2}$/.test(str);
 
     let pieces = null;
-    if (innerMatch) {
+    if (edgeMatch) {
+      pieces = [
+        { text: edgeMatch[1], color: theme.VAL_TEXT },
+        { text: ' - ', color: theme.PTR_BLUE },
+        { text: edgeMatch[2], color: theme.VAL_TEXT }
+      ];
+    } else if (innerMatch) {
       pieces = [
         { text: '(', color: theme.TEXT_DARK },
         { text: innerMatch[1], color: theme.VAL_TEXT },
@@ -565,7 +572,7 @@
               h: 0,
               hitBoxes,
               tooltip: {
-                text: `Edge (${u}, ${v}) — click to load u = ${u}, v = ${v}`,
+                text: `Edge ${u} - ${v} — click to load u = ${u}, v = ${v}`,
                 color: theme.PTR_BLUE,
                 anchorY: midY
               },
@@ -1148,7 +1155,7 @@
           const hasExplicitRole = Boolean(cellRoles[cKey]);
           const eKey = u && v && u !== v ? mg.makeEdgeKey(u, v) : null;
           const tooltipText = u && v
-            ? `matrix[${i}][${j}] = ${isTrue}  (${u}, ${v})${isTrue ? ' — click to load u, v' : ''}`
+            ? `matrix[${i}][${j}] = ${isTrue}  (${u} - ${v})${isTrue ? ' — click to load u, v' : ''}`
             : `matrix[${i}][${j}] = ${isTrue}  (unused slot)`;
 
           scene.addRecord(

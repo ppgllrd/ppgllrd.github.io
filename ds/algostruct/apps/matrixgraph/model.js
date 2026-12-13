@@ -600,7 +600,7 @@
 
   function formatEdgesSet(edges) {
     if (!edges || edges.length === 0) return '∅';
-    return `{${edges.map(([u, v]) => `(${u}, ${v})`).join(', ')}}`;
+    return `{${edges.map(([u, v]) => `${u} - ${v}`).join(', ')}}`;
   }
 
   function segText(text, role = 'text') {
@@ -623,7 +623,7 @@
   }
 
   function edgeSegments(u, v) {
-    return [segText('('), segVertex(u), segText(', '), segVertex(v), segText(')')];
+    return [segVertex(u), segText(' - ', 'op'), segVertex(v)];
   }
 
   function edgeSetSegments(edges) {
@@ -865,7 +865,7 @@
           const c2 = makeCellKey(j, idx);
 
           pushStep(
-            `Found matrix[${idx}][${j}] = true (edge (${v}, ${w})): clearing symmetric entries (${idx},${j}) and (${j},${idx}).`,
+            `Found matrix[${idx}][${j}] = true (edge ${v} - ${w}): clearing symmetric entries (${idx},${j}) and (${j},${idx}).`,
             {
               slotRoles: { [idx]: 'DELETE', [j]: 'ACTIVE' },
               nodeRoles: { [v]: 'DELETE', [w]: 'ACTIVE' },
@@ -879,7 +879,7 @@
           state.matrix[idx][j] = false;
           state.matrix[j][idx] = false;
 
-          pushTransition(`Cleared edge (${v}, ${w}) in matrix.`, {
+          pushTransition(`Cleared edge ${v} - ${w} in matrix.`, {
             slotRoles: { [idx]: 'DELETE', [j]: 'MODIFIED' },
             nodeRoles: { [v]: 'DELETE', [w]: 'MODIFIED' },
             cellRoles: { [c1]: 'MODIFIED', [c2]: 'MODIFIED' }
@@ -936,7 +936,7 @@
       if (u === v) {
         const idxU = state.vertexToIndex[u];
         const hasU = idxU !== undefined;
-        state.lastResult = makeResult('addEdge', `Self-loop (${u}, ${v}) rejected`, [
+        state.lastResult = makeResult('addEdge', `Self-loop ${u} - ${v} rejected`, [
           segText('Self-loop '),
           ...edgeSegments(u, v),
           segText(' rejected')
@@ -947,7 +947,7 @@
           nodeRoles: hasU ? { [u]: 'DELETE' } : {},
           flashNodes: hasU ? [u] : []
         });
-        pushStep(`Edge (${u}, ${v}) rejected (vertices must be distinct).`, {});
+        pushStep(`Edge ${u} - ${v} rejected (vertices must be distinct).`, {});
         return recorder.toSnapshots();
       }
 
@@ -970,7 +970,7 @@
         }
         state.lastResult = makeResult(
           'addEdge',
-          `Edge (${u}, ${v}) rejected: missing ${missing.join(' and ')}`,
+          `Edge ${u} - ${v} rejected: missing ${missing.join(' and ')}`,
           [
             segText('Edge '),
             ...edgeSegments(u, v),
@@ -985,7 +985,7 @@
           flashKeys: Object.keys(mapRoles),
           flashNodes: Object.keys(nodeRoles)
         });
-        pushStep(`Cannot add edge (${u}, ${v}) because ${missing.join(' and ')} is missing.`, {});
+        pushStep(`Cannot add edge ${u} - ${v} because ${missing.join(' and ')} is missing.`, {});
         return recorder.toSnapshots();
       }
 
@@ -994,12 +994,12 @@
       const c2 = makeCellKey(i2, i1);
 
       if (state.matrix[i1][i2]) {
-        state.lastResult = makeResult('addEdge', `Edge (${u}, ${v}) already exists`, [
+        state.lastResult = makeResult('addEdge', `Edge ${u} - ${v} already exists`, [
           segText('Edge '),
           ...edgeSegments(u, v),
           segText(' already exists')
         ]);
-        pushStep(`matrix[${i1}][${i2}] is already true: edge (${u}, ${v}) already exists.`, {
+        pushStep(`matrix[${i1}][${i2}] is already true: edge ${u} - ${v} already exists.`, {
           mapRoles: { [u]: 'ACTIVE', [v]: 'ACTIVE' },
           slotRoles: { [i1]: 'ACTIVE', [i2]: 'ACTIVE' },
           nodeRoles: { [u]: 'ACTIVE', [v]: 'ACTIVE' },
@@ -1018,7 +1018,7 @@
 
       // Set matrix[i1][i2] = true first
       state.matrix[i1][i2] = true;
-      pushStep(`Setting matrix[${i1}][${i2}] = true (${u} → ${v}).`, {
+      pushStep(`Setting matrix[${i1}][${i2}] = true (${u} - ${v}).`, {
         mapRoles: { [u]: 'NEW', [v]: 'ACTIVE' },
         slotRoles: { [i1]: 'NEW', [i2]: 'ACTIVE' },
         nodeRoles: { [u]: 'NEW', [v]: 'ACTIVE' },
@@ -1029,13 +1029,13 @@
       // Set matrix[i2][i1] = true symmetrically and draw edge
       state.matrix[i2][i1] = true;
       state.positions = maybeRefineAfterEdgeAdd(state, u, v);
-      state.lastResult = makeResult('addEdge', `Added undirected edge (${u}, ${v}) at [${i1}][${i2}] & [${i2}][${i1}]`, [
+      state.lastResult = makeResult('addEdge', `Added undirected edge ${u} - ${v} at [${i1}][${i2}] & [${i2}][${i1}]`, [
         segText('Added undirected edge '),
         ...edgeSegments(u, v),
         segText(` at [${i1}][${i2}] & [${i2}][${i1}]`)
       ]);
 
-      pushTransition(`Setting matrix[${i2}][${i1}] = true symmetrically for undirected edge (${u}, ${v}).`, {
+      pushTransition(`Setting matrix[${i2}][${i1}] = true symmetrically for undirected edge ${u} - ${v}.`, {
         mapRoles: { [u]: 'NEW', [v]: 'NEW' },
         slotRoles: { [i1]: 'NEW', [i2]: 'NEW' },
         nodeRoles: { [u]: 'NEW', [v]: 'NEW' },
@@ -1043,7 +1043,7 @@
         edgeRoles: { [eKey]: 'NEW' }
       });
 
-      pushStep(`matrix[${i1}][${i2}] = matrix[${i2}][${i1}] = true; edge (${u}, ${v}) created.`, {
+      pushStep(`matrix[${i1}][${i2}] = matrix[${i2}][${i1}] = true; edge ${u} - ${v} created.`, {
         mapRoles: { [u]: 'NEW', [v]: 'NEW' },
         slotRoles: { [i1]: 'NEW', [i2]: 'NEW' },
         nodeRoles: { [u]: 'NEW', [v]: 'NEW' },
@@ -1081,12 +1081,12 @@
           slotRoles[i2] = 'ACTIVE';
           nodeRoles[v] = 'ACTIVE';
         }
-        state.lastResult = makeResult('deleteEdge', `Edge (${u}, ${v}) does not exist`, [
+        state.lastResult = makeResult('deleteEdge', `Edge ${u} - ${v} does not exist`, [
           segText('Edge '),
           ...edgeSegments(u, v),
           segText(' does not exist')
         ]);
-        pushStep(`Edge (${u}, ${v}) does not exist in matrix.`, { mapRoles, slotRoles, nodeRoles });
+        pushStep(`Edge ${u} - ${v} does not exist in matrix.`, { mapRoles, slotRoles, nodeRoles });
         pushStep(`deleteEdge(${u}, ${v}) returns false.`, {});
         return recorder.toSnapshots();
       }
@@ -1095,7 +1095,7 @@
       const c1 = makeCellKey(i1, i2);
       const c2 = makeCellKey(i2, i1);
 
-      pushStep(`Located (${u}, ${v}) via indices ${i1} and ${i2} where matrix[${i1}][${i2}] = true.`, {
+      pushStep(`Located edge ${u} - ${v} via indices ${i1} and ${i2} where matrix[${i1}][${i2}] = true.`, {
         mapRoles: { [u]: 'ACTIVE', [v]: 'ACTIVE' },
         slotRoles: { [i1]: 'ACTIVE', [i2]: 'ACTIVE' },
         nodeRoles: { [u]: 'ACTIVE', [v]: 'ACTIVE' },
@@ -1115,7 +1115,7 @@
 
       state.matrix[i1][i2] = false;
       state.matrix[i2][i1] = false;
-      state.lastResult = makeResult('deleteEdge', `Removed edge (${u}, ${v})`, [
+      state.lastResult = makeResult('deleteEdge', `Removed edge ${u} - ${v}`, [
         segText('Removed edge '),
         ...edgeSegments(u, v)
       ]);
@@ -1422,7 +1422,7 @@
         for (const hit of rowHits) {
           const j = hit.j;
           const w = hit.w;
-          const pairLabel = `(${u}, ${w})`;
+          const pairLabel = `${u} - ${w}`;
           const canonical = u < w ? [u, w] : [w, u];
           const eKey = makeEdgeKey(u, w);
           const cKey = makeCellKey(i, j);
@@ -1436,7 +1436,7 @@
             ...edgeSetSegments(accPairs)
           ]);
 
-          pushStep(`matrix[${i}][${j}] = true → collect Edge(${u}, ${w}) from indexToVertex[${i}] and indexToVertex[${j}].`, {
+          pushStep(`matrix[${i}][${j}] = true → collect edge ${u} - ${w} from indexToVertex[${i}] and indexToVertex[${j}].`, {
             slotRoles: { [i]: 'ACTIVE', [j]: 'FOUND' },
             nodeRoles: { [u]: 'FOUND', [w]: 'FOUND' },
             rowRoles: { [i]: 'ACTIVE' },
@@ -1448,8 +1448,8 @@
               items: accEdges.slice(),
               activeIndex: accEdges.length - 1,
               activeMode: 'NEW',
-              candidate: `(${canonical[0]}, ${canonical[1]})`,
-              statusTag: `+ Edge(${u}, ${w})`,
+              candidate: `${canonical[0]} - ${canonical[1]}`,
+              statusTag: `+ ${u} - ${w}`,
               statusSegments: [segText('+ '), ...edgeSegments(u, w)]
             }
           });

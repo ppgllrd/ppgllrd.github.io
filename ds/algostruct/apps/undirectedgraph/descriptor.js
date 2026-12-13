@@ -18,21 +18,18 @@
           id: 'vertex',
           swatchKind: 'dot',
           colorKey: 'NODE_VAL_BG',
-          borderColorKey: 'NODE_VAL_STROKE',
           label: 'Vertex / Key in V (red label)'
         },
         {
           id: 'adjset',
           swatchKind: 'colorBox',
           colorKey: 'NODE_PTR_BG',
-          borderColorKey: 'NODE_PTR_BORDER',
           label: 'Non-empty adjacency set adj(v)'
         },
         {
           id: 'isolated',
           swatchKind: 'colorBox',
           colorKey: 'EMPTY_FILL',
-          borderColorKey: 'EMPTY_STROKE',
           label: 'Isolated vertex adjacency set (∅)'
         },
         {
@@ -60,7 +57,7 @@
           id: 'edge',
           swatchKind: 'line',
           colorKey: 'PTR_BLUE',
-          label: 'Undirected edge {u, v} / mapping v → adj(v)'
+          label: 'Undirected edge u - v / mapping v → adj(v)'
         },
         {
           id: 'new-edge',
@@ -121,7 +118,7 @@
           },
           {
             lead: 'edges():',
-            text: 'Scans the dictionary adjacency sets and collects every undirected edge {u, v} once (ignoring symmetric duplicates).',
+            text: 'Scans the dictionary adjacency sets and collects every undirected edge u - v once (ignoring symmetric duplicates).',
             complexity: 'O(|V| + |E|)'
           },
           {
@@ -146,7 +143,7 @@
         bullets: [
           {
             lead: 'Adjacency Dictionary (V → Set<V>):',
-            text: 'Total memory is Θ(|V| + |E|): |V| dictionary key entries plus 2|E| references across the adjacency sets, since each undirected edge {u, v} appears symmetrically in adj(u) and adj(v).'
+            text: 'Total memory is Θ(|V| + |E|): |V| dictionary key entries plus 2|E| references across the adjacency sets, since each undirected edge u - v appears symmetrically in adj(u) and adj(v).'
           },
           {
             lead: 'Separate Subsets & Cascades:',

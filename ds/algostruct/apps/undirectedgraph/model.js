@@ -493,7 +493,7 @@
 
   function formatEdgesSet(edges) {
     if (!edges || edges.length === 0) return '∅';
-    return `{${edges.map(([u, v]) => `{${u}, ${v}}`).join(', ')}}`;
+    return `{${edges.map(([u, v]) => `${u} - ${v}`).join(', ')}}`;
   }
 
   function makeEdgeKey(u, v) {
@@ -520,7 +520,7 @@
   }
 
   function edgeSegments(u, v) {
-    return [segText('{'), segVertex(u), segText(', '), segVertex(v), segText('}')];
+    return [segVertex(u), segText(' - ', 'op'), segVertex(v)];
   }
 
   function edgeSetSegments(edges) {
@@ -710,9 +710,9 @@
           }
         );
 
-        // 2c: Mark v inside adj(w) and incident edge {v, w} as deleted
+        // 2c: Mark v inside adj(w) and incident edge v - w as deleted
         pushStep(
-          `Removing vertex ${v} from adj(${w}) and deleting edge {${v}, ${w}}.`,
+          `Removing vertex ${v} from adj(${w}) and deleting edge ${v} - ${w}.`,
           {
             keyRoles: { [v]: 'DELETE', [w]: 'ACTIVE' },
             setRoles: { [v]: 'DELETE', [w]: 'ACTIVE' },
@@ -795,7 +795,7 @@
 
       if (u === v) {
         const keyRoles = state.adj[u] ? { [u]: 'DELETE' } : {};
-        state.lastResult = makeResult('addEdge', `Self-loop {${u}, ${v}} rejected`, [
+        state.lastResult = makeResult('addEdge', `Self-loop ${u} - ${v} rejected`, [
           segText('Self-loop '),
           ...edgeSegments(u, v),
           segText(' rejected')
@@ -805,7 +805,7 @@
           nodeRoles: keyRoles,
           flashNodes: state.adj[u] ? [u] : []
         });
-        pushStep(`Edge {${u}, ${v}} rejected (vertices must be distinct).`, {});
+        pushStep(`Edge ${u} - ${v} rejected (vertices must be distinct).`, {});
         return recorder.toSnapshots();
       }
 
@@ -818,7 +818,7 @@
         if (hasV) keyRoles[v] = 'FOUND';
         state.lastResult = makeResult(
           'addEdge',
-          `Edge {${u}, ${v}} rejected: missing ${missing.join(' and ')} in V`,
+          `Edge ${u} - ${v} rejected: missing ${missing.join(' and ')} in V`,
           [
             segText('Edge '),
             ...edgeSegments(u, v),
@@ -836,25 +836,25 @@
             flashNodes: Object.keys(keyRoles)
           }
         );
-        pushStep(`Cannot add edge {${u}, ${v}} because ${missing.join(' and ')} is missing from V.`, {});
+        pushStep(`Cannot add edge ${u} - ${v} because ${missing.join(' and ')} is missing from V.`, {});
         return recorder.toSnapshots();
       }
 
       const eKey = makeEdgeKey(u, v);
       if (state.adj[u].includes(v)) {
-        state.lastResult = makeResult('addEdge', `Edge {${u}, ${v}} already exists`, [
+        state.lastResult = makeResult('addEdge', `Edge ${u} - ${v} already exists`, [
           segText('Edge '),
           ...edgeSegments(u, v),
           segText(' already exists')
         ]);
-        pushStep(`Edge {${u}, ${v}} is already present in adj(${u}) and adj(${v}).`, {
+        pushStep(`Edge ${u} - ${v} is already present in adj(${u}) and adj(${v}).`, {
           keyRoles: { [u]: 'ACTIVE', [v]: 'ACTIVE' },
           setRoles: { [u]: 'ACTIVE', [v]: 'ACTIVE' },
           nodeRoles: { [u]: 'ACTIVE', [v]: 'ACTIVE' },
           setTokenRoles: { [`${u}:${v}`]: 'ACTIVE', [`${v}:${u}`]: 'ACTIVE' },
           edgeRoles: { [eKey]: 'ACTIVE' }
         });
-        pushStep(`Edge {${u}, ${v}} already exists; the graph remains unchanged.`, {});
+        pushStep(`Edge ${u} - ${v} already exists; the graph remains unchanged.`, {});
         return recorder.toSnapshots();
       }
 
@@ -883,10 +883,10 @@
         hiddenEdges: [eKey]
       });
 
-      // Step B: Add u to adj(v) and complete undirected edge {u, v}
+      // Step B: Add u to adj(v) and complete undirected edge u - v
       state.adj[v] = sortVertexIds([...state.adj[v], u]);
       state.positions = maybeRefineAfterEdgeAdd(state.vertices, state.adj, state.positions, u, v);
-      state.lastResult = makeResult('addEdge', `Added undirected edge {${u}, ${v}}`, [
+      state.lastResult = makeResult('addEdge', `Added undirected edge ${u} - ${v}`, [
         segText('Added undirected edge '),
         ...edgeSegments(u, v)
       ]);
@@ -901,7 +901,7 @@
         hiddenEdges: [eKey]
       });
 
-      pushStep(`Vertex ${u} added to adj(${v}) = ${formatSet(state.adj[v])}; edge {${u}, ${v}} created.`, {
+      pushStep(`Vertex ${u} added to adj(${v}) = ${formatSet(state.adj[v])}; edge ${u} - ${v} created.`, {
         keyRoles: { [u]: 'NEW', [v]: 'NEW' },
         setRoles: { [u]: 'NEW', [v]: 'NEW' },
         nodeRoles: { [u]: 'NEW', [v]: 'NEW' },
@@ -910,7 +910,7 @@
         edgeRoles: { [eKey]: 'NEW' }
       });
 
-      pushStep(`Edge {${u}, ${v}} added to the graph (|V| = ${state.vertices.length}, |E| = ${listEdges(state).length}).`, {});
+      pushStep(`Edge ${u} - ${v} added to the graph (|V| = ${state.vertices.length}, |E| = ${listEdges(state).length}).`, {});
       return recorder.toSnapshots();
     }
 
@@ -928,12 +928,12 @@
         const keyRoles = {};
         if (state.adj[u]) keyRoles[u] = 'ACTIVE';
         if (state.adj[v]) keyRoles[v] = 'ACTIVE';
-        state.lastResult = makeResult('deleteEdge', `Edge {${u}, ${v}} does not exist`, [
+        state.lastResult = makeResult('deleteEdge', `Edge ${u} - ${v} does not exist`, [
           segText('Edge '),
           ...edgeSegments(u, v),
           segText(' does not exist')
         ]);
-        pushStep(`Edge {${u}, ${v}} does not exist in the graph.`, {
+        pushStep(`Edge ${u} - ${v} does not exist in the graph.`, {
           keyRoles,
           nodeRoles: keyRoles
         });
@@ -943,8 +943,8 @@
 
       const eKey = makeEdgeKey(u, v);
 
-      // Step 1: Verify edge {u, v} exists
-      pushStep(`Locating edge {${u}, ${v}} for removal.`, {
+      // Step 1: Verify edge u - v exists
+      pushStep(`Locating edge ${u} - ${v} for removal.`, {
         keyRoles: { [u]: 'ACTIVE', [v]: 'ACTIVE' },
         nodeRoles: { [u]: 'ACTIVE', [v]: 'ACTIVE' },
         edgeRoles: { [eKey]: 'ACTIVE' }
@@ -960,8 +960,8 @@
         edgeRoles: { [eKey]: 'DELETE' }
       });
 
-      // Step 3: Confirm removal of v from adj(u) and edge {u, v}
-      pushStep(`Removing ${v} from adj(${u}) and removing edge {${u}, ${v}}.`, {
+      // Step 3: Confirm removal of v from adj(u) and edge u - v
+      pushStep(`Removing ${v} from adj(${u}) and removing edge ${u} - ${v}.`, {
         keyRoles: { [u]: 'DELETE', [v]: 'ACTIVE' },
         setRoles: { [u]: 'DELETE' },
         nodeRoles: { [u]: 'DELETE', [v]: 'ACTIVE' },
@@ -1011,7 +1011,7 @@
       state.adj[v] = sortVertexIds(state.adj[v].filter(x => x !== u));
       state.lastResult = makeResult(
         'deleteEdge',
-        `Removed edge {${u}, ${v}}; vertices remain in V`,
+        `Removed edge ${u} - ${v}; vertices remain in V`,
         [
           segText('Removed edge '),
           ...edgeSegments(u, v),
@@ -1027,7 +1027,7 @@
       });
 
       pushStep(
-        `Edge {${u}, ${v}} has been removed (adj(${u}) = ${formatSet(state.adj[u])}, adj(${v}) = ${formatSet(state.adj[v])}).`,
+        `Edge ${u} - ${v} has been removed (adj(${u}) = ${formatSet(state.adj[u])}, adj(${v}) = ${formatSet(state.adj[v])}).`,
         {}
       );
       return recorder.toSnapshots();
@@ -1275,9 +1275,9 @@
 
         for (const w of adj) {
           const eKey = makeEdgeKey(u, w);
-          const pairLabel = `{${u}, ${w}}`;
+          const pairLabel = `${u} - ${w}`;
           const canonicalPair = u < w ? [u, w] : [w, u];
-          const canonicalLabel = `{${canonicalPair[0]}, ${canonicalPair[1]}}`;
+          const canonicalLabel = `${canonicalPair[0]} - ${canonicalPair[1]}`;
           const alreadyAt = seenKeys.get(eKey);
 
           pushStep(

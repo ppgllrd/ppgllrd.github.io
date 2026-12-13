@@ -820,7 +820,7 @@
       case 'colorBox': {
         const box = el('span', { className: 'swatch-box' });
         if (color) box.style.backgroundColor = color;
-        if (borderColor) box.style.borderColor = borderColor;
+        if (borderColor) box.style.border = `2px solid ${borderColor}`;
         return box;
       }
       case 'ptrBox':
@@ -832,7 +832,7 @@
       case 'dot': {
         const dot = el('span', { className: 'swatch-dot' });
         if (color) dot.style.backgroundColor = color;
-        if (borderColor) dot.style.border = `1px solid ${borderColor}`;
+        if (borderColor) dot.style.border = `2px solid ${borderColor}`;
         return dot;
       }
       case 'line': {
@@ -890,7 +890,7 @@
     triggerLabel = null,
     catalog = AlgoStruct.CATALOG || [],
     categories = AlgoStruct.CATALOG_CATEGORIES || [],
-    placeholder = 'Filter 36 structures by name, topic, or complexity...',
+    placeholder = 'Filter 39 structures by name, topic, or complexity...',
     homeHref = 'index.html',
     showHomeLink = true,
     onBeforeOpen = null

@@ -264,7 +264,7 @@
             type: 'button',
             label: 'Add Edge',
             color: 'sky',
-            title: 'Add undirected edge {u, v} (requires both u and v in Keys, u ≠ v).',
+            title: 'Add undirected edge u - v (requires both u and v in Keys, u ≠ v).',
             onClick: () => execute('addEdge')
           },
           {
@@ -272,7 +272,7 @@
             type: 'button',
             label: 'Delete Edge',
             color: 'amber',
-            title: 'Remove undirected edge {u, v} from adj(u) and adj(v).',
+            title: 'Remove undirected edge u - v from adj(u) and adj(v).',
             onClick: () => execute('deleteEdge')
           },
           { type: 'divider' },
@@ -305,7 +305,7 @@
             type: 'button',
             label: 'Edges',
             color: 'purple',
-            title: 'Query edges(): collect all undirected edges {u, v}.',
+            title: 'Query edges(): collect all undirected edges u - v.',
             onClick: () => execute('edges')
           },
           {

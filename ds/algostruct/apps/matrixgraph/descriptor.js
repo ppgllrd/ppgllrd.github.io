@@ -19,7 +19,6 @@
           id: 'vertex',
           swatchKind: 'dot',
           colorKey: 'NODE_VAL_BG',
-          borderColorKey: 'NODE_VAL_STROKE',
           label: 'Active vertex / indexToVertex[i] (red label)'
         },
         {
@@ -33,7 +32,6 @@
           id: 'free-slot',
           swatchKind: 'colorBox',
           colorKey: 'EMPTY_FILL',
-          borderColorKey: 'EMPTY_STROKE',
           label: 'Free slot in indexToVertex[] (null for GC)'
         },
         {
@@ -41,7 +39,7 @@
           swatchKind: 'colorBox',
           colorKey: 'DIST_BADGE_BG',
           borderColorKey: 'PTR_BLUE',
-          label: 'Mapped index / next min index in freeIndices'
+          label: 'Next min index in freeIndices (head)'
         },
         {
           id: 'active',
@@ -68,7 +66,14 @@
           id: 'edge',
           swatchKind: 'line',
           colorKey: 'PTR_BLUE',
-          label: 'Undirected edge (u, v) / vertexToIndex arrow'
+          label: 'Undirected edge u - v / vertexToIndex arrow'
+        },
+        {
+          id: 'new-edge',
+          swatchKind: 'line',
+          thick: true,
+          colorKey: 'GREEN',
+          label: 'Newly added or matched edge'
         }
       ];
     },

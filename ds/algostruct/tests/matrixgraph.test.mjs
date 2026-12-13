@@ -155,7 +155,7 @@ test('MatrixGraph queries compute successors, degree, vertices, edges (upper tri
   assert.equal(model.getState().lastResult.text, 'vertices() = {B, C, D, E}');
 
   const edgeSnaps = model.queryEdges();
-  assert.equal(model.getState().lastResult.text, 'edges() = {(B, C), (B, D)}');
+  assert.equal(model.getState().lastResult.text, 'edges() = {B - C, B - D}');
   assert.ok(edgeSnaps.some(s => s.text.includes('indexToVertex[0] == null → skip free slot 0')));
 
   const nvSnaps = model.queryNumVertices();
@@ -226,4 +226,54 @@ test('MatrixGraph compiles cleanly in light/dark themes, exposes English metadat
   assert.ok(svg16.includes('boolean[16][16]'));
   assert.equal(svg16.includes('NaN'), false);
   engine.destroy();
+
+  // Verify A - B blue hyphen rendering and accurate legend borders/colors in both themes
+  const edgeModel = mg.createModel(mg.createEmptyState('sample'));
+  const eSnaps = edgeModel.queryEdges();
+  const candSnap = eSnaps.find(s => s.meta?.querySet?.candidate === 'A - B' && (s.meta?.querySet?.items || []).length > 0);
+  assert.ok(candSnap);
+  const finalEdgeSnap = eSnaps[eSnaps.length - 1];
+
+  for (const mode of ['light', 'dark']) {
+    const theme = runtime.core.CORE_THEMES[mode];
+    const candScene = plugin.sceneCompiler.compile({
+      snapA: { ...candSnap, resolved: plugin.layoutEngine.resolve(candSnap) },
+      snapB: null,
+      t: 1,
+      theme
+    });
+    assert.equal(candScene.overlays.find(o => o.id === 'mg-qset:cand:p1')?.text, ' - ');
+    assert.equal(candScene.overlays.find(o => o.id === 'mg-qset:cand:p1')?.color, theme.PTR_BLUE);
+    assert.equal(candScene.overlays.find(o => o.id === 'mg-qset:cand:p0')?.color, theme.VAL_TEXT);
+    assert.equal(candScene.overlays.find(o => o.id === 'mg-qset:cand:p2')?.color, theme.VAL_TEXT);
+    assert.equal(candScene.overlays.find(o => o.id === 'mg-qset:item:0:p1')?.text, ' - ');
+    assert.equal(candScene.overlays.find(o => o.id === 'mg-qset:item:0:p1')?.color, theme.PTR_BLUE);
+
+    const finalScene = plugin.sceneCompiler.compile({
+      snapA: { ...finalEdgeSnap, resolved: plugin.layoutEngine.resolve(finalEdgeSnap) },
+      snapB: null,
+      t: 1,
+      theme
+    });
+    const resultHyphens = finalScene.overlays.filter(
+      o => o.id?.startsWith('mg-label:result-seg:') && o.text === ' - '
+    );
+    assert.equal(resultHyphens.length, 4);
+    for (const h of resultHyphens) {
+      assert.equal(h.color, theme.PTR_BLUE);
+    }
+  }
+
+  const legendItems = plugin.descriptor.getLegendItems({}, runtime.core.CORE_THEMES.light);
+  const byId = Object.fromEntries(legendItems.map(item => [item.id, item]));
+  assert.equal(byId.vertex.borderColorKey, undefined);
+  assert.equal(byId['free-slot'].borderColorKey, undefined);
+  assert.equal(byId['matrix-true'].borderColorKey, 'NODE_PTR_BORDER');
+  assert.equal(byId['pq-min'].borderColorKey, 'PTR_BLUE');
+  assert.equal(byId.active.borderColorKey, 'PATH_EDGE');
+  assert.equal(byId.found.borderColorKey, 'GREEN');
+  assert.equal(byId.delete.borderColorKey, 'RED');
+  assert.equal(byId.edge.colorKey, 'PTR_BLUE');
+  assert.ok(byId.edge.label.includes('u - v'));
+  assert.equal(byId['new-edge'].colorKey, 'GREEN');
 });

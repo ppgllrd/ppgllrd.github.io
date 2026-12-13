@@ -69,6 +69,14 @@
       subtitle: 'Generic FIFO queue on a modular circular reference array with wrap-around indexing, O(1) enqueue/dequeue, and capacity doubling'
     },
     {
+      id: 'arraydeque',
+      category: 'array',
+      href: 'arraydeque.html',
+      shortLabel: 'ArrayDeque',
+      fullTitle: 'ArrayDeque<T> · Circular Array Double-Ended Queue',
+      subtitle: 'Generic double-ended queue on a modular circular reference array with O(1) operations at both ends, wrap-around indexing, and capacity doubling'
+    },
+    {
       id: 'sortedarraypriorityqueue',
       category: 'array',
       href: 'sortedarraypriorityqueue.html',
@@ -123,6 +131,14 @@
       shortLabel: 'LinkedQueue',
       fullTitle: 'LinkedQueue<T> · Linked FIFO Queue',
       subtitle: 'Generic linked FIFO queue maintaining first, last, and size for O(1) enqueue/dequeue/first and automatic garbage collection'
+    },
+    {
+      id: 'linkeddeque',
+      category: 'linked',
+      href: 'linkeddeque.html',
+      shortLabel: 'LinkedDeque',
+      fullTitle: 'LinkedDeque<T> · Doubly Linked Deque',
+      subtitle: 'Generic double-ended queue backed by doubly linked nodes with first, last, and size for O(1) operations at both ends and automatic GC'
     },
     {
       id: 'sortedlinkedpriorityqueue',
@@ -252,7 +268,17 @@
       fullTitle: 'Undirected Graph<V> · Adjacency Dictionary Mapping',
       subtitle: 'Generic simple undirected graph backed by a V → Set<V> dictionary with mathematical mapping diagram, symmetric edges, and isolated vertices'
     },
-    /*{
+    {
+      id: 'directedgraph',
+      category: 'graph',
+      href: 'directedgraph.html',
+      shortLabel: 'Directed Graph',
+      fullTitle: 'Directed Graph<V> · Adjacency Dictionary Mapping',
+      subtitle:
+        'Generic directed graph (DictionaryDiGraph<V>) backed by a successorsOf : V → Set<V> dictionary with arrowed directed edges, bidirectional curved arcs, and predecessor/degree queries'
+    },
+    /*
+    {
       id: 'matrixgraph',
       category: 'graph',
       href: 'matrixgraph.html',
@@ -260,7 +286,25 @@
       fullTitle: 'Undirected Graph<V> · Adjacency Matrix & Free-Index Pool',
       subtitle:
         'Generic simple undirected graph backed by a boolean[][] adjacency matrix, vertexToIndex map, indexToVertex[] array, and freeIndices min-priority queue without stored vertex or edge counts'
+    },
+    {
+      id: 'matrixbitsetgraph',
+      category: 'graph',
+      href: 'matrixbitsetgraph.html',
+      shortLabel: 'Undirected Graph (BitSet Matrix)',
+      fullTitle: 'Undirected Graph<V> · Adjacency Matrix & BitSet',
+      subtitle:
+        'Generic simple undirected graph backed by a boolean[][] adjacency matrix, vertexToIndex dictionary, indexToVertex[] array, and occupiedIndices BitSet without stored edge count'
     },*/
+    {
+      id: 'matrixcompactgraph',
+      category: 'graph',
+      href: 'matrixcompactgraph.html',
+      shortLabel: 'Undirected Graph (Compact Matrix)',
+      fullTitle: 'Undirected Graph<V> · Compact Adjacency Matrix',
+      subtitle:
+        'Generic simple undirected graph backed by a boolean[][] adjacency matrix, vertexToIndex dictionary, indexToVertex[] array, and numVertices compact prefix [0..numVertices-1] without stored edge count'
+    },
     {
       id: 'dft',
       category: 'graph',
