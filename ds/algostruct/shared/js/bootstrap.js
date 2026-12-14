@@ -163,7 +163,7 @@
           el('h1', { textContent: 'AlgoStruct Studio' }),
           el('p', {
             textContent:
-              'Explore 39 interactive visualizers covering C pointer & array implementations, generic linear ADTs, priority queues, heaps, search trees, hash tables, undirected & directed graphs, traversals, Dijkstra, Prim MST, and Union-Find.'
+              'Explore 42 interactive visualizers covering C pointer & array implementations, generic linear ADTs, priority queues, heaps, search trees, hash tables, undirected & directed graphs, traversals, Dijkstra, Prim MST, Forest Check, 2-Coloring, Cycle Finder, and Union-Find.'
           })
         ]),
         hubControls,

@@ -890,7 +890,7 @@
     triggerLabel = null,
     catalog = AlgoStruct.CATALOG || [],
     categories = AlgoStruct.CATALOG_CATEGORIES || [],
-    placeholder = 'Filter 39 structures by name, topic, or complexity...',
+    placeholder = 'Filter 42 structures by name, topic, or complexity...',
     homeHref = 'index.html',
     showHomeLink = true,
     onBeforeOpen = null

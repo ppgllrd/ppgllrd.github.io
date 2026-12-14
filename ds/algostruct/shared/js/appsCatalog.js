@@ -338,6 +338,30 @@
       subtitle: 'Generic minimum spanning tree algorithm for weighted undirected graphs using a min-priority queue, spanningTree dictionary, and progressive vertex coloring'
     },
     {
+      id: 'isforest',
+      category: 'graph',
+      href: 'isforest.html',
+      shortLabel: 'Forest Check',
+      fullTitle: 'IsForest<V> · Connected-Component Forest Detector',
+      subtitle: 'Checks whether an undirected graph is a forest by extracting each component via DFT/BFT in one step, building its induced subgraph, and verifying |E| = |V| − 1'
+    },
+    {
+      id: 'bicolor',
+      category: 'graph',
+      href: 'bicolor.html',
+      shortLabel: '2-Coloring (Graphs)',
+      fullTitle: 'BiColor<V> · Bipartite 2-Coloring Checker',
+      subtitle: 'Determines whether an undirected graph is 2-colorable using step-by-step DFT/BFT over (parent → v, color) triples, a colorOf dictionary, and contradiction detection'
+    },
+    {
+      id: 'findcycle',
+      category: 'graph',
+      href: 'findcycle.html',
+      shortLabel: 'Cycle Finder',
+      fullTitle: 'FindCycle<V> · Undirected Cycle Detection & Extraction',
+      subtitle: 'Finds and extracts a simple cycle in an undirected graph via step-by-step DFT/BFT over (parent → v) edges, parentOf dictionary, unprocessed set, and LCA trace'
+    },
+    {
       id: 'unionfind',
       category: 'graph',
       href: 'unionfind.html',
