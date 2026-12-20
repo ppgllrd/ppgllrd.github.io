@@ -1320,7 +1320,7 @@
         } else {
           const resText =
             lastRes?.text ||
-            'Compact matrix graph ready. Select a vertex or edge, or run an operation.';
+            'Adjacency matrix graph ready. Select a vertex or edge, or run an operation.';
           scene.addOverlay(
             vp.textLabel({
               id: 'mcg-label:result-text',

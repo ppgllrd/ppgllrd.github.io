@@ -55,8 +55,17 @@
       this.baseMorphSpeed = this.layoutEngine.baseMorphSpeed ?? 2.6;
       this.speedMultiplier = 1;
       this.pauseTimer = 0;
+      this.finalHoldPauseSec =
+        typeof config.finalHoldPauseSec === 'number' && Number.isFinite(config.finalHoldPauseSec) && config.finalHoldPauseSec >= 0
+          ? config.finalHoldPauseSec
+          : 1.6;
+      this.cleanMetaTemplate =
+        config.cleanMetaTemplate && typeof config.cleanMetaTemplate === 'object'
+          ? this._cloneMeta(config.cleanMetaTemplate)
+          : null;
       this.autoFit = true;
       this.hasDynamicFit = false;
+      this._holdFirstFrame = false;
 
       this.rafId = null;
       this.lastTime = null;
@@ -536,10 +545,103 @@
       this.requestRender();
     }
 
+    _cloneMeta(meta) {
+      if (!meta || typeof meta !== 'object') return {};
+      const out = {};
+      for (const [k, v] of Object.entries(meta)) {
+        if (k === 'text' || k === 'shouldFit' || k === 'pause' || k === 'status' || k === 'kind' || k === 'speed' || k === 'layoutKey') {
+          continue;
+        }
+        if (v instanceof Map) out[k] = new Map(v);
+        else if (v instanceof Set) out[k] = new Set(v);
+        else if (Array.isArray(v)) out[k] = [];
+        else if (v && typeof v === 'object') out[k] = {};
+        else out[k] = v;
+      }
+      return out;
+    }
+
+    _normalizeMetaVal(v) {
+      if (v === null || v === undefined || v === false || v === '' || v === 0) return null;
+      if (v instanceof Map) return v.size === 0 ? null : v;
+      if (v instanceof Set) return v.size === 0 ? null : v;
+      if (Array.isArray(v)) return v.length === 0 ? null : v;
+      if (typeof v === 'object' && Object.keys(v).length === 0) return null;
+      return v;
+    }
+
+    _metasDiffer(a, b) {
+      if (a === b) return false;
+      const ma = a && typeof a === 'object' ? a : {};
+      const mb = b && typeof b === 'object' ? b : {};
+      const ignore = new Set([
+        'sequenceLabel',
+        'sequenceHighlightLast',
+        'shouldFit',
+        'text',
+        'pause',
+        'status',
+        'kind',
+        'speed',
+        'layoutKey'
+      ]);
+      const keys = new Set([...Object.keys(ma), ...Object.keys(mb)]);
+      for (const k of keys) {
+        if (ignore.has(k)) continue;
+        const va = this._normalizeMetaVal(ma[k]);
+        const vb = this._normalizeMetaVal(mb[k]);
+        if (va === null && vb === null) continue;
+        if (va === null || vb === null) return true;
+        if (va instanceof Map && vb instanceof Map) {
+          if (va.size !== vb.size) return true;
+          for (const [mk, mv] of va) {
+            if (!vb.has(mk) || vb.get(mk) !== mv) return true;
+          }
+          continue;
+        }
+        if (va instanceof Set && vb instanceof Set) {
+          if (va.size !== vb.size) return true;
+          for (const sv of va) {
+            if (!vb.has(sv)) return true;
+          }
+          continue;
+        }
+        if (va !== vb) {
+          try {
+            if (JSON.stringify(va) !== JSON.stringify(vb)) return true;
+          } catch {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
     enqueueOperation(rawSnapshots, instant = false) {
       if (!rawSnapshots || rawSnapshots.length === 0) return;
 
-      const prepared = this.resolveAllSnapshots(rawSnapshots, this.viewOpts);
+      const lastRaw = rawSnapshots[rawSnapshots.length - 1];
+      const appendedClean =
+        !instant &&
+        this.cleanMetaTemplate !== null &&
+        this._metasDiffer(lastRaw?.meta, this.cleanMetaTemplate);
+      const sourceSnapshots = appendedClean
+        ? [
+            ...rawSnapshots,
+            {
+              state: lastRaw.state,
+              meta: this._cloneMeta(this.cleanMetaTemplate),
+              text: lastRaw.text && lastRaw.status !== 'clear' ? lastRaw.text : 'Ready.',
+              pause: 0,
+              kind: 'step',
+              status: 'update',
+              speed: 1,
+              shouldFit: false
+            }
+          ]
+        : rawSnapshots;
+
+      const prepared = this.resolveAllSnapshots(sourceSnapshots, this.viewOpts);
       this.hasDynamicFit = prepared.some(s => Boolean(s.shouldFit));
 
       let gBounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity, hasNodes: false };
@@ -561,6 +663,7 @@
       this.isPaused = false;
       this.hoveredRecordId = null;
       this.hoveredGroupIds = null;
+      this._holdFirstFrame = false;
 
       if (instant || prepared.length === 1) {
         this.currentSnapshotIndex = prepared.length - 1;
@@ -594,8 +697,19 @@
       this.notifySnapshot(first);
       this.setStatus(first.status === 'clear' ? '\u00A0' : first.text || 'Ready.');
 
+      const shouldHoldFirst =
+        !this.stepMode &&
+        prepared.length === 2 &&
+        this.finalHoldPauseSec > 0 &&
+        this._metasDiffer(prepared[0]?.meta, prepared[1]?.meta);
+
       if (this.autoFit || startedFromEmpty) {
+        this._holdFirstFrame = shouldHoldFirst;
         this.state = 'CAMERA';
+      } else if (shouldHoldFirst) {
+        this.state = 'WAITING';
+        this.morphProgress = 0;
+        this.pauseTimer = this.finalHoldPauseSec / this.speedMultiplier;
       } else {
         this.startMorphStep();
       }
@@ -605,6 +719,7 @@
     }
 
     startMorphStep() {
+      this._holdFirstFrame = false;
       if (this.currentSnapshotIndex >= this.snapshots.length - 1) {
         this.state = 'IDLE';
         this.singleStepTarget = null;
@@ -834,7 +949,15 @@
       if (this.state === 'CAMERA') {
         const dist = Math.hypot(this.camera.x - this.camera.targetX, this.camera.y - this.camera.targetY);
         if (dist < 5 && Math.abs(this.camera.scale - this.camera.targetScale) < 0.01) {
-          this.startMorphStep();
+          if (this._holdFirstFrame) {
+            this._holdFirstFrame = false;
+            this.state = 'WAITING';
+            this.morphProgress = 0;
+            this.pauseTimer = this.finalHoldPauseSec / this.speedMultiplier;
+            this.notifyState();
+          } else {
+            this.startMorphStep();
+          }
         }
       } else if (this.state === 'MORPH') {
         const nextSnap = this.snapshots[this.currentSnapshotIndex + 1];
@@ -844,6 +967,14 @@
           this.morphProgress = 1;
           const isTransition = nextSnap?.kind === 'transition';
           const pauseSec = typeof nextSnap?.pause === 'number' && nextSnap.pause > 0 ? nextSnap.pause : 0;
+          const isBeforeFinalClean =
+            this.currentSnapshotIndex + 1 === this.snapshots.length - 2 &&
+            !isTransition &&
+            this.finalHoldPauseSec > 0 &&
+            this._metasDiffer(nextSnap?.meta, this.snapshots[this.snapshots.length - 1]?.meta);
+          const effectivePause = isBeforeFinalClean
+            ? Math.max(pauseSec, this.finalHoldPauseSec)
+            : pauseSec;
 
           if (playingSingleStep && this.singleStepTarget !== null) {
             this.currentSnapshotIndex = this.singleStepTarget;
@@ -861,9 +992,9 @@
             this.state = 'STEP_WAIT';
             this.notifySnapshot(nextSnap);
             this.notifyState();
-          } else if (nextSnap && pauseSec > 0 && !isTransition) {
+          } else if (nextSnap && effectivePause > 0 && !isTransition) {
             this.state = 'WAITING';
-            this.pauseTimer = pauseSec / (this.speedMultiplier * stepSpeed);
+            this.pauseTimer = effectivePause / (this.speedMultiplier * stepSpeed);
             this.notifySnapshot(nextSnap);
           } else {
             this.finalizeStep();
@@ -871,7 +1002,13 @@
         }
       } else if (this.state === 'WAITING') {
         this.pauseTimer -= dt;
-        if (this.pauseTimer <= 0) this.finalizeStep();
+        if (this.pauseTimer <= 0) {
+          if (this.morphProgress === 0 && this.currentSnapshotIndex < this.snapshots.length - 1) {
+            this.startMorphStep();
+          } else {
+            this.finalizeStep();
+          }
+        }
       }
     }
 
@@ -2195,16 +2332,18 @@
         curX += ellipsisW;
       }
 
+      const highlightLast = sov.highlightLast !== false;
       visible.forEach(chip => {
-        ctx.fillStyle = chip.isLast ? this.theme.PROCESSED : this.theme.NODE_VAL_BG;
-        ctx.strokeStyle = chip.isLast ? this.theme.PROCESSED : ctx.fillStyle;
+        const isActive = highlightLast && chip.isLast;
+        ctx.fillStyle = isActive ? this.theme.PROCESSED : this.theme.NODE_VAL_BG;
+        ctx.strokeStyle = isActive ? this.theme.PROCESSED : ctx.fillStyle;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.roundRect(curX, y + 5, chip.w, h - 10, 4);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = chip.isLast ? this.theme.TEXT_ON_SOLID : this.theme.VAL_TEXT;
+        ctx.fillStyle = isActive ? this.theme.TEXT_ON_SOLID : this.theme.VAL_TEXT;
         ctx.textAlign = 'center';
         ctx.fillText(chip.txt, curX + chip.w / 2, y + h / 2 + 0.5);
         curX += chip.w + chipGap;

@@ -173,6 +173,11 @@ test('SeparateChaining iterator exposes single current pointer (or null) and rou
           assert.equal(arrow, undefined, 'current arrow must be absent when current is null');
         } else {
           assert.ok(arrow && arrow.route === 'polyline', 'current arrow must use orthogonal polyline');
+          const pts = arrow.points;
+          if (pts.length >= 2) {
+            const lastSegLen = Math.hypot(pts[pts.length - 1].x - pts[pts.length - 2].x, pts[pts.length - 1].y - pts[pts.length - 2].y);
+            assert.ok(lastSegLen > arrow.head * 1.4, `final segment (${lastSegLen}) must be noticeably longer than arrowhead (${arrow.head})`);
+          }
           assert.ok(
             compiled.drawOrder.some(item => item.kind === 'connector' && item.value.id === 'sc:ptr:iter:arrow'),
             'current arrow must be recorded in drawOrder so SceneEngine renders it'

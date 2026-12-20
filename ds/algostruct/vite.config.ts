@@ -55,6 +55,7 @@ export default defineConfig(() => {
           sortedarrayset: path.resolve(__dirname, 'sortedarrayset.html'),
           sortedarraydictionary: path.resolve(__dirname, 'sortedarraydictionary.html'),
           linearprobing: path.resolve(__dirname, 'linearprobing.html'),
+          linearprobingtombstones: path.resolve(__dirname, 'linearprobingtombstones.html'),
           separatechaining: path.resolve(__dirname, 'separatechaining.html'),
           dft: path.resolve(__dirname, 'dft.html'),
           bft: path.resolve(__dirname, 'bft.html'),

@@ -9,21 +9,21 @@
 
   function computeGutterSpec(col, table, capacity) {
     if (col >= capacity - 1) {
-      return { sign: 1, gutterOffset: 37, head: 10, cornerRadius: 10 };
+      return { sign: 1, gutterOffset: 42, head: 8, cornerRadius: 5 };
     }
     if (col <= 0) {
-      return { sign: -1, gutterOffset: 37, head: 10, cornerRadius: 10 };
+      return { sign: -1, gutterOffset: 42, head: 8, cornerRadius: 5 };
     }
     const leftLen = (table[col - 1] || []).length;
     const rightLen = (table[col + 1] || []).length;
     if (rightLen === 0) {
-      return { sign: 1, gutterOffset: 37, head: 10, cornerRadius: 10 };
+      return { sign: 1, gutterOffset: 42, head: 8, cornerRadius: 5 };
     }
     if (leftLen === 0) {
-      return { sign: -1, gutterOffset: 37, head: 10, cornerRadius: 10 };
+      return { sign: -1, gutterOffset: 42, head: 8, cornerRadius: 5 };
     }
     const sign = rightLen <= leftLen ? 1 : -1;
-    return { sign, gutterOffset: 37, head: 10, cornerRadius: 6 };
+    return { sign, gutterOffset: 37, head: 7.5, cornerRadius: 3 };
   }
 
   const SeparateChainingSceneCompiler = core.semanticScene.createCompiler({
@@ -636,7 +636,7 @@
               const showStub = progressToNode > 0.85;
               if (showStub) {
                 const stubP = (progressToNode - 0.85) / 0.15;
-                pts.push({ x: lerp(gutterX, nodeEdgeX - 5 * spec.sign, stubP), y: tipY });
+                pts.push({ x: lerp(gutterX, nodeEdgeX + 1 * spec.sign, stubP), y: tipY });
               }
               canvas.addConnector(
                 vp.connector({

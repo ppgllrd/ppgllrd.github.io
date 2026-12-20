@@ -47,7 +47,8 @@
       arrows: [...(meta.arrows || [])],
       transfer: meta.transfer ? { ...meta.transfer } : null,
       processedIds: [...(meta.processedIds || [])],
-      sequence: [...(meta.sequence || [])]
+      sequence: [...(meta.sequence || [])],
+      sequenceHighlightLast: meta.sequenceHighlightLast !== false
     };
   }
 
@@ -82,7 +83,8 @@
           highlights,
           pathIds,
           processedIds,
-          sequence
+          sequence,
+          sequenceHighlightLast: opts.sequenceHighlightLast !== false
         })
       });
     }
@@ -337,7 +339,7 @@
         new Map(),
         [],
         `In-Order traversal complete: [${sequence.join(', ')}]`,
-        { processedIds, sequence, pause: true }
+        { processedIds, sequence, sequenceHighlightLast: false, pause: true }
       );
       this.emitStep(recorder, new Map(), [], 'Ready.', { processedIds: [], sequence: [], pause: false });
       return sequence;

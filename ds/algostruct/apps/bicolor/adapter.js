@@ -625,7 +625,7 @@
 
       const tok = assigned ? colorTokens(assigned, theme) : null;
       const fill = tok ? tok.fill : theme.NODE_VAL_BG;
-      const textColor = tok ? tok.text : theme.TEXT_RED;
+      const textColor = tok ? tok.text : theme.VAL_TEXT;
 
       let ringColor = null;
       if (isConflictNode) ringColor = theme.CHILD;

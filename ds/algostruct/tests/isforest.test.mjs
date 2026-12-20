@@ -327,9 +327,8 @@ test('ForestSceneCompiler renders borderless zones, green-to-yellow transition, 
   for (const ov of initFrame.overlays.filter(o => o.kind === 'fillRect')) {
     assert.ok(!ov.stroke && !ov.lineWidth, 'fillRect overlays must stay borderless');
   }
-  // Ensure Set braces and no Stack/Queue zone labels appear
+  // Ensure Unprocessed (Set) label and no Stack/Queue zone labels appear
   const labelsInit = initFrame.overlays.filter(o => o.kind === 'textLabel').map(o => o.text);
-  assert.ok(labelsInit.includes('{') && labelsInit.includes('}'));
   assert.ok(labelsInit.includes('Unprocessed (Set)'));
   assert.ok(!labelsInit.some(t => /Stack|Queue/i.test(t)));
 

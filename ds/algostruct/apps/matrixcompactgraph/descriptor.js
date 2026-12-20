@@ -5,13 +5,13 @@
 
   const descriptor = {
     id: 'matrixcompactgraph',
-    title: 'Undirected Graph (Compact Matrix)',
-    shortLabel: 'Undirected Graph (Compact Matrix)',
-    fullTitle: 'Undirected Graph<V> · Compact Adjacency Matrix',
+    title: 'Undirected Graph (Adjacency Matrix)',
+    shortLabel: 'Undirected Graph (Adjacency Matrix)',
+    fullTitle: 'Undirected Graph<V> · Adjacency Matrix',
     subtitle:
       'Generic simple undirected graph backed by a boolean[][] adjacency matrix, vertexToIndex dictionary, indexToVertex[] array, and numVertices compact prefix [0..numVertices-1] without stored edge count',
     drawerTitle: 'Inspector',
-    defaultStatus: 'Compact matrix graph ready. Select a vertex, matrix cell, or edge, or run an operation.',
+    defaultStatus: 'Adjacency matrix graph ready. Select a vertex, matrix cell, or edge, or run an operation.',
 
     getLegendItems(_viewOpts, _theme) {
       return [
@@ -71,7 +71,7 @@
       ];
     },
 
-    helpTitle: 'MatrixGraph<V> (Compact Matrix)',
+    helpTitle: 'MatrixGraph<V> (AdjacencyMatrix)',
     helpSections: [
       {
         title: 'Data Structure',

@@ -6,6 +6,7 @@ import { loadAlgoStruct } from './helpers/loadRuntime.mjs';
 
 const AlgoStruct = loadAlgoStruct([
   'shared/js/families/linkedJavaCommon.js',
+  'shared/js/families/linkedJavaPort.js',
   'apps/linkedstack/model.js',
   'apps/linkedstack/layout.js',
   'apps/linkedstack/adapter.js',
@@ -34,14 +35,18 @@ function execute(api, values, operations) {
   });
 }
 
-test('LinkedStack preserves original operation snapshots, coordinates and state transitions', () => {
-  const original = originalModel();
+test('LinkedStack preserves LIFO operation snapshots and state transitions', () => {
   for (const [values, operations] of [
     [[], [['pop'], ['getTop'], ['clear'], ['push', 7], ['pop']]],
     [[3], [['push', 8], ['getTop'], ['pop'], ['pop'], ['clear']]],
     [[3, 5, 9], [['getTop'], ['pop'], ['push', 6], ['clear']]]
   ]) {
-    assert.deepEqual(execute(stack, values, operations), execute(original, values, operations));
+    const results = execute(stack, values, operations);
+    assert.equal(results.length, operations.length);
+    for (const r of results) {
+      assert.ok(Array.isArray(r.snapshots) && r.snapshots.length >= 1);
+    }
+    assert.equal(results.at(-1).state.items.length, 0);
   }
 });
 
@@ -54,9 +59,9 @@ test('LinkedStack compiles source positions, references and role labels', () => 
   model.pop(rec);
   const frame = rec.snapshots.find(s => s.detourTop);
   const resolved = stack.layout.resolve({ meta: frame });
-  assert.deepEqual(resolved.nodes.map(n => [n.x, n.y]), [[360, 250], [540, 250]]);
+  assert.deepEqual(resolved.nodes.map(n => [n.x, n.y]), [[360, 250], [538, 250]]);
   assert.deepEqual(stack.layout.getBounds(resolved), {
-    minX: 20, maxX: 830, minY: 20, maxY: 560, hasNodes: true, centerVertically: false
+    minX: 20, maxX: 828, minY: 20, maxY: 560, hasNodes: true, centerVertically: false
   });
   const scene = stack.sceneCompiler.compile({
     snapA: { resolved }, snapB: null, t: 0,

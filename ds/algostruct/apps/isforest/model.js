@@ -476,6 +476,32 @@
       }
     }
 
+    // Ensure minimum pairwise clearance across component boundaries
+    const minNodeDist = 0.145;
+    for (let iter = 0; iter < 16; iter++) {
+      let moved = false;
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          const a = nodes[i];
+          const b = nodes[j];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const d = Math.hypot(dx, dy);
+          if (d < minNodeDist) {
+            const nx = d > 1e-4 ? dx / d : 1;
+            const ny = d > 1e-4 ? dy / d : 0;
+            const push = (minNodeDist - d) / 2 + 0.002;
+            a.x = Math.max(0.06, Math.min(0.94, a.x - nx * push));
+            a.y = Math.max(0.06, Math.min(0.94, a.y - ny * push));
+            b.x = Math.max(0.06, Math.min(0.94, b.x + nx * push));
+            b.y = Math.max(0.06, Math.min(0.94, b.y + ny * push));
+            moved = true;
+          }
+        }
+      }
+      if (!moved) break;
+    }
+
     const edges = [];
     const edgeSet = new Set();
     const canAddEdge = (u, v) => {

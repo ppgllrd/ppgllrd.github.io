@@ -6,13 +6,57 @@
 
   ui.createLinkedJavaWorkspace = function createLinkedJavaWorkspace(domain, mode = false) {
     const isQueue = mode === true || mode === 'queue';
-    const isDouble = mode === 'double' || mode === 'doublelinkedlist' || Boolean(domain.DoubleLinkedListModel);
-    const Model = isQueue ? domain.LinkedQueueModel : (isDouble ? domain.DoubleLinkedListModel : domain.LinkedListModel);
-    const Item = isQueue ? domain.QueueItem : (isDouble ? domain.DoubleListItem : domain.ListItem);
-    const State = isQueue ? domain.LinkedQueueState : (isDouble ? domain.DoubleLinkedListState : domain.LinkedListState);
-    const Utils = isQueue ? domain.QueueUtils : (isDouble ? domain.DoubleListUtils : domain.ListUtils);
-    const name = isQueue ? 'LinkedQueue' : (isDouble ? 'DoubleLinkedList' : 'LinkedList');
-    const appId = isQueue ? 'linkedqueue' : (isDouble ? 'doublelinkedlist' : 'linkedlist');
+    const isCircularDouble =
+      mode === 'circularDouble' ||
+      mode === 'circulardoublelinkedlist' ||
+      Boolean(domain.CircularDoubleLinkedListModel);
+    const isDouble =
+      isCircularDouble ||
+      mode === 'double' ||
+      mode === 'doublelinkedlist' ||
+      Boolean(domain.DoubleLinkedListModel);
+    const Model = isQueue
+      ? domain.LinkedQueueModel
+      : isCircularDouble
+        ? domain.CircularDoubleLinkedListModel
+        : isDouble
+          ? domain.DoubleLinkedListModel
+          : domain.LinkedListModel;
+    const Item = isQueue
+      ? domain.QueueItem
+      : isCircularDouble
+        ? domain.CircularDoubleListItem
+        : isDouble
+          ? domain.DoubleListItem
+          : domain.ListItem;
+    const State = isQueue
+      ? domain.LinkedQueueState
+      : isCircularDouble
+        ? domain.CircularDoubleLinkedListState
+        : isDouble
+          ? domain.DoubleLinkedListState
+          : domain.LinkedListState;
+    const Utils = isQueue
+      ? domain.QueueUtils
+      : isCircularDouble
+        ? domain.CircularDoubleListUtils
+        : isDouble
+          ? domain.DoubleListUtils
+          : domain.ListUtils;
+    const name = isQueue
+      ? 'LinkedQueue'
+      : isCircularDouble
+        ? 'CircularDoubleLinkedList'
+        : isDouble
+          ? 'DoubleLinkedList'
+          : 'LinkedList';
+    const appId = isQueue
+      ? 'linkedqueue'
+      : isCircularDouble
+        ? 'circulardoublelinkedlist'
+        : isDouble
+          ? 'doublelinkedlist'
+          : 'linkedlist';
     const kind = isQueue ? 'queue' : 'list';
     const random = (rng = Math.random) => port.randomState(Item, State, !isQueue, rng);
     const idle = (state, text, isTransition = false) => port.idle(domain, Model, state, text, isTransition);
@@ -35,6 +79,16 @@
       getStats(state) {
         const values = Utils.toArray(state);
         const first = Utils.getFirst(state);
+        if (isCircularDouble) {
+          return {
+            metaText: `Size: ${values.length} | First: ${first !== null ? first : '-'}`,
+            rows: [
+              { label: 'Elements', value: values.length ? values.join(' ⇄ ') : 'empty' },
+              { label: 'Size', value: String(values.length) },
+              { label: 'First', value: first !== null ? String(first) : 'null' }
+            ]
+          };
+        }
         const last = Utils.getLast(state);
         return {
           metaText: `Size: ${values.length} | First: ${first !== null ? first : '-'} | Last: ${last !== null ? last : '-'}`,
@@ -153,12 +207,13 @@
             btn('Get', 'violet', 'Get the element at the selected index', () => indexOperation('get'), whenEmpty, emptyHint),
             btn('Set', 'sky', 'Replace the element at the selected index', () => indexOperation('set'), whenEmpty, emptyHint),
             btn('Delete', 'rose', 'Delete the node at the selected index in O(n)', () => indexOperation('del'), whenEmpty, emptyHint),
-            btn('Iterate', 'violet', `Iterate over all elements using ${isDouble ? 'DoubleLinkedListIterator' : 'LinkedListIterator'} in O(n)`, () => run('iterate', [], out => `Iterate -> [${out.join(', ')}]`), whenEmpty, emptyHint)
+            btn('Iterate', 'violet', `Iterate over all elements using ${isCircularDouble ? 'CircularDoubleLinkedListIterator' : (isDouble ? 'DoubleLinkedListIterator' : 'LinkedListIterator')} in O(n)`, () => run('iterate', [], out => `Iterate -> [${out.join(', ')}]`), whenEmpty, emptyHint)
           ]),
           { type: 'divider' },
           btn('Empty', 'amber', `Create a new empty ${kind}`, () => replace(domain.EMPTY_STATE,
             isQueue ? 'A new empty queue object is represented with first = null, last = null, and size = 0.'
-              : 'A new empty list has first = null, last = null, and size = 0.', `Empty ${kind}`)),
+              : isCircularDouble ? 'A new empty circular list has first = null and size = 0.'
+                : 'A new empty list has first = null, last = null, and size = 0.', `Empty ${kind}`)),
           btn('Clear', 'slate', `Clear the ${kind} in O(1)`, () => run('clear', [], getState().items.length ? `Clear ${kind}` : null), whenEmpty, clearHint),
           btn('Build Random', 'amber', `Build a random sample ${kind}`, () => {
             if (engine.isBusy()) return;

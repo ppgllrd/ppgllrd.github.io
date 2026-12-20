@@ -361,7 +361,7 @@
             className: 'w-select-md',
             value: 'sample',
             options: presetOptions,
-            title: 'Load a prebuilt compact matrix graph.',
+            title: 'Load a prebuilt adjacency matrix graph.',
             onChange: val => execute('preset', val)
           },
           {
@@ -369,7 +369,7 @@
             type: 'button',
             label: 'Random',
             color: 'slate',
-            title: 'Generate a random compact matrix graph.',
+            title: 'Generate a random adjacency matrix graph.',
             onClick: () => execute('random')
           },
           {

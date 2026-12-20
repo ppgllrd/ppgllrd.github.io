@@ -165,6 +165,14 @@
       subtitle: 'Generic doubly linked list with first, last, and size fields, O(1) ends, bidirectional traversal, and Iterator support'
     },
     {
+      id: 'circulardoublelinkedlist',
+      category: 'linked',
+      href: 'circulardoublelinkedlist.html',
+      shortLabel: 'CircularDoubleLinkedList',
+      fullTitle: 'CircularDoubleLinkedList<T> · Circular Doubly Linked List',
+      subtitle: 'Generic circular doubly linked list with first and size fields (tail via first.previous), wrap-around prev/next links, O(1) ends, bidirectional traversal, and Iterator support'
+    },
+    {
       id: 'sortedlinkedset',
       category: 'linked',
       href: 'sortedlinkedset.html',
@@ -213,6 +221,22 @@
       subtitle: 'Generic mergeable min-heap keeping the heaviest subtree unmerged on the left for O(log n) merge and O(n) bottom-up pairwise build'
     },
     {
+      id: 'skewheap',
+      category: 'heap',
+      href: 'skewheap.html',
+      shortLabel: 'Skew Heap',
+      fullTitle: 'Skew Min-Heap<T> · Self-Adjusting Mergeable Heap',
+      subtitle: 'Generic self-adjusting mergeable min-heap with no balance metadata that unconditionally swaps left and right children on every merge for amortized O(log n) operations'
+    },
+    {
+      id: 'pairingheap',
+      category: 'heap',
+      href: 'pairingheap.html',
+      shortLabel: 'Pairing Heap',
+      fullTitle: 'Pairing Min-Heap<T> · Self-Adjusting Multi-Way Heap',
+      subtitle: 'Generic self-adjusting multi-way mergeable min-heap with O(1) insert and merge, two-pass pairing deleteMin, and left-child next-sibling memory struct view'
+    },
+    {
       id: 'bst',
       category: 'tree',
       href: 'bst.html',
@@ -245,6 +269,70 @@
       subtitle: 'Generic ordered multiset backed by an AVL tree pairing distinct elements with occurrence counts in O(log d) time and 3-level struct view'
     },
     {
+      id: 'rbtree',
+      category: 'tree',
+      href: 'rbtree.html',
+      shortLabel: 'Red-Black Tree',
+      fullTitle: 'Red-Black Tree<T> · Self-Balancing Binary Search Tree',
+      subtitle: 'Generic self-balancing search tree maintaining black-height and no red-red invariants via recoloring and rotations, with duplicate updates and memory struct view'
+    },
+    {
+      id: 'treap',
+      category: 'tree',
+      href: 'treap.html',
+      shortLabel: 'Treap',
+      fullTitle: 'Treap<T> · Randomized BST & Min-Heap',
+      subtitle: 'Generic randomized binary search tree combining BST ordering on keys with min-heap ordering on priorities via animated rotations and memory struct view'
+    },
+    {
+      id: 'splaytree',
+      category: 'tree',
+      href: 'splaytree.html',
+      shortLabel: 'Splay Tree',
+      fullTitle: 'Splay Tree<T> · Self-Adjusting Binary Search Tree',
+      subtitle: 'Generic self-adjusting binary search tree that splays every accessed, inserted, or deleted node to the root via Zig, Zig-Zig, and Zig-Zag rotations for amortized O(log n) performance'
+    },
+    {
+      id: 'twothreetree',
+      category: 'tree',
+      href: 'twothreetree.html',
+      shortLabel: '2-3 Tree',
+      fullTitle: '2-3 Tree<T> · Balanced Multi-Way Search Tree',
+      subtitle: 'Generic perfectly balanced search tree with 2-nodes and 3-nodes, animated 4-node splits, sibling borrows, merges, and all leaves at identical depth'
+    },
+    {
+      id: 'bplustree',
+      category: 'tree',
+      href: 'bplustree.html',
+      shortLabel: 'B+ Tree',
+      fullTitle: 'B+ Tree<T> · Balanced Multi-Way Index',
+      subtitle: 'Generic B+ Tree<T> storing ordered unique comparable elements, with linked leaves, copy-up/push-up splits, sibling borrow/merge, and range scans'
+    },
+    {
+      id: 'trie',
+      category: 'tree',
+      href: 'trie.html',
+      shortLabel: 'Trie',
+      fullTitle: 'Trie · Prefix Tree',
+      subtitle: 'Alphabetical prefix tree for lowercase words with animated character descent, end-of-word markers, prefix autocomplete, longest prefix match, pruning deletion, and struct view'
+    },
+    {
+      id: 'patriciatrie',
+      category: 'tree',
+      href: 'patriciatrie.html',
+      shortLabel: 'Patricia Trie',
+      fullTitle: 'Patricia Trie · Compressed Radix Prefix Tree',
+      subtitle: 'Space-optimized compressed trie collapsing single-child chains into multi-character edges, with animated edge splits, merge-on-delete compression, prefix autocomplete, and struct view'
+    },
+    {
+      id: 'skiplist',
+      category: 'tree',
+      href: 'skiplist.html',
+      shortLabel: 'Skip List',
+      fullTitle: 'Skip List<T> · Probabilistic Express-Lane List',
+      subtitle: 'Generic ordered Skip List<T> implemented in Java style with Node<T>[] next pointer arrays, animated coin-flip tower heights, update[] linking, range scans, and memory struct view'
+    },
+    {
       id: 'separatechaining',
       category: 'hash',
       href: 'separatechaining.html',
@@ -259,6 +347,14 @@
       shortLabel: 'Linear Probing',
       fullTitle: 'Hash Table<K> · Linear Probing Open Addressing',
       subtitle: 'Generic open-addressing hash table probing sequentially modulo capacity, with displacement tracking, cluster/backward-shift deletion, and rehashing'
+    },
+    {
+      id: 'linearprobingtombstones',
+      category: 'hash',
+      href: 'linearprobingtombstones.html',
+      shortLabel: 'Linear Probing (Tombstones)',
+      fullTitle: 'Hash Table<K> · Linear Probing with Tombstones',
+      subtitle: 'Generic open-addressing hash table using lazy tombstone deletion, first-tombstone reuse on insert, duplicate detection past tombstones, and tombstone-clearing rehashing'
     },
     {
       id: 'undirectedgraph',
@@ -276,6 +372,24 @@
       fullTitle: 'Directed Graph<V> · Adjacency Dictionary Mapping',
       subtitle:
         'Generic directed graph (DictionaryDiGraph<V>) backed by a successorsOf : V → Set<V> dictionary with arrowed directed edges, bidirectional curved arcs, and predecessor/degree queries'
+    },
+    {
+      id: 'weightedgraph',
+      category: 'graph',
+      href: 'weightedgraph.html',
+      shortLabel: 'Weighted Graph',
+      fullTitle: 'Weighted Graph<V, W> · Nested Dictionary Mapping',
+      subtitle:
+        'Simple undirected weighted graph backed by a nested dictionary V → Dictionary<V, W> with arrow entries, symmetric edges, weight pills, and isolated vertices'
+    },
+    {
+      id: 'weighteddigraph',
+      category: 'graph',
+      href: 'weighteddigraph.html',
+      shortLabel: 'Weighted DiGraph',
+      fullTitle: 'Weighted DiGraph<V, W> · Nested Dictionary Mapping',
+      subtitle:
+        'Directed weighted graph backed by a nested dictionary successorsOf : V → Dictionary<V, W> with arrowed edges, curved antiparallel arcs, weight pills, self-loops, and weighted successor/predecessor queries'
     },
     /*
     {
@@ -300,8 +414,8 @@
       id: 'matrixcompactgraph',
       category: 'graph',
       href: 'matrixcompactgraph.html',
-      shortLabel: 'Undirected Graph (Compact Matrix)',
-      fullTitle: 'Undirected Graph<V> · Compact Adjacency Matrix',
+      shortLabel: 'Undirected Graph (Adyacency Matrix)',
+      fullTitle: 'Undirected Graph<V> ·Adjacency Matrix',
       subtitle:
         'Generic simple undirected graph backed by a boolean[][] adjacency matrix, vertexToIndex dictionary, indexToVertex[] array, and numVertices compact prefix [0..numVertices-1] without stored edge count'
     },
@@ -336,6 +450,14 @@
       shortLabel: 'Prim MST (Graphs)',
       fullTitle: 'PrimMST<V> · Minimum Spanning Tree',
       subtitle: 'Generic minimum spanning tree algorithm for weighted undirected graphs using a min-priority queue, spanningTree dictionary, and progressive vertex coloring'
+    },
+    {
+      id: 'kruskal',
+      category: 'graph',
+      href: 'kruskal.html',
+      shortLabel: 'Kruskal MST (Graphs)',
+      fullTitle: 'KruskalMST<V> · Minimum Spanning Tree',
+      subtitle: 'Generic minimum spanning tree algorithm for weighted undirected graphs using a min-priority queue of edges, Union-Find disjoint sets, and cycle rejection'
     },
     {
       id: 'isforest',

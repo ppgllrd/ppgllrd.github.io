@@ -258,7 +258,8 @@
         scene.screenOverlays.push({
           kind: 'sequenceRibbon',
           label: 'In-Order:',
-          sequence: activeMeta.sequence
+          sequence: activeMeta.sequence,
+          highlightLast: activeMeta.sequenceHighlightLast !== false
         });
       }
 

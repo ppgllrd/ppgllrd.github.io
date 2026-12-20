@@ -89,7 +89,10 @@
       DIST_BADGE_BORDER: '#B39DDB',
       DIST_BADGE_TEXT: '#4527A0',
       QUEUE_WRAP: '#4B00D8',
-      BADGE_DEPTH: '#0284C7'
+      BADGE_DEPTH: '#0284C7',
+      RB_RED_BG: '#D32F2F',
+      RB_BLACK_BG: '#1F2937',
+      RB_BLACK_BORDER: '#1F2937'
     },
     dark: {
       IS_DARK: true,
@@ -172,7 +175,10 @@
       DIST_BADGE_BORDER: '#7E57C2',
       DIST_BADGE_TEXT: '#D1C4E9',
       QUEUE_WRAP: '#A78BFA',
-      BADGE_DEPTH: '#38BDF8'
+      BADGE_DEPTH: '#38BDF8',
+      RB_RED_BG: '#C62828',
+      RB_BLACK_BG: '#1E242B',
+      RB_BLACK_BORDER: '#6E7681'
     }
   };
 

@@ -416,10 +416,13 @@
   function rectCell(spec = {}) {
     const fill = spec.fill;
     const hasVisibleFill = Boolean(fill && fill !== 'transparent');
+    const explicitBorderless = spec.lineWidth === 0 || spec.stroke === null || spec.stroke === 'transparent';
     const resolvedStroke =
-      spec.stroke !== undefined && spec.stroke !== null
-        ? spec.stroke
-        : (hasVisibleFill ? fill : undefined);
+      explicitBorderless
+        ? null
+        : spec.stroke !== undefined && spec.stroke !== null
+          ? spec.stroke
+          : (hasVisibleFill ? fill : undefined);
     const cell = {
       offsetX: spec.offsetX ?? 0,
       w: spec.w ?? VISUAL_STANDARD.cell,
@@ -428,7 +431,10 @@
     if (spec.offsetY !== undefined) cell.offsetY = spec.offsetY;
     if (spec.h !== undefined) cell.h = spec.h;
     if (spec.radius !== undefined) cell.radius = spec.radius;
-    if (resolvedStroke !== undefined) {
+    if (explicitBorderless) {
+      if (spec.stroke !== undefined) cell.stroke = spec.stroke;
+      cell.lineWidth = 0;
+    } else if (resolvedStroke !== undefined) {
       cell.stroke = resolvedStroke;
       cell.lineWidth =
         spec.lineWidth !== undefined && spec.lineWidth > 0

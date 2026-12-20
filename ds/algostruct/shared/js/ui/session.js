@@ -110,6 +110,8 @@
       layoutEngine: config.layoutEngine,
       sceneCompiler: config.sceneCompiler,
       viewOpts,
+      cleanMetaTemplate: config.cleanMetaTemplate,
+      finalHoldPauseSec: config.finalHoldPauseSec,
       callbacks: {
         onStatus: text => {
           statusText = text;

@@ -27,6 +27,10 @@
   }
 
   ui.el = el;
+  ui.AUTHOR_TEXT =
+    'Pepe Gallardo. Dpto. Lenguajes y Ciencias de la Computación. Universidad de Málaga';
+  ui.createAuthorFooter = () =>
+    el('footer', { className: 'author-footer', textContent: ui.AUTHOR_TEXT });
 
   ui.createBtn = function createBtn({ label, color = 'slate', title, onClick }) {
     return el(
@@ -890,7 +894,7 @@
     triggerLabel = null,
     catalog = AlgoStruct.CATALOG || [],
     categories = AlgoStruct.CATALOG_CATEGORIES || [],
-    placeholder = 'Filter 42 structures by name, topic, or complexity...',
+    placeholder = 'Filter 44 structures by name, topic, or complexity...',
     homeHref = 'index.html',
     showHomeLink = true,
     onBeforeOpen = null
@@ -1427,10 +1431,7 @@
       controlsPanel,
       statusBar,
       canvasStage,
-      el('footer', {
-        className: 'author-footer',
-        textContent: 'Pepe Gallardo. Dpto. Lenguajes y Ciencias de la Computación. Universidad de Málaga'
-      }),
+      ui.createAuthorFooter(),
       inspectorDrawer,
       modalBackdrop
     ]);
@@ -1440,6 +1441,22 @@
 
     // Session initialization
     const seed = appPlugin.buildInitial();
+    const STRUCTURAL_META_KEYS = new Set([
+      'nodes', 'cells', 'slots', 'entries', 'firstId', 'lastId', 'topId', 'size', 'capacity',
+      'presetId', 'hasRun', 'distances', 'visited', 'colorOf', 'mstEdges', 'unprocessed',
+      'customGraph', 'graph', 'verdict', 'components', 'storage'
+    ]);
+    const initMeta = seed?.snapshots?.[0]?.meta;
+    const isTransientOnlyMeta =
+      initMeta &&
+      typeof initMeta === 'object' &&
+      !Object.keys(initMeta).some(k => STRUCTURAL_META_KEYS.has(k));
+    const cleanMetaTemplate =
+      appPlugin.cleanMetaTemplate !== undefined
+        ? appPlugin.cleanMetaTemplate
+        : isTransientOnlyMeta
+          ? initMeta
+          : null;
     let toolbarApi = null;
 
     const session = ui.createSession(canvas, {
@@ -1449,6 +1466,7 @@
       sceneCompiler: appPlugin.sceneCompiler,
       initialSnapshots: seed.snapshots,
       initialStatus: descriptor.defaultStatus,
+      cleanMetaTemplate,
       onAnimationFinished: () => toolbarApi?.clearInputs?.(),
       onUndo: (engineHandle, domainState) => appPlugin.onUndo?.(engineHandle, domainState, toolbarApi),
       onRecordClick: (payload, engineHandle) =>

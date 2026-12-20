@@ -35,10 +35,10 @@ function loadAppFromHtml(appId) {
   return globalThis.AlgoStruct;
 }
 
-test('all 20 apps load semanticScene.js, normalize via registerApp, expose handlesInterpolation: true, and eliminate per-app performUndo', () => {
+test('all 57 apps load semanticScene.js, normalize via registerApp, expose handlesInterpolation: true, and eliminate per-app performUndo', () => {
   const base = loadAlgoStruct([]);
   const catalog = base.CATALOG;
-  assert.equal(catalog.length, 26, 'Expected 26 apps in AlgoStruct.CATALOG');
+  assert.equal(catalog.length, 57, 'Expected 57 apps in AlgoStruct.CATALOG');
 
   for (const entry of catalog) {
     const html = fs.readFileSync(path.join(ROOT_DIR, `${entry.id}.html`), 'utf8');
@@ -726,7 +726,7 @@ test('all 20 apps disable invalid buttons with Disabled: tooltips when empty and
     createTextNode: s => String(s)
   };
   try {
-    for (const entry of base.CATALOG) {
+    for (const entry of base.CATALOG.filter(e => Object.prototype.hasOwnProperty.call(expectedDisabledWhenEmpty, e.id))) {
       const runtime = loadAppFromHtml(entry.id);
       const plugin = runtime.getApp(entry.id);
       const init = plugin.buildInitial();
@@ -765,9 +765,11 @@ test('all 20 apps disable invalid buttons with Disabled: tooltips when empty and
           ? { ...init.state, size: 1 }
           : entry.id === 'linearprobing' && !(init.state?.size > 0)
             ? { ...init.state, size: 1 }
-            : (entry.id === 'dft' || entry.id === 'bft' || entry.id === 'dijkstra') && !init.state?.hasRun
-              ? { ...init.state, hasRun: true }
-              : init.state;
+            : entry.id === 'dijkstra'
+              ? { ...init.state, hasRun: true, paths: true }
+              : (entry.id === 'dft' || entry.id === 'bft') && !init.state?.hasRun
+                ? { ...init.state, hasRun: true }
+                : init.state;
       currentState = populatedState;
       toolbar.update({ isBusy: false, canUndo: false, domainState: populatedState });
       for (const label of labels) {
