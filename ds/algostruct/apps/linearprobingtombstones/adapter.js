@@ -181,7 +181,7 @@
       let cellStroke = tomb && !theme.IS_DARK ? theme.EMPTY_STROKE : undefined;
       let cellStrokeW = tomb && !theme.IS_DARK ? S.stroke.cellBorderWidth : undefined;
       let dotColor = tomb ? theme.EMPTY_TEXT : theme.PTR_BLUE;
-      let arrowColor = tomb ? theme.EMPTY_STROKE : theme.PTR_BLUE;
+      let arrowColor = tomb ? theme.EMPTY_TEXT : theme.PTR_BLUE;
 
       if (meta.highlightIdx === i) {
         if (meta.hit) {
