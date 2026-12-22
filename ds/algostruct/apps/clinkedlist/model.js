@@ -1624,7 +1624,7 @@
                         return ptr;
                     };
                     const pToDeleteAt = (pCurrentPtr, target, nodes, state = undefined) => makePtr('p_delete', target, nodes, {
-                        x: pCurrentPtr.x - VISUAL.list.toDeleteXOffsetFromCurrent,
+                        x: pCurrentPtr.x - VISUAL.list.toDeleteXOffsetFromCurrent - ((pCurrentPtr.state === 'uninitialized' || pCurrentPtr.target === oldFirstId) ? 0 : 35),
                         y: pCurrentPtr.y
                     }, state);
                     const compactRemaining = startIndex =>

@@ -11,7 +11,7 @@
   const WRAP_RIGHT_PAD = 34;
   const WRAP_TOP_PAD = 42;
   const WRAP_BOTTOM_PAD = 48;
-  const NEXT_TOP_ENTRY_OFFSET_X = 16;
+  const NEXT_TOP_ENTRY_OFFSET_X = V.cell / 2;
 
   function dotYForPrev(node, S, refNode = node) {
     const isNull = node.prev === UNINITIALIZED ? refNode?.prev == null : node.prev == null;
@@ -56,8 +56,7 @@
     const entryY = dstRect.y;
     return [
       { x: dotX, y: dotY },
-      { x: rightRailX, y: dotY },
-      { x: rightRailX, y: topLaneY },
+      { x: dotX, y: topLaneY },
       { x: entryX, y: topLaneY },
       { x: entryX, y: entryY }
     ];
