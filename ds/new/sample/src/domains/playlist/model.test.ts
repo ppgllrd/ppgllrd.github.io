@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { EMPTY_PLAYLIST, ListUtils, PlayListModel, createPlayListTrace } from './model';
+import { DoublyLinkedListLayout } from './layout';
+import { interpolatePlayListLayout, PlayListSceneCompiler } from './adapter';
+import { CORE_THEMES } from '../../core/themes';
 
 test('PlayListModel supports front, end, ordered, and relative insertions', () => {
   const model = new PlayListModel(EMPTY_PLAYLIST);
@@ -62,4 +65,52 @@ test('PlayListModel handles playing navigation, deletion, sorting, and deleteAll
   model.deleteAll(tr);
   assert.equal(ListUtils.getSize(model.state), 0);
   assert.equal(ListUtils.getPlayingName(model.state), null);
+});
+
+test('playback states advance at pointer writes and finish at the model state', () => {
+  const model = new PlayListModel(EMPTY_PLAYLIST);
+  const insert = createPlayListTrace(model.state);
+  model.insertFront('Alpha', insert);
+  const firstWrite = insert.snapshots.findIndex(s => s.meta.redStruct.includes('first'));
+  const playingWrite = insert.snapshots.findIndex(s => s.meta.redStruct.includes('playing'));
+  assert.equal(ListUtils.getSize(insert.snapshots[firstWrite - 1].state), 0);
+  assert.equal(ListUtils.getSize(insert.snapshots[firstWrite].state), 1);
+  assert.equal(ListUtils.getPlayingName(insert.snapshots[playingWrite - 1].state), null);
+  assert.equal(ListUtils.getPlayingName(insert.snapshots[playingWrite].state), 'Alpha');
+  assert.deepEqual(insert.snapshots.at(-1)?.state, model.state);
+
+  const remove = createPlayListTrace(model.state);
+  model.deleteFront(remove);
+  assert.deepEqual(remove.snapshots.at(-1)?.state, model.state);
+});
+
+test('playlist interpolates pointer tips and fades allocated and freed records', () => {
+  const model = new PlayListModel(EMPTY_PLAYLIST);
+  const trace = createPlayListTrace(model.state);
+  model.insertFront('Alpha', trace);
+  let previous: ReturnType<typeof DoublyLinkedListLayout.resolve> | null = null;
+  const snapshots = trace.snapshots.map(snapshot => {
+    const resolved = DoublyLinkedListLayout.resolve(snapshot, { stepMode: false }, previous);
+    previous = resolved;
+    return { ...snapshot, resolved };
+  });
+  const firstWrite = snapshots.findIndex(s => s.meta.redStruct.includes('first'));
+  const before = snapshots[firstWrite - 1];
+  const after = snapshots[firstWrite];
+  const mid = interpolatePlayListLayout(before, after, 0.5);
+  const target = after.resolved.nodes.find(n => n.id === after.meta.first)!;
+  assert.equal(mid.firstTip?.x, (234 + target.x) / 2);
+  assert.equal(mid.firstTip?.y, (273 + target.y + 28) / 2);
+
+  const alloc = snapshots.findIndex(s => s.text.includes('malloc reserves'));
+  const fading = interpolatePlayListLayout(snapshots[alloc - 1], snapshots[alloc], 0.25);
+  assert.equal(fading.nodes[0].alpha, 0.4);
+  const scene = PlayListSceneCompiler.compile({
+    snapA: snapshots[alloc - 1], snapB: snapshots[alloc], t: 0.25, rawMorphProgress: 0.25,
+    playbackState: 'MORPH', theme: CORE_THEMES.light, viewOpts: { stepMode: false },
+    hoveredRecordId: null, dimGroupIds: null
+  });
+  assert.equal(scene.records.find(r => r.id.startsWith('node:'))?.alpha, 0.4);
+  const removed = interpolatePlayListLayout(snapshots[alloc], snapshots[alloc - 1], 0.5);
+  assert.equal(removed.nodes[0].alpha, 1 - 0.5 * 1.15);
 });

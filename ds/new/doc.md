@@ -2,6 +2,14 @@
 
 Este documento describe la arquitectura modular de **AlgoStruct Studio** y el procedimiento exacto para portar aplicaciones HTML/Canvas monolíticas (estilo punteros en C / estructuras de datos con trazas paso a paso, como `SinglyLinkedList.html`) respetando con precisión milimétrica sus coordenadas, desplazamientos, estados de punteros y animaciones.
 
+Las páginas independientes de Singly Linked List, Linked List, PlayList, ArrayList y TaskScheduler se generan desde
+`sample/c/` en `c/`. Para regenerarlas,
+instala las dependencias de `sample` con `npm install --legacy-peer-deps` y
+ejecuta `npm run build:ports` en ese directorio. Los archivos generados en
+`assets/` se comparten y deben publicarse junto al HTML. La ruta relativa de
+los recursos permite servir la página bajo el subdirectorio de GitHub Pages.
+Las páginas independientes `AVL.html`, `AVLSet.html`, `AVLDictionary.html`, `BST.html`, `LinkedStack.html`, `LinkedQueue.html`, `LinkedList.html`, `ArrayStack.html`, `ArrayQueue.html`, `ArrayList.html`, `BFT.html`, `DFT.html`, `LeftistHeap.html`, `MaxiphobicHeap.html`, `HashFunctions.html`, `DijkstraShortestPaths.html`, `DijkstraShortestPathsOpt.html`, `LinearProbing.html`, `SeparateChaining.html`, `SortedArraySet.html`, `SortedLinkedSet.html` y `BinaryHeap.html` se generan desde `sample/` mediante el mismo comando.
+
 ---
 
 ## 1. Visión General de la Arquitectura
@@ -35,7 +43,26 @@ src/
 └── domains/
     ├── registry.ts                 # VisualizerDomainId y DOMAIN_DESCRIPTORS (leyenda, títulos, ayuda)
     ├── avl/                        # Plugin AVL Tree
+    ├── avlset/                     # Operaciones de conjunto sobre el layout AVL
+    ├── avldictionary/              # Diccionario AVL con entradas clave-valor
+    ├── bst/                        # Árbol de búsqueda sin equilibrado y recorrido in-order
+    ├── linkedstack/                # Pila enlazada con referencias Java y recolección de basura
+    ├── linkedqueue/                # Cola enlazada Java con referencias first y last
+    ├── javalinkedlist/             # Lista enlazada Java indexada y su iterador
+    ├── javaarraystack/             # Pila Java de referencias con array redimensionable
+    ├── javaarrayqueue/             # Cola Java de referencias con array circular redimensionable
+    ├── javaarraylist/              # Lista Java de referencias indexadas y su iterador
+    ├── traversal/                  # Recorridos de grafos BFT y DFT y árbol resultante
+    ├── mergeheap/                  # Montículos leftist y maxiphobic fusionables
+    ├── hashfunctions/              # Simulación de distribuciones hash
+    ├── dijkstra/                   # Trazas de caminos mínimos y grafos ponderados
+    ├── hashtable/                  # Tablas hash con sondeo lineal y encadenamiento
+    ├── sortedset/                  # Conjuntos ordenados sobre array y lista enlazada
     ├── singly/                     # Plugin Singly Linked List (referencia directa de portado fiel)
+    ├── linked/                     # Plugin Linked List (p_first, p_last y size)
+    ├── arraylist/                  # Plugin ArrayList con buffer y capacidad
+    ├── scheduler/                  # Plugin de planificación con lista circular
+    ├── binaryheap/                 # Binary Heap con mapeo árbol-array y heapify
     ├── playlist/                   # Plugin Doubly Linked PlayList
     └── heap/                       # Plugin Binary Min-Heap
 ```
@@ -115,6 +142,7 @@ Cada `TraceSnapshot<TState, TMeta>` contiene:
 - `pause`: si es `true` (y `visualOnly` es `false`), en reproducción normal espera `0.72 / speedMultiplier` segundos; en modo **Step-by-step**, se detiene en `STEP_WAIT` esperando `Next` o `Space`.
 - `visualOnly`: `true` para pasos puramente visuales de reacomodación de coordenadas (p. ej. abrir hueco o compactar slots). No detienen el modo `Step-by-step`.
 - `keepStatus`: si es `true` junto con `visualOnly: true`, conserva el texto de estado anterior en lugar de limpiarlo a `\u00A0`.
+- `pauseSeconds`, `speedScale` y `morphDurationSeconds`: opcionales; permiten conservar la duración de pausa, la velocidad y la duración de transición de cada paso del visualizador original. Sin ellos se mantiene la temporización compartida.
 
 > **Regla importante sobre `engine.runOperation(snapshots, opts)`**:
 > En `useVisualizerSession.ts`, si pasas `opts.nextState`, `domainState` se fija inmediatamente al estado final al iniciar la animación. Si quieres que el resumen (`Size: ... | First: ...`) y restricciones de UI (como habilitar/deshabilitar `Sorted Insert`) se actualicen **exactamente en el paso en que muta el puntero**, **omite `nextState`** en `runOperation` y coloca el `state` correcto dentro de cada `TraceSnapshot` emitido por tu recorder (ver `SinglyToolbar` y `SinglySnapshotRecorder`).

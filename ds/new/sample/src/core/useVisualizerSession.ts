@@ -17,6 +17,9 @@ export interface UseVisualizerSessionOptions<TState, TMeta, TViewOpts, TResolved
   sceneCompiler: SceneCompiler<TState, TMeta, TViewOpts, TResolved>;
   onRecordClick?: (payload: unknown, engine: VisualizerEngineHandle<TState, TMeta, TViewOpts>) => void;
   onRecordRightClick?: (payload: unknown, engine: VisualizerEngineHandle<TState, TMeta, TViewOpts>) => void;
+  onCanvasClick?: (point: { x: number; y: number }, engine: VisualizerEngineHandle<TState, TMeta, TViewOpts>) => void;
+  onRecordDrag?: (payload: unknown, point: { x: number; y: number }, phase: 'start' | 'move' | 'end',
+    engine: VisualizerEngineHandle<TState, TMeta, TViewOpts>) => boolean;
   onAnimationFinished?: () => void;
   initialSnapshots?: TraceSnapshot<TState, TMeta>[];
   initialStatus?: string;
@@ -143,7 +146,9 @@ export function useVisualizerSession<TState, TMeta, TViewOpts, TResolved>(
         },
         onRecordClick: payload => callbacksRef.current.onRecordClick?.(payload, handleRef.current),
         onRecordRightClick: payload =>
-          callbacksRef.current.onRecordRightClick?.(payload, handleRef.current)
+          callbacksRef.current.onRecordRightClick?.(payload, handleRef.current),
+        onCanvasClick: point => callbacksRef.current.onCanvasClick?.(point, handleRef.current),
+        onRecordDrag: (payload, point, phase) => callbacksRef.current.onRecordDrag?.(payload, point, phase, handleRef.current) ?? false
       }
     });
 
@@ -238,6 +243,7 @@ export function useVisualizerSession<TState, TMeta, TViewOpts, TResolved>(
     togglePause: () => engineRef.current?.togglePause(),
     stepForward: () => engineRef.current?.stepForward(),
     stepBackward: () => engineRef.current?.stepBackward(),
+    seek: (index: number) => engineRef.current?.seek(index),
     skipToEnd: () => engineRef.current?.skipToEnd(),
     zoomBy: (mult: number) => engineRef.current?.zoomBy(mult),
     fitView: () => engineRef.current?.fitCurrentScene()

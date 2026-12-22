@@ -5,6 +5,8 @@ export interface AVLViewOptions {
   structView: boolean;
   showBalanceFactor: boolean;
   showNulls: boolean;
+  bst?: boolean;
+  dictionary?: boolean;
 }
 
 export interface AVLNodeLayoutPos {
@@ -41,35 +43,42 @@ export const AVL_METRICS = Object.freeze({
   structTopOffset: 112
 });
 
-export function halfW(structView: boolean): number {
-  return structView ? AVL_METRICS.structW / 2 : AVL_METRICS.nodeRadius;
+export function halfW(structView: boolean, bst = false, dictionary = false): number {
+  return structView ? (bst ? 57 : dictionary ? 86.5 : AVL_METRICS.structW) / 2 : dictionary ? 30 : AVL_METRICS.nodeRadius;
 }
 
-export function halfH(structView: boolean): number {
-  return structView ? AVL_METRICS.structH / 2 : AVL_METRICS.nodeRadius;
+export function halfH(structView: boolean, dictionary = false): number {
+  return structView ? AVL_METRICS.structH / 2 : dictionary ? 30 : AVL_METRICS.nodeRadius;
 }
 
-export function levelHeight(structView: boolean): number {
-  return structView ? AVL_METRICS.structLevelHeight : AVL_METRICS.levelHeight;
+export function levelHeight(structView: boolean, dictionary = false): number {
+  return dictionary ? (structView ? 110 : 82) : structView ? AVL_METRICS.structLevelHeight : AVL_METRICS.levelHeight;
 }
 
-export function topOffset(structView: boolean): number {
-  return structView ? AVL_METRICS.structTopOffset : AVL_METRICS.topOffset;
+export function topOffset(structView: boolean, dictionary = false): number {
+  return dictionary ? (structView ? 116 : 74) : structView ? AVL_METRICS.structTopOffset : AVL_METRICS.topOffset;
 }
 
 export function getValBoxWidth(val: number): number {
   return Math.max(AVL_METRICS.structValMinW, String(val).length * 10 + 14);
 }
 
+export function getDictionaryPairWidths(key: number, value: string): { key: number; value: number } {
+  const shown = value.length > 8 ? value.slice(0, 7) + '…' : value;
+  return { key: Math.max(32, String(key).length * 9.5 + 14), value: Math.max(36, shown.length * 8.5 + 14) };
+}
+
 export function getFloatingPos(
   resolved: AVLResolvedLayout,
   floating: AVLTraceMeta['floating'],
-  structView: boolean
+  structView: boolean,
+  bst = false,
+  dictionary = false
 ): { x: number; y: number; targetX: number; targetY: number } | null {
   if (!floating) return null;
   const targetPos = resolved.layout.get(floating.targetId);
   if (!targetPos) return null;
-  const hh = halfH(structView);
+  const hh = halfH(structView, dictionary);
 
   if (floating.pillOnly) {
     return {
@@ -83,8 +92,8 @@ export function getFloatingPos(
   if (floating.isNullTarget) {
     const dir = floating.side === 'L' ? -1 : 1;
     return {
-      x: targetPos.x + dir * (structView ? 64 : 44),
-      y: targetPos.y + (structView ? 92 : 88),
+      x: targetPos.x + dir * (structView ? (bst ? 60 : dictionary ? 70 : 64) : dictionary ? 48 : 44),
+      y: targetPos.y + (structView ? (dictionary ? 96 : 92) : dictionary ? 90 : 88),
       targetX: targetPos.x,
       targetY: targetPos.y
     };
@@ -92,7 +101,7 @@ export function getFloatingPos(
 
   return {
     x: targetPos.x,
-    y: targetPos.y - (structView ? hh + 46 : AVL_METRICS.nodeRadius * 2.15),
+    y: targetPos.y - (structView ? hh + (dictionary ? 48 : 46) : (dictionary ? 30 : AVL_METRICS.nodeRadius) * 2.15),
     targetX: targetPos.x,
     targetY: targetPos.y
   };
@@ -101,22 +110,26 @@ export function getFloatingPos(
 function computeBounds(
   root: AVLNode | null,
   layout: Map<number, AVLNodeLayoutPos>,
-  structView: boolean
+  structView: boolean,
+  bst: boolean,
+  dictionary: boolean
 ): SceneBounds {
   let minX = Infinity;
   let maxX = -Infinity;
   let minY = Infinity;
   let maxY = -Infinity;
   let hasNodes = false;
-  const hw = halfW(structView);
-  const hh = halfH(structView);
+  const hw = halfW(structView, bst, dictionary);
+  const hh = halfH(structView, dictionary);
 
   const walk = (node: AVLNode | null, isRoot: boolean) => {
     if (!node) return;
     const pos = layout.get(node.id);
     if (pos) {
       hasNodes = true;
-      const extLeft = structView ? AVL_METRICS.structValGap + getValBoxWidth(node.value) + 6 : 0;
+      const pair = dictionary ? getDictionaryPairWidths(node.value, node.entryValue ?? '') : null;
+      const extLeft = structView ? (pair ? 20 + pair.key + 1.5 + pair.value + 8
+        : AVL_METRICS.structValGap + getValBoxWidth(node.value) + 6) : 0;
       minX = Math.min(minX, pos.x - hw - extLeft);
       maxX = Math.max(maxX, pos.x + hw);
       minY = Math.min(minY, pos.y - hh);
@@ -151,9 +164,21 @@ export const AVLLayout: LayoutEngine<AVLNode | null, AVLTraceMeta, AVLViewOption
     }
 
     let order = 0;
-    const spacingX = structView ? 162 : AVL_METRICS.nodeRadius * 2.65;
-    const lvlH = levelHeight(structView);
-    const topOff = topOffset(structView);
+    let maxPairWidth = 0;
+    if (viewOpts.dictionary && structView) {
+      const walk = (node: AVLNode | null) => {
+        if (!node) return;
+        const pair = getDictionaryPairWidths(node.value, node.entryValue ?? '');
+        maxPairWidth = Math.max(maxPairWidth, pair.key + 1.5 + pair.value);
+        walk(node.left);
+        walk(node.right);
+      };
+      walk(root);
+    }
+    const spacingX = structView ? (viewOpts.bst ? 132 : viewOpts.dictionary
+      ? Math.max(198, 86.5 + 20 + maxPairWidth + 18) : 162) : (viewOpts.dictionary ? 30 : AVL_METRICS.nodeRadius) * 2.65;
+    const lvlH = levelHeight(structView, viewOpts.dictionary);
+    const topOff = topOffset(structView, viewOpts.dictionary);
 
     const traverse = (node: AVLNode | null, depth: number): { size: number } => {
       if (!node) return { size: 0 };
@@ -177,7 +202,7 @@ export const AVLLayout: LayoutEngine<AVLNode | null, AVLTraceMeta, AVLViewOption
       pos.x -= offset;
     });
 
-    const bounds = computeBounds(root, layout, structView);
+    const bounds = computeBounds(root, layout, structView, Boolean(viewOpts.bst), Boolean(viewOpts.dictionary));
     return { layout, metrics, bounds };
   },
 

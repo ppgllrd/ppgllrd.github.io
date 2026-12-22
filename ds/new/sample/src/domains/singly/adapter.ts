@@ -31,7 +31,9 @@ function getRefColor(
   return theme.PTR_BLUE;
 }
 
-export function interpolateSinglyMeta(A: SinglyTraceMeta, B: SinglyTraceMeta, t: number): SinglyTraceMeta {
+export function interpolateSinglyMeta(
+  A: SinglyTraceMeta, B: SinglyTraceMeta, t: number, pointerCenterX = SINGLY_VISUAL.pointerBox.centerX
+): SinglyTraceMeta {
   const cell = SINGLY_VISUAL.node.cell;
   const lerp = (x: number, y: number) => x + (y - x) * t;
   const nodeMap = (s: SinglyTraceMeta) => new Map((s.nodes || []).map(n => [n.id, n]));
@@ -126,9 +128,9 @@ export function interpolateSinglyMeta(A: SinglyTraceMeta, B: SinglyTraceMeta, t:
         let tipA = pointerTip(A, a, 'corner');
         let tipB = pointerTip(B, b, 'corner');
         if (!tipA && tipB && (a.target === null || a.target === undefined)) {
-          tipA = { x: a.x + SINGLY_VISUAL.pointerBox.centerX, y: a.y + SINGLY_VISUAL.pointerBox.centerY };
+          tipA = { x: a.x + pointerCenterX, y: a.y + SINGLY_VISUAL.pointerBox.centerY };
         } else if (tipA && !tipB && (b.target === null || b.target === undefined) && t < 0.96) {
-          tipB = { x: b.x + SINGLY_VISUAL.pointerBox.centerX, y: b.y + SINGLY_VISUAL.pointerBox.centerY };
+          tipB = { x: b.x + pointerCenterX, y: b.y + SINGLY_VISUAL.pointerBox.centerY };
         }
         const tip = interpolateTip(tipA, tipB);
         ptrs!.push({ ...b, x: lerp(a.x, b.x), y: lerp(a.y, b.y), alpha: 1, ...tip });
