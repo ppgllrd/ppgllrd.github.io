@@ -117,6 +117,15 @@
       subtitle: 'Generic ordered multiset pairing distinct elements with occurrence counts in a sorted reference array, with binary-search Finder and multi-copy Iterator'
     },
     {
+      id: 'bitset',
+      category: 'array',
+      href: 'bitset.html',
+      shortLabel: 'BitSet',
+      fullTitle: 'BitSet · Bit-Array Set Representation',
+      subtitle:
+        'Set of non-negative integers packed into an array of binary words (8-bit words visually; real implementations typically use 64-bit longs), with animated bit masks, dynamic resizing, iterator, and set operations'
+    },
+    {
       id: 'linkedstack',
       category: 'linked',
       href: 'linkedstack.html',
@@ -171,6 +180,15 @@
       shortLabel: 'CircularDoubleLinkedList',
       fullTitle: 'CircularDoubleLinkedList<T> · Circular Doubly Linked List',
       subtitle: 'Generic circular doubly linked list with first and size fields (tail via first.previous), wrap-around prev/next links, O(1) ends, bidirectional traversal, and Iterator support'
+    },
+    {
+      id: 'unrolledlinkedlist',
+      category: 'linked',
+      href: 'unrolledlinkedlist.html',
+      shortLabel: 'Unrolled Linked List',
+      fullTitle: 'UnrolledLinkedList<T> · Array-Chunked Linked List',
+      subtitle:
+        'Java-style generic UnrolledLinkedList<T> where each linked node holds a fixed-capacity array chunk, improving CPU cache locality with animated node splits, borrows, merges, and pointer-hop tracking'
     },
     {
       id: 'sortedlinkedset',

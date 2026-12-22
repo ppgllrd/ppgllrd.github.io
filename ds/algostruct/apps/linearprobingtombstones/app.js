@@ -4,14 +4,52 @@
   const ui = AlgoStruct.ui;
   const lpt = AlgoStruct.domains.linearprobingtombstones;
 
+  const PRESETS = [
+    {
+      id: 'tombstone-cluster',
+      name: 'Tombstone Bridge (5→4)',
+      cap: 11,
+      lf: 0.65,
+      keys: ['12', '23', '34', '5', '16'],
+      deletes: ['23']
+    },
+    {
+      id: 'multi-tombstone',
+      name: 'Multi-Tombstone (Cap 7)',
+      cap: 7,
+      lf: 0.65,
+      keys: ['7', '14', '21', '28', '35'],
+      deletes: ['14', '21']
+    },
+    {
+      id: 'wrap-del',
+      name: 'Wrap-Around Chain (Cap 7)',
+      cap: 7,
+      lf: 0.75,
+      keys: ['6', '13', '20', '27', '5'],
+      deletes: ['13']
+    },
+    {
+      id: 'purge-tomb',
+      name: 'High-Tombstone (Cap 7)',
+      cap: 7,
+      lf: 0.5,
+      keys: ['10', '17', '24'],
+      deletes: ['10', '17']
+    }
+  ];
+
   function buildInitialLPT() {
-    const ht = new lpt.LinearProbingTombstonesHashTable(11, 0.5);
+    const p0 = PRESETS[0];
+    const ht = new lpt.LinearProbingTombstonesHashTable(p0.cap, p0.lf);
     const silent = { emit() {} };
-    for (const k of ['12', '23', '34', '5', '16']) {
+    for (const k of p0.keys) {
       ht.insert(k, silent);
     }
     // Delete '23' so a tombstone sits right in the middle of the [1..3] collision cluster
-    ht.delete('23', silent);
+    for (const d of p0.deletes) {
+      ht.delete(d, silent);
+    }
     const initState = ht.getSnapshotData();
     const rec = new core.TraceRecorder(
       initState,
@@ -233,6 +271,26 @@
         });
       };
 
+      const handlePreset = preset => {
+        if (!preset || engine.isBusy()) return false;
+        const prevState = lpt.cloneTableState(getState());
+        const ht = new lpt.LinearProbingTombstonesHashTable(preset.cap, preset.lf);
+        const rec = new core.TraceRecorder(
+          ht.getSnapshotData(),
+          lpt.emptyLPTMeta(),
+          `Loading preset "${preset.name}"...`
+        );
+        for (const k of preset.keys) ht.insert(k, rec);
+        for (const d of preset.deletes || []) ht.delete(d, rec);
+        engine.runOperation(rec.snapshots, {
+          nextState: ht.getSnapshotData(),
+          instant,
+          recordHistory: true,
+          prevStateForHistory: prevState,
+          logText: `Preset: ${preset.name}`
+        });
+      };
+
       const handleReconfigure = newCap => {
         if (engine.isBusy()) return;
         const prevState = lpt.cloneTableState(getState());
@@ -332,6 +390,13 @@
         title: 'Iterate over all active keys (skipping null and DEL slots)',
         onClick: handleIterate
       });
+      const presetCtrl = ui.createPresetControl({
+        id: 'lpt-preset-select',
+        presets: PRESETS,
+        value: PRESETS[0].id,
+        getState,
+        onSelect: handlePreset
+      });
       const randomBtn = ui.createBtn({
         label: 'Random',
         color: 'amber',
@@ -372,6 +437,7 @@
         rehashBtn,
         iterateBtn,
         ui.createDivider(),
+        presetCtrl.wrapper,
         randomBtn,
         capCtrl.wrapper,
         lfCtrl.wrapper,
@@ -392,6 +458,7 @@
         },
         update({ isBusy, canUndo, domainState }) {
           for (const c of actionControls) c.disabled = isBusy;
+          presetCtrl.sync(domainState, isBusy);
           const isEmpty = !(domainState?.size > 0);
           const hasAnySlot = isEmpty ? (domainState?.tombstones ?? 0) > 0 : true;
           const emptyHint = 'Disabled: the hash table has no active keys.';

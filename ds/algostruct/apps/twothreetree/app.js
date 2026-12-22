@@ -7,8 +7,15 @@
   const createRecorder = (state, text = '') =>
     new core.TraceRecorder(state, domain.emptyMeta(), text, 0, { getLayoutKey: s => s });
 
+  const STRUCTURE_PRESETS = [
+    { id: 'initial', name: 'Sample (9)', values: domain.PRESETS.initial },
+    { id: 'ascending', name: 'Ascending Growth (10)', values: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100] },
+    { id: 'height3', name: 'Multi-Split (9)', values: [5, 15, 25, 35, 45, 55, 65, 75, 85] },
+    { id: 'compact', name: '3-Node Mix (8)', values: [40, 20, 60, 10, 30, 50, 70, 25] }
+  ];
+
   function buildInitial() {
-    const rootNode = domain.buildFromValues(domain.PRESETS.initial);
+    const rootNode = domain.buildFromValues(STRUCTURE_PRESETS[0].values);
     const rec = createRecorder(rootNode, domain.descriptor.defaultStatus);
     return { state: rootNode, snapshots: rec.snapshots };
   }
@@ -195,6 +202,21 @@
         });
       };
 
+      const handleStructurePreset = preset => {
+        if (!preset || engine.isBusy()) return false;
+        const domainState = getState();
+        const tree = new domain.TwoThreeTree(null);
+        const rec = createRecorder(null, `Loading preset "${preset.name}"...`);
+        for (const v of preset.values) tree.insert(v, rec);
+        engine.runOperation(rec.snapshots, {
+          nextState: tree.root,
+          instant,
+          recordHistory: true,
+          prevStateForHistory: domainState,
+          logText: `Preset: ${preset.name} (${preset.values.join(', ')})`
+        });
+      };
+
       const handleClear = () => {
         if (engine.isBusy()) return;
         const domainState = getState();
@@ -280,6 +302,13 @@
         title: 'Generate a random 12-key 2-3 tree',
         onClick: handleRandom
       });
+      const presetCtrl = ui.createPresetControl({
+        id: 'twothree-preset-select',
+        presets: STRUCTURE_PRESETS,
+        value: STRUCTURE_PRESETS[0].id,
+        getState,
+        onSelect: handleStructurePreset
+      });
       const instantCtrl = ui.createInstantToggle({
         checked: false,
         onChange: v => {
@@ -326,6 +355,7 @@
         demoMerge,
         demoCollapse,
         ui.createDivider(),
+        presetCtrl.wrapper,
         randomBtn,
         instantCtrl.wrapper,
         ui.createDivider(),
@@ -343,6 +373,7 @@
         },
         update({ isBusy, canUndo, domainState }) {
           for (const b of actionButtons) b.disabled = isBusy;
+          presetCtrl.sync(domainState, isBusy);
           const isEmpty = !domainState;
           const emptyHint = 'Disabled: the tree is empty.';
           ui.setBtnAvailability(deleteBtn, isBusy, isEmpty, emptyHint);

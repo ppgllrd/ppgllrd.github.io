@@ -189,17 +189,15 @@
         });
       };
 
-      const handlePreset = presetId => {
-        if (engine.isBusy()) return;
-        const preset = trie.PRESETS.find(p => p.id === presetId) || trie.PRESETS[0];
+      const handlePreset = preset => {
+        if (!preset || engine.isBusy()) return false;
         const prevState = getState();
         const t = new trie.Trie(null);
-        const silent = { emit() {} };
-        for (const w of preset.words) t.insert(w, silent);
-        const rec = new core.TraceRecorder(t.root, trie.emptyTrieMeta(), `Loaded preset "${preset.name}".`);
+        const rec = new core.TraceRecorder(t._snap(), trie.emptyTrieMeta(), `Loading preset "${preset.name}"...`);
+        for (const w of preset.words) t.insert(w, rec, `[${w}] `);
         engine.runOperation(rec.snapshots, {
           nextState: t.root,
-          instant: true,
+          instant,
           recordHistory: true,
           prevStateForHistory: prevState,
           logText: `Preset: ${preset.name}`
@@ -235,8 +233,6 @@
         engine.pushHistory(prevState);
         engine.resetView(trie.createEmptyState(), 'Trie cleared. Ready.', 'Cleared Trie');
       };
-
-      const presetOptions = trie.PRESETS.map(p => ({ value: p.id, label: p.name }));
 
       toolbar = ui.createToolbarFromSchema(
         [
@@ -306,14 +302,14 @@
           { type: 'divider' },
           {
             ref: 'preset',
-            type: 'select',
+            type: 'preset',
             id: 'trie-preset-select',
             label: 'Preset',
             className: 'w-select-md',
-            value: 'sample',
-            options: presetOptions,
+            value: trie.PRESETS[0].id,
+            presets: trie.PRESETS,
             title: 'Load a curated Trie word set.',
-            onChange: val => handlePreset(val)
+            onSelect: preset => handlePreset(preset)
           },
           {
             ref: 'random',

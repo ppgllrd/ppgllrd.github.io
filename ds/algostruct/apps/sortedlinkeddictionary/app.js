@@ -11,8 +11,41 @@
     });
   }
 
+  const PRESETS = Object.freeze([
+    {
+      id: 'sample',
+      name: 'Sample (4 entries)',
+      pairs: [[10, 'ant'], [20, 'fox'], [30, 'sun'], [50, 'sky']]
+    },
+    {
+      id: 'animals',
+      name: 'Alphabet (6 entries)',
+      pairs: [[5, 'owl'], [12, 'bee'], [18, 'cat'], [24, 'elk'], [31, 'ram'], [45, 'yak']]
+    },
+    {
+      id: 'sparse',
+      name: 'Sparse Keys (3 entries)',
+      pairs: [[100, 'gem'], [250, 'oak'], [500, 'sea']]
+    },
+    {
+      id: 'empty',
+      name: 'Empty Dictionary',
+      pairs: []
+    }
+  ]);
+
+  function buildDictState(preset) {
+    const pairs = [...(preset?.pairs || [])].sort((a, b) => a[0] - b[0]).map(p => [p[0], String(p[1])]);
+    const ids = pairs.map((_, i) => i + 1);
+    return {
+      pairs,
+      ids,
+      nextId: ids.length + 1
+    };
+  }
+
   function buildInitialSortedLinkedDict() {
-    const state = domain.createInitialState();
+    const state = buildDictState(PRESETS[0]);
     const model = domain.createModel(state);
     model.showCurrent(domain.descriptor.defaultStatus);
     const snaps = snapshots(model.scenes, model.getState());
@@ -207,6 +240,27 @@
         btn('Iterate', 'violet', 'Traverse all dictionary entries in ascending order.', () => run('iterate'), whenEmpty, emptyHint),
         btn('Clear', 'indigo', 'Remove all entries from dictionary.', () => run('clear'), whenEmpty, emptyHint),
         btn('Random', 'indigo', 'Generate random sorted entries.', () => run('random')),
+        {
+          type: 'preset',
+          ref: 'preset',
+          id: 'sldict-preset-select',
+          presets: PRESETS,
+          onSelect: preset => {
+            if (engine.isBusy()) return false;
+            const prev = getState();
+            const nextState = buildDictState(preset);
+            const model = domain.createModel(nextState);
+            model.showCurrent(`Loaded preset "${preset.name}".`);
+            const stateOut = model.getState();
+            engine.runOperation(snapshots(model.scenes, stateOut), {
+              instant: true,
+              recordHistory: true,
+              prevStateForHistory: prev,
+              nextState: stateOut,
+              logText: `Preset "${preset.name}"`
+            });
+          }
+        },
         { type: 'instant', onChange: checked => { instant = checked; } },
         { type: 'divider' },
         { type: 'undo', appId: 'sortedlinkeddictionary', title: 'Undo the last modification (Ctrl+Z)' }

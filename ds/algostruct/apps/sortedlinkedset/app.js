@@ -18,6 +18,19 @@
     return snapshots(model.scenes, state);
   }
 
+  const PRESETS = Object.freeze([
+    { id: 'sample', name: 'Sample {6, 10, 18, 24, 27}', values: [6, 10, 18, 24, 27] },
+    { id: 'odds', name: 'Odds {1, 3, 5, 7, 9, 11}', values: [1, 3, 5, 7, 9, 11] },
+    { id: 'powers', name: 'Powers of 2 {2, 4, 8, 16, 32}', values: [2, 4, 8, 16, 32] },
+    { id: 'empty', name: 'Empty Set {}', values: [] }
+  ]);
+
+  function buildSetState(preset, startId = 1) {
+    const values = [...new Set(preset?.values || [])].sort((a, b) => a - b);
+    const ids = values.map((_, i) => startId + i);
+    return { values, ids, nextId: startId + values.length };
+  }
+
   AlgoStruct.registerApp('sortedlinkedset', {
     descriptor: domain.descriptor,
     layoutEngine: domain.layout,
@@ -25,11 +38,7 @@
     initialViewOpts: {},
     viewOptionDefs: [],
     buildInitial() {
-      const rng = core.createSeededRng(core.resolveInitialSeed('sortedlinkedset'));
-      const count = 4 + Math.floor(rng() * 3);
-      const values = core.pickUniqueInts(count, 1, 35, rng).sort((a, b) => a - b);
-      const ids = values.map((_, i) => i + 1);
-      const state = { values, ids, nextId: values.length + 1 };
+      const state = buildSetState(PRESETS[0], 1);
       nextId = state.nextId;
       return { state, snapshots: idle(state, domain.descriptor.defaultStatus) };
     },
@@ -100,6 +109,26 @@
         btn('Minimum', 'violet', 'Return smallest element in O(1) via set.first', () => run('minimum'), whenEmpty, emptyHint),
         btn('Maximum', 'violet', 'Return largest element in O(n) by traversing to the last node', () => run('maximum'), whenEmpty, emptyHint),
         btn('Iterate', 'violet', 'Iterate with SortedLinkedSetIterator in O(n)', () => run('iterate'), whenEmpty, emptyHint),
+        {
+          type: 'preset',
+          ref: 'preset',
+          id: 'sortedlinkedset-preset-select',
+          presets: PRESETS,
+          onSelect: preset => {
+            if (engine.isBusy()) return false;
+            const prev = getState();
+            const startId = Math.max(prev?.nextId || 1, nextId, 1);
+            const nextState = buildSetState(preset, startId);
+            nextId = nextState.nextId;
+            engine.runOperation(idle(nextState, `Loaded preset "${preset.name}".`), {
+              instant: true,
+              recordHistory: true,
+              prevStateForHistory: prev,
+              nextState,
+              logText: `Preset "${preset.name}"`
+            });
+          }
+        },
         btn('Empty', 'amber', 'Create a new empty set', () => run('newList')),
         btn('Clear', 'slate', 'Clear the set by dropping its reference in O(1)', () => run('clear'), whenEmpty, 'Disabled: the set is already empty.'),
         btn('Random', 'amber', 'Build a random sample sorted set', () => run('random')),

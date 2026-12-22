@@ -24,6 +24,39 @@
     return snapshots(recorder);
   }
 
+  const PRESETS = Object.freeze([
+    {
+      id: 'sample',
+      name: 'Sample WRR (3 tasks)',
+      tasks: [[1, 'cmd', 2], [2, 'excel', 1], [3, 'twitter', 3]]
+    },
+    {
+      id: 'balanced',
+      name: 'Equal Quanta (4 tasks)',
+      tasks: [[1, 'shell', 2], [2, 'editor', 2], [3, 'build', 2], [4, 'sync', 2]]
+    },
+    {
+      id: 'heavy',
+      name: 'Heavy Batch (q=1..5)',
+      tasks: [[10, 'backup', 5], [11, 'ping', 1], [12, 'gcc', 3]]
+    },
+    {
+      id: 'single',
+      name: 'Single Task',
+      tasks: [[1, 'daemon', 4]]
+    },
+    {
+      id: 'empty',
+      name: 'Empty Scheduler',
+      tasks: []
+    }
+  ]);
+
+  function stateFromPreset(preset) {
+    if (!preset?.tasks?.length) return EMPTY_STATE;
+    return new SchedulerState(preset.tasks.map(([id, name, q]) => new TaskNode(id, name, q)));
+  }
+
   AlgoStruct.registerApp('taskscheduler', {
     descriptor: domain.descriptor,
     layoutEngine: domain.layout,
@@ -31,9 +64,7 @@
     initialViewOpts: {},
     viewOptionDefs: [],
     buildInitial() {
-      const state = new SchedulerState([
-        new TaskNode(1, 'cmd', 2), new TaskNode(2, 'excel', 1), new TaskNode(3, 'twitter', 3)
-      ]);
+      const state = stateFromPreset(PRESETS[0]);
       return { state, snapshots: showState(state, 'Visualization only: initial WRR scheduler.', true) };
     },
     undo: {
@@ -131,6 +162,19 @@
         btn('Size', 'violet', 'Traverse the circular list to count nodes in O(n)', () => run('size', [], n => `Size -> ${n}`, false)),
         btn('Print', 'sky', 'Traverse and print every task in O(n)', () => run('printScheduler', [], out => `Print -> [${out.join(', ')}]`, false), whenEmpty, emptyHint),
         btn('Run first', 'sky', 'Simulate one WRR turn by rotating p_last in O(1)', () => run('runFirst', [], t => t ? `Run first (#${t.id} "${t.name}", q=${t.quantum})` : null), whenEmpty, emptyHint),
+        {
+          type: 'preset',
+          ref: 'preset',
+          id: 'scheduler-preset-select',
+          presets: PRESETS,
+          onSelect: preset =>
+            replaceState(
+              stateFromPreset(preset),
+              `Loaded preset "${preset.name}".`,
+              `Preset "${preset.name}"`,
+              true
+            )
+        },
         btn('New', 'amber', 'Create a new empty scheduler', () => replaceState(EMPTY_STATE, 'A new empty scheduler is represented by a NULL p_last pointer.', 'New empty scheduler')),
         btn('Clear', 'slate', 'Free every node from the scheduler', () => run('clear', [], getState().items.length ? 'Clear scheduler' : null), whenEmpty, 'Disabled: the scheduler is already empty.'),
         btn('Build random', 'amber', 'Build a random scheduler', random),

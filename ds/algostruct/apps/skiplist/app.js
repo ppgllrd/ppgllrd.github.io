@@ -7,8 +7,27 @@
   const createRecorder = (state, text = '') =>
     new core.TraceRecorder(state, sl.emptyMeta(), text, 0, { getLayoutKey: s => s });
 
+  const STRUCTURE_PRESETS = [
+    { id: 'initial', name: 'Sample (8)', specs: sl.PRESETS.initial.specs },
+    {
+      id: 'express',
+      name: 'Tall Express Tower (7)',
+      specs: [[10, 1], [20, 2], [30, 1], [40, 5], [50, 1], [60, 2], [70, 1]]
+    },
+    {
+      id: 'binary',
+      name: 'Binary Skip Spine (7)',
+      specs: [[10, 1], [20, 2], [30, 1], [40, 3], [50, 1], [60, 2], [70, 1]]
+    },
+    {
+      id: 'bridges',
+      name: 'Express Bridges (6)',
+      specs: [[8, 2], [16, 1], [24, 1], [32, 3], [48, 1], [64, 2]]
+    }
+  ];
+
   function buildInitial() {
-    const state = sl.buildFromSpecs(sl.PRESETS.initial.specs, sl.MAX_LEVEL, sl.DEFAULT_P);
+    const state = sl.buildFromSpecs(STRUCTURE_PRESETS[0].specs, sl.MAX_LEVEL, sl.DEFAULT_P);
     const rec = createRecorder(state, sl.descriptor.defaultStatus);
     return { state, snapshots: rec.snapshots };
   }
@@ -270,6 +289,21 @@
         });
       };
 
+      const handleStructurePreset = preset => {
+        if (!preset || engine.isBusy()) return false;
+        const domainState = getState();
+        const instance = new sl.SkipList(sl.createEmptyState(sl.MAX_LEVEL, domainState.p || sl.DEFAULT_P));
+        const rec = createRecorder(instance._snap(), `Loading preset "${preset.name}"...`);
+        for (const [val, h] of preset.specs) instance.insert(val, rec, { forcedHeight: h });
+        engine.runOperation(rec.snapshots, {
+          nextState: instance._snap(),
+          instant,
+          recordHistory: true,
+          prevStateForHistory: domainState,
+          logText: `Preset: ${preset.name}`
+        });
+      };
+
       const handleClear = () => {
         if (engine.isBusy()) return;
         const domainState = getState();
@@ -295,6 +329,13 @@
       const demoDrop = ui.createBtn({ label: 'Drop', color: 'purple', title: 'Demo: Delete tallest tower 42 collapsing top level', onClick: () => runPreset(sl.PRESETS.drop) });
       const demoRange = ui.createBtn({ label: 'Range Demo', color: 'purple', title: 'Demo: Range [18..55] skipping directly to 18', onClick: () => runPreset(sl.PRESETS.range) });
 
+      const presetCtrl = ui.createPresetControl({
+        id: 'skiplist-preset-select',
+        presets: STRUCTURE_PRESETS,
+        value: STRUCTURE_PRESETS[0].id,
+        getState,
+        onSelect: handleStructurePreset
+      });
       const randomBtn = ui.createBtn({ label: 'Build Random', color: 'amber', title: 'Generate a random 9-element Skip List', onClick: handleRandom });
       const instantCtrl = ui.createInstantToggle({ checked: false, onChange: v => { instant = v; } });
       const undoBtn = ui.createUndoButton({ appId: 'skiplist', engine, getState });
@@ -324,6 +365,7 @@
         demoDrop,
         demoRange,
         ui.createDivider(),
+        presetCtrl.wrapper,
         randomBtn,
         instantCtrl.wrapper,
         ui.createDivider(),
@@ -347,6 +389,7 @@
           for (const b of actionButtons) b.disabled = isBusy;
           heightSelect.select.disabled = isBusy;
           probSelect.select.disabled = isBusy;
+          presetCtrl.sync(domainState, isBusy);
           const isEmpty = !domainState || domainState.size === 0;
           const emptyHint = 'Disabled: the skip list is empty.';
           ui.setBtnAvailability(deleteBtn, isBusy, isEmpty, emptyHint);

@@ -5,11 +5,58 @@
   const avldict = AlgoStruct.domains.avldictionary;
 
   const INITIAL_ENTRIES = [
-    [30, 'sun'],
-    [15, 'sea'],
-    [50, 'sky'],
     [10, 'ant'],
-    [20, 'fox']
+    [30, 'sun'],
+    [40,'you'],
+    [15, 'sea'],
+    [12, 'sky'],
+    [20, 'fox'],
+    [ 5, 'cat'],
+    [ 50 ,'tea'],
+    [ 7, 'arm']
+  ];
+
+  const PRESETS = [
+    { id: 'sample', name: 'Sample (6)', entries: INITIAL_ENTRIES },
+    {
+      id: 'animals',
+      name: 'Animals Alphabet (8)',
+      entries: [
+        [40, 'dog'],
+        [20, 'bat'],
+        [60, 'owl'],
+        [10, 'ant'],
+        [30, 'cat'],
+        [5, 'fox'],
+        [7, 'yak'],
+        [25, 'bee']
+      ]
+    },
+    {
+      id: 'ascending',
+      name: 'Ascending Rebalance (7)',
+      entries: [
+        [10, 'one'],
+        [20, 'two'],
+        [30, 'tri'],
+        [40, 'for'],
+        [50, 'fiv'],
+        [60, 'six'],
+        [70, 'sev']
+      ]
+    },
+    {
+      id: 'powers10',
+      name: 'Zig-Zag Keys (6)',
+      entries: [
+        [50, 'oak'],
+        [10, 'elm'],
+        [40, 'ash'],
+        [20, 'fir'],
+        [35, 'yew'],
+        [25, 'fig']
+      ]
+    }
   ];
 
   const createRecorder = (state, text = '') =>
@@ -18,7 +65,7 @@
   function buildInitialAVLDict() {
     const dict = new avldict.AVLDictionary(null);
     const silent = { emit() {} };
-    for (const [k, v] of INITIAL_ENTRIES) dict.insert(k, v, silent);
+    for (const [k, v] of PRESETS[0].entries) dict.insert(k, v, silent);
     const rec = createRecorder(dict.root, avldict.descriptor.defaultStatus);
     return { state: dict.root, snapshots: rec.snapshots };
   }
@@ -282,6 +329,21 @@
         });
       };
 
+      const handlePreset = preset => {
+        if (!preset || engine.isBusy()) return false;
+        const domainState = getState();
+        const dict = new avldict.AVLDictionary(null);
+        const recorder = createRecorder(null, `Loading preset "${preset.name}"...`);
+        for (const [key, value] of preset.entries) dict.insert(key, value, recorder);
+        engine.runOperation(recorder.snapshots, {
+          nextState: dict.root,
+          instant,
+          recordHistory: true,
+          prevStateForHistory: domainState,
+          logText: `Preset: ${preset.name} (${preset.entries.map(([k, v]) => `${k}:${v}`).join(', ')})`
+        });
+      };
+
       const handleClear = () => {
         if (engine.isBusy()) return;
         const domainState = getState();
@@ -414,6 +476,13 @@
         title: 'Generate random 10-entry AVLDictionary',
         onClick: handleRandom
       });
+      const presetCtrl = ui.createPresetControl({
+        id: 'avldict-preset-select',
+        presets: PRESETS,
+        initialValue: PRESETS[0].id,
+        getState,
+        onSelect: handlePreset
+      });
       const instantCtrl = ui.createInstantToggle({
         checked: false,
         onChange: v => {
@@ -460,6 +529,7 @@
         demoRL,
         demoDel,
         ui.createDivider(),
+        presetCtrl.wrapper,
         randomBtn,
         instantCtrl.wrapper,
         ui.createDivider(),
@@ -482,6 +552,7 @@
         },
         update({ isBusy, canUndo, domainState }) {
           for (const b of actionButtons) b.disabled = isBusy;
+          presetCtrl.sync(domainState, isBusy);
           const isEmpty = !domainState;
           const emptyHint = 'Disabled: the dictionary is empty.';
           ui.setBtnAvailability(deleteBtn, isBusy, isEmpty, emptyHint);

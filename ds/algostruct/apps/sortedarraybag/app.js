@@ -11,8 +11,47 @@
     });
   }
 
+  const PRESETS = Object.freeze([
+    {
+      id: 'sample',
+      name: 'Sample [10×2, 20×1, 35×3] (Cap 6)',
+      entries: [[10, 2], [20, 1], [35, 3]],
+      capacity: 6
+    },
+    {
+      id: 'highMult',
+      name: 'High Multiplicity (Cap 6)',
+      entries: [[5, 4], [15, 2], [25, 5], [40, 3]],
+      capacity: 6
+    },
+    {
+      id: 'full',
+      name: 'Full Bag (6 distinct, Cap 6)',
+      entries: [[2, 1], [8, 2], [14, 1], [22, 3], [30, 1], [44, 2]],
+      capacity: 6
+    },
+    {
+      id: 'empty',
+      name: 'Empty (Cap 6)',
+      entries: [],
+      capacity: 6
+    }
+  ]);
+
+  function buildBagState(preset) {
+    const entries = [...(preset.entries || [])].sort((a, b) => a[0] - b[0]).map(e => [Number(e[0]), Math.max(1, Number(e[1]))]);
+    const cap = Math.max(2, preset.capacity ?? 6, entries.length);
+    const ids = entries.map((_, i) => i + 1);
+    return {
+      entries,
+      ids,
+      capacity: cap,
+      nextId: ids.length + 1
+    };
+  }
+
   function buildInitialSortedArrayBag() {
-    const state = domain.createInitialState(6);
+    const state = buildBagState(PRESETS[0]);
     const model = domain.createModel(state);
     model.showCurrent(domain.descriptor.defaultStatus);
     return {
@@ -212,6 +251,27 @@
           btn('Iterate', 'violet', 'Traverse all copies of each element in ascending order.', () => run('iterate'), whenEmpty, emptyHint),
           btn('Clear', 'indigo', 'Remove all entries and reclaim via GC left to right.', () => run('clear'), whenEmpty, emptyHint),
           btn('Random', 'indigo', 'Generate random sorted bag elements.', () => run('random')),
+          {
+            type: 'preset',
+            ref: 'preset',
+            id: 'sortedarraybag-preset-select',
+            presets: PRESETS,
+            onSelect: preset => {
+              if (engine.isBusy()) return false;
+              const prev = getState();
+              const nextState = buildBagState(preset);
+              const model = domain.createModel(nextState);
+              model.showCurrent(`Loaded preset "${preset.name}".`);
+              const stateOut = model.getState();
+              engine.runOperation(snapshots(model.scenes, stateOut), {
+                instant: true,
+                recordHistory: true,
+                prevStateForHistory: prev,
+                nextState: stateOut,
+                logText: `Preset "${preset.name}"`
+              });
+            }
+          },
           { type: 'instant', onChange: checked => { instant = checked; } },
           { type: 'divider' },
           { type: 'undo', appId: 'sortedarraybag', title: 'Undo the last modification (Ctrl+Z)' }

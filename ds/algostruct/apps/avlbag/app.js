@@ -4,7 +4,14 @@
   const ui = AlgoStruct.ui;
   const avlbag = AlgoStruct.domains.avlbag;
 
-  const INITIAL_VALUES = [30, 15, 50, 15, 10, 20, 30];
+  const INITIAL_VALUES = [30, 15, 50, 15, 10, 20, 30,5,15, 10, 55, 25,5,10,0,5,5,0];
+
+  const PRESETS = [
+    { id: 'sample', name: 'Sample (6 / 9)', values: INITIAL_VALUES },
+    { id: 'multiplicity', name: 'High Multiplicity', values: [25, 25, 10, 40, 25, 40, 10] },
+    { id: 'rotations', name: 'Rotation Sequence', values: [10, 20, 30, 30, 40, 50, 20, 60] },
+    { id: 'pairs', name: 'Ordered Pairs', values: [50, 50, 20, 20, 70, 70, 10, 10, 30, 30] }
+  ];
 
   const createRecorder = (state, text = '') =>
     new core.TraceRecorder(state, avlbag.emptyAVLBagMeta(), text, 0, { getLayoutKey: s => s });
@@ -12,7 +19,7 @@
   function buildInitialAVLBag() {
     const bag = new avlbag.AVLBag(null);
     const silent = { emit() {} };
-    for (const v of INITIAL_VALUES) bag.insert(v, silent);
+    for (const v of PRESETS[0].values) bag.insert(v, silent);
     const rec = createRecorder(bag.root, avlbag.descriptor.defaultStatus);
     return { state: bag.root, snapshots: rec.snapshots };
   }
@@ -185,6 +192,21 @@
         });
       };
 
+      const handlePreset = preset => {
+        if (!preset || engine.isBusy()) return false;
+        const domainState = getState();
+        const bag = new avlbag.AVLBag(null);
+        const recorder = createRecorder(null, `Loading preset "${preset.name}"...`);
+        for (const v of preset.values) bag.insert(v, recorder);
+        engine.runOperation(recorder.snapshots, {
+          nextState: bag.root,
+          instant,
+          recordHistory: true,
+          prevStateForHistory: domainState,
+          logText: `Preset: ${preset.name} (${preset.values.join(', ')})`
+        });
+      };
+
       const handleClear = () => {
         if (engine.isBusy()) return;
         const domainState = getState();
@@ -294,6 +316,13 @@
         title: 'Generate random AVLBag with duplicate occurrences',
         onClick: handleRandom
       });
+      const presetCtrl = ui.createPresetControl({
+        id: 'avlbag-preset-select',
+        presets: PRESETS,
+        initialValue: PRESETS[0].id,
+        getState,
+        onSelect: handlePreset
+      });
       const instantCtrl = ui.createInstantToggle({
         checked: false,
         onChange: v => {
@@ -337,6 +366,7 @@
         demoRL,
         demoDel,
         ui.createDivider(),
+        presetCtrl.wrapper,
         randomBtn,
         instantCtrl.wrapper,
         ui.createDivider(),
@@ -354,6 +384,7 @@
         },
         update({ isBusy, canUndo, domainState }) {
           for (const b of actionButtons) b.disabled = isBusy;
+          presetCtrl.sync(domainState, isBusy);
           const isEmpty = !domainState;
           const emptyHint = 'Disabled: the bag is empty.';
           ui.setBtnAvailability(deleteBtn, isBusy, isEmpty, emptyHint);

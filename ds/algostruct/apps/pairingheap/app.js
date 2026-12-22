@@ -4,10 +4,17 @@
   const ui = AlgoStruct.ui;
   const pairingheap = AlgoStruct.domains.pairingheap;
 
+  const PRESETS = Object.freeze([
+    { id: 'sample', name: 'Sample (8 nodes)', values: [10, 4, 15, 7, 22, 12, 2, 19] },
+    { id: 'wideFan', name: 'Wide Root Fan (8 nodes)', values: [3, 40, 30, 20, 50, 15, 60, 25] },
+    { id: 'descending', name: 'Descending (Root Links)', values: [80, 65, 50, 35, 20, 10, 5] },
+    { id: 'multi', name: 'Multi-Subheap (10 nodes)', values: [18, 7, 32, 14, 29, 3, 24, 41, 11, 6] }
+  ]);
+
   function buildInitialPairing() {
     const model = new pairingheap.PairingHeapModel(null);
     const silent = { emit() {} };
-    for (const v of [10, 4, 15, 7, 22, 12, 2, 19]) {
+    for (const v of PRESETS[0].values) {
       model.insert(v, silent);
     }
     const initState = pairingheap.makePairingState(model.root ? [model.root] : [], [0], model.root);
@@ -299,6 +306,38 @@
         }
       };
 
+      const handlePreset = preset => {
+        if (engine.isBusy()) return false;
+        const prevRoot = pairingheap.extractHeapRoot(getState());
+        const model = new pairingheap.PairingHeapModel(null);
+        const rec = new core.TraceRecorder(
+          pairingheap.makePairingState([], [], null),
+          pairingheap.emptyPairingMeta(),
+          `Loading preset "${preset.name}"...`
+        );
+        for (const val of preset.values) {
+          model.insert(val, rec, `Insert ${val}: `);
+        }
+        pairingheap.emitPairingSnapshot(rec, model.root ? [model.root] : [], {
+          statsRoot: model.root,
+          text: `Preset "${preset.name}" ready.`
+        });
+        engine.runOperation(rec.snapshots, {
+          nextState: pairingheap.makePairingState(model.root ? [model.root] : [], [0], model.root),
+          instant,
+          recordHistory: true,
+          prevStateForHistory: prevRoot,
+          logText: `Preset "${preset.name}" (${preset.values.join(', ')})`
+        });
+      };
+
+      const presetCtrl = ui.createPresetControl({
+        presets: PRESETS,
+        id: 'pairingheap-preset-select',
+        getState,
+        onSelect: handlePreset
+      });
+
       const insertBtn = ui.createBtn({
         label: 'Insert',
         color: 'emerald',
@@ -359,6 +398,7 @@
         ui.createDivider(),
         mergeBtn,
         ui.createDivider(),
+        presetCtrl.wrapper,
         randomBuildBtn,
         bottomUpBtn,
         instantCtrl.wrapper,
@@ -382,6 +422,7 @@
           ui.setBtnAvailability(deleteBtn, isBusy, isEmpty, emptyHint);
           ui.setBtnAvailability(minBtn, isBusy, isEmpty, emptyHint);
           ui.setBtnAvailability(clearBtn, isBusy, isEmpty, 'Disabled: the heap is already empty.');
+          presetCtrl.sync(domainState, isBusy);
           undoBtn.disabled = isBusy || !canUndo;
         }
       };

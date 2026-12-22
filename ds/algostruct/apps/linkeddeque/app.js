@@ -11,6 +11,19 @@
   const random = (rng = Math.random) =>
     port.randomState(domain.DequeItem, domain.LinkedDequeState, false, rng);
 
+  const PRESETS = Object.freeze([
+    { id: 'sample', name: 'Sample [2, 7, 9, 8, 6]', values: [2, 7, 9, 8, 6] },
+    { id: 'palindrome', name: 'Palindrome [3, 7, 9, 7, 3]', values: [3, 7, 9, 7, 3] },
+    { id: 'ascending', name: 'Ascending [10, 20, 30, 40]', values: [10, 20, 30, 40] },
+    { id: 'empty', name: 'Empty Deque', values: [] }
+  ]);
+
+  function stateFromPreset(preset) {
+    const vals = preset?.values || [];
+    if (!vals.length) return domain.EMPTY_STATE;
+    return new domain.LinkedDequeState(vals.map(v => new domain.DequeItem(v)));
+  }
+
   const plugin = {
     descriptor: domain.descriptor,
     layoutEngine: domain.layout,
@@ -18,8 +31,7 @@
     initialViewOpts: {},
     viewOptionDefs: [],
     buildInitial() {
-      const rng = core.createSeededRng(core.resolveInitialSeed('linkeddeque'));
-      const state = random(rng);
+      const state = stateFromPreset(PRESETS[0]);
       return { state, snapshots: idle(state, 'Visualization only: a sample LinkedDeque is displayed.', true) };
     },
     undo: {
@@ -113,6 +125,19 @@
         btn('Del First', 'rose', 'Delete the first element in O(1)', () => run('deleteFirst', [], n => `DeleteFirst -> ${n}`, true), whenEmpty, emptyHint),
         btn('Del Last', 'orange', 'Delete the last element in O(1)', () => run('deleteLast', [], n => `DeleteLast -> ${n}`, true), whenEmpty, emptyHint),
         { type: 'divider' },
+        {
+          type: 'preset',
+          ref: 'preset',
+          id: 'linkeddeque-preset-select',
+          presets: PRESETS,
+          onSelect: preset =>
+            replace(
+              stateFromPreset(preset),
+              `Loaded preset "${preset.name}".`,
+              `Preset "${preset.name}"`,
+              true
+            )
+        },
         btn('Empty', 'amber', 'Create a new empty deque', () => replace(domain.EMPTY_STATE, 'A new empty deque object is represented with first = null, last = null, and size = 0.', 'Empty deque')),
         btn('Clear', 'slate', 'Clear the deque in O(1)', () => run('clear', [], getState().items.length ? 'Clear deque' : null), whenEmpty, clearHint),
         btn('Build Random', 'amber', 'Build a random sample deque', () => {

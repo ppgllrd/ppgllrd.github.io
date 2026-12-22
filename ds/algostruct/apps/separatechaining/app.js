@@ -30,6 +30,12 @@
       shouldFit: true
     });
   }
+  const PRESETS = [
+    { id: 'sample', name: 'Sample (Cap 5)', cap: 5, lf: 2, keys: ['cat', 'dog', 'fox', 'ant', 'bee'] },
+    { id: 'chains', name: 'Cluster Chains (Cap 5)', cap: 5, lf: 2, keys: ['a', 'f', 'k', 'p', 'u', 'b', 'g'] },
+    { id: 'rehash', name: 'Rehash Cascade (Cap 5)', cap: 5, lf: 0.75, keys: ['10', '20', '30', '40', '50'] },
+    { id: 'words', name: 'Mixed Buckets (Cap 7)', cap: 7, lf: 1.5, keys: ['cat', 'dog', 'fox', 'ant', 'bee', 'owl', 'yak'] }
+  ];
   AlgoStruct.registerApp('separatechaining', {
     descriptor: domain.descriptor,
     layoutEngine: domain.layout,
@@ -37,7 +43,8 @@
     initialViewOpts: {},
     viewOptionDefs: [],
     buildInitial() {
-      const state = new SeparateChainingHashTable(5, 2).getSnapshotData();
+      const p0 = PRESETS[0];
+      const state = new SeparateChainingHashTable(p0.cap, p0.lf).getSnapshotData();
       return { state, snapshots: [wrap(state, { text: 'Ready.' })] };
     },
     undo: {
@@ -159,6 +166,36 @@
           for (const key of chosen) model.insert(key, rec, false);
         }, { log: `Random Fill (${chosen.join(', ')})` });
       }
+      function handlePreset(preset) {
+        if (!preset || engine.isBusy()) return false;
+        const previous = getState();
+        toolbar.refs.capacity.select.value = String(preset.cap);
+        toolbar.refs.maxLoad.select.value = String(preset.lf);
+        const model = new SeparateChainingHashTable(preset.cap, preset.lf);
+        if (previous.size > 0 || preset.keys.length > 0) model.saveToHistory();
+        if (preset.keys.length === 0) {
+          const data = model.getSnapshotData();
+          engine.runOperation(
+            [wrap(data, { text: `Table reset (Cap=${preset.cap}, Max α=${preset.lf}).` })],
+            {
+              instant,
+              nextState: data,
+              recordHistory: previous.size > 0,
+              prevStateForHistory: previous,
+              logText: `Preset: ${preset.name}`
+            }
+          );
+          return;
+        }
+        execute(
+          model,
+          previous,
+          rec => {
+            for (const key of preset.keys) model.insert(key, rec, false);
+          },
+          { log: `Preset: ${preset.name}` }
+        );
+      }
       function iterate() {
         if (engine.isBusy()) return;
         const previous = getState();
@@ -191,6 +228,15 @@
           options: [0.75, 1, 1.5, 2].map(n => ({ value: String(n), label: n.toFixed(n === 0.75 ? 2 : 1) })),
           onChange: () => changeLoad()
         },
+        {
+          type: 'preset',
+          ref: 'preset',
+          id: 'chaining-preset',
+          presets: PRESETS,
+          value: PRESETS[0].id,
+          title: 'Load a preset hash table configuration.',
+          onSelect: preset => handlePreset(preset)
+        },
         { type: 'button', label: 'Random Fill', color: 'amber', title: 'Fill with random keys', onClick: random },
         { type: 'instant', onChange: checked => { instant = checked; } },
         { type: 'divider' },
@@ -205,6 +251,16 @@
         syncControls,
         update: toolbar.update
       };
+      queueMicrotask(() => {
+        const previousInstant = instant;
+        instant = true;
+        try {
+          handlePreset(PRESETS[0]);
+          toolbar.refs.preset.select.value = PRESETS[0].id;
+        } finally {
+          instant = previousInstant;
+        }
+      });
       return toolbarApi;
     }
   });

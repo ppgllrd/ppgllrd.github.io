@@ -52,6 +52,28 @@
         : Object.freeze(vals.map(n => new domain.ListNode(n)));
     }
 
+    const PRESETS = isArray
+      ? [
+          { id: 'sample', name: 'Sample (Cap 6)', values: [7, 9], capacity: 6 },
+          { id: 'nearlyFull', name: 'Near Resize (5/6)', values: [10, 22, 35, 48, 60], capacity: 6 },
+          { id: 'sorted', name: 'Sorted (Cap 8)', values: [5, 12, 19, 27, 34, 41], capacity: 8 },
+          { id: 'single', name: 'Single Element', values: [42], capacity: 4 },
+          { id: 'empty', name: 'Empty (Cap 6)', values: [], capacity: 6 }
+        ]
+      : [
+          { id: 'sample', name: 'Sample (5 nodes)', values: [1, 3, 9, 5, 4] },
+          { id: 'sorted', name: 'Sorted Sequence', values: [10, 20, 30, 40,] },
+          { id: 'palindrome', name: 'Palindrome', values: [3, 7, 12, 7, 3] },
+          { id: 'single', name: 'Single Node', values: [42] },
+          { id: 'empty', name: 'Empty List', values: [] }
+        ];
+
+    function stateFromPreset(preset) {
+      return isArray
+        ? new domain.ArrayListState(preset.values, preset.capacity ?? 6)
+        : Object.freeze(preset.values.map(n => new domain.ListNode(n)));
+    }
+
     const plugin = {
       descriptor: domain.descriptor,
       layoutEngine: domain.layout,
@@ -59,8 +81,7 @@
       initialViewOpts: {},
       viewOptionDefs: [],
       buildInitial() {
-        const rng = core.createSeededRng(core.resolveInitialSeed(prefix));
-        const state = random(6, rng);
+        const state = stateFromPreset(PRESETS[0]);
         const text = isArray
           ? 'Visualization only: a sample ArrayList is displayed.'
           : 'Visualization only: a sample list has been created for practice.';
@@ -215,6 +236,19 @@
           btn('Get', 'violet', 'Get the value at the selected index', 'get', whenEmpty, emptyHint),
           btn('Set', 'sky', 'Replace the value at the selected index', 'set', whenEmpty, emptyHint),
           btn('Delete', 'rose', 'Delete the element at the selected index', 'delete', whenEmpty, emptyHint),
+          {
+            type: 'preset',
+            ref: 'preset',
+            id: `${prefix}-preset-select`,
+            presets: PRESETS,
+            title: 'Load a preset configuration.',
+            onSelect: preset => {
+              if (engine.isBusy()) return false;
+              const next = stateFromPreset(preset);
+              if (isArray && toolbar.refs.cap?.input) toolbar.refs.cap.input.value = String(next.capacity);
+              replace(next, `Loaded preset "${preset.name}".`, `Preset: ${preset.name}`);
+            }
+          },
           btn('New', 'amber', 'Create a new empty list', 'new'),
           btn('Clear', 'slate', isArray ? 'Reset size while retaining array and capacity' : 'Free all nodes and clear the list', 'clear', whenEmpty, clearHint),
           btn('Build Random', 'amber', 'Build a random sample list', 'random'),

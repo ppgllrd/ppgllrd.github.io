@@ -189,17 +189,15 @@
         });
       };
 
-      const handlePreset = presetId => {
-        if (engine.isBusy()) return;
-        const preset = pt.PRESETS.find(p => p.id === presetId) || pt.PRESETS[0];
+      const handlePreset = preset => {
+        if (!preset || engine.isBusy()) return false;
         const prevState = getState();
         const t = new pt.PatriciaTrie(null);
-        const silent = { emit() {} };
-        for (const w of preset.words) t.insert(w, silent);
-        const rec = new core.TraceRecorder(t.root, pt.emptyMeta(), `Loaded preset "${preset.name}".`);
+        const rec = new core.TraceRecorder(t._snap(), pt.emptyMeta(), `Loading preset "${preset.name}"...`);
+        for (const w of preset.words) t.insert(w, rec, `[${w}] `);
         engine.runOperation(rec.snapshots, {
           nextState: t.root,
-          instant: true,
+          instant,
           recordHistory: true,
           prevStateForHistory: prevState,
           logText: `Preset: ${preset.name}`
@@ -304,14 +302,14 @@
           { type: 'divider' },
           {
             ref: 'preset',
-            type: 'select',
+            type: 'preset',
             id: 'patricia-preset-select',
             label: 'Preset',
             className: 'w-select-md',
-            value: 'romane',
-            options: pt.PRESETS.map(p => ({ value: p.id, label: p.name })),
+            value: pt.PRESETS[0].id,
+            presets: pt.PRESETS,
             title: 'Load a curated Patricia Trie word set.',
-            onChange: val => handlePreset(val)
+            onSelect: preset => handlePreset(preset)
           },
           {
             ref: 'random',

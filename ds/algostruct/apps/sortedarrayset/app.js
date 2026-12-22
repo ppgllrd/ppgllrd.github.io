@@ -3,8 +3,26 @@
   const ui = AlgoStruct.ui;
   const sortedarrayset = AlgoStruct.domains.sortedarrayset;
 
+  const PRESETS = Object.freeze([
+    { id: 'sample', name: 'Sample {2, 6, 11, 15, 21} (Cap 8)', values: [2, 6, 11, 15, 21], capacity: 8 },
+    { id: 'full', name: 'Full Set {5..30} (Cap 6)', values: [5, 10, 15, 20, 25, 30], capacity: 6 },
+    { id: 'powers', name: 'Powers of 2 {1..32} (Cap 8)', values: [1, 2, 4, 8, 16, 32], capacity: 8 },
+    { id: 'primes', name: 'Primes {2..17} (Cap 8)', values: [2, 3, 5, 7, 11, 13, 17], capacity: 8 },
+    { id: 'empty', name: 'Empty (Cap 8)', values: [], capacity: 8 }
+  ]);
+
+  function buildSetState(preset) {
+    const values = [...new Set(preset.values || [])].sort((a, b) => a - b);
+    const cap = Math.max(1, preset.capacity ?? 8, values.length);
+    return {
+      values,
+      capacity: cap,
+      storage: [...values]
+    };
+  }
+
   function buildInitialSortedArraySet() {
-    const state = sortedarrayset.createSampleState(8);
+    const state = buildSetState(PRESETS[0]);
     const model = new sortedarrayset.SortedArraySetModel(state);
     return {
       state,
@@ -266,6 +284,29 @@
         });
       };
 
+      const handlePreset = preset => {
+        if (engine.isBusy()) return false;
+        const prev = getState();
+        const nextState = buildSetState(preset);
+        capCtrl.input.value = String(nextState.capacity);
+        const model = new sortedarrayset.SortedArraySetModel(nextState);
+        const snap = model.buildIdleSnapshot(`Loaded preset "${preset.name}".`);
+        engine.runOperation([snap], {
+          instant: true,
+          recordHistory: true,
+          prevStateForHistory: prev,
+          nextState,
+          logText: `Preset "${preset.name}"`
+        });
+      };
+
+      const presetCtrl = ui.createPresetControl({
+        presets: PRESETS,
+        id: 'set-preset-select',
+        getState,
+        onSelect: handlePreset
+      });
+
       const insertBtn = ui.createBtn({
         label: 'Insert',
         color: 'emerald',
@@ -371,6 +412,7 @@
         maximumBtn,
         iterateBtn,
         ui.createDivider(),
+        presetCtrl.wrapper,
         emptyBtn,
         clearBtn,
         randomBtn,
@@ -402,6 +444,7 @@
           ui.setBtnAvailability(maximumBtn, isBusy, isEmpty, emptyHint);
           ui.setBtnAvailability(iterateBtn, isBusy, isEmpty, emptyHint);
           ui.setBtnAvailability(clearBtn, isBusy, isEmpty, 'Disabled: the set is already empty.');
+          presetCtrl.sync(domainState, isBusy);
           undoBtn.disabled = isBusy || !canUndo;
         }
       };

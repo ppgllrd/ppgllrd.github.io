@@ -89,9 +89,7 @@
         const methodEl = toolbar.refs?.method?.select;
         const sourceEl = toolbar.refs?.source?.select;
 
-        if (presetEl && st.presetId !== 'random' && presetEl.value !== st.presetId) {
-          presetEl.value = st.presetId;
-        }
+        ui.syncPresetSelect?.(presetEl, st.presetId === 'random' ? '__custom__' : st.presetId);
         if (methodEl && methodEl.value !== st.method) {
           methodEl.value = st.method;
         }

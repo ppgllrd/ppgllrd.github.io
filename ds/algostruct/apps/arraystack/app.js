@@ -3,8 +3,26 @@
   const ui = AlgoStruct.ui;
   const arraystack = AlgoStruct.domains.arraystack;
 
+  const PRESETS = Object.freeze([
+    { id: 'sample', name: 'Sample [3, 8, 5, 2] (Cap 6)', values: [3, 8, 5, 2], capacity: 6 },
+    { id: 'full', name: 'Full Stack [10..50] (Cap 5)', values: [10, 20, 30, 40, 50], capacity: 5 },
+    { id: 'tall', name: 'Ascending [4, 9, 15, 23, 31] (Cap 8)', values: [4, 9, 15, 23, 31], capacity: 8 },
+    { id: 'single', name: 'Single Element [77] (Cap 4)', values: [77], capacity: 4 },
+    { id: 'empty', name: 'Empty (Cap 6)', values: [], capacity: 6 }
+  ]);
+
+  function buildStateFromPreset(preset) {
+    const cap = Math.max(1, preset.capacity ?? 6);
+    const values = [...(preset.values || [])];
+    return {
+      values,
+      capacity: cap,
+      storage: Array.from({ length: cap }, (_, i) => (i < values.length ? values[i] : null))
+    };
+  }
+
   function buildInitialArrayStack() {
-    const state = arraystack.createSampleState(6);
+    const state = buildStateFromPreset(PRESETS[0]);
     const model = new arraystack.ArrayStackModel(state);
     return {
       state,
@@ -181,6 +199,29 @@
         });
       };
 
+      const handlePreset = preset => {
+        if (engine.isBusy()) return false;
+        const prev = getState();
+        const nextState = buildStateFromPreset(preset);
+        capCtrl.input.value = String(nextState.capacity);
+        const model = new arraystack.ArrayStackModel(nextState);
+        const snap = model.buildIdleSnapshot(`Loaded preset "${preset.name}".`);
+        engine.runOperation([snap], {
+          instant: true,
+          recordHistory: true,
+          prevStateForHistory: prev,
+          nextState,
+          logText: `Preset "${preset.name}"`
+        });
+      };
+
+      const presetCtrl = ui.createPresetControl({
+        presets: PRESETS,
+        id: 'arraystack-preset-select',
+        getState,
+        onSelect: handlePreset
+      });
+
       const pushBtn = ui.createBtn({
         label: 'Push',
         color: 'emerald',
@@ -248,6 +289,7 @@
         emptyCheckBtn,
         sizeBtn,
         ui.createDivider(),
+        presetCtrl.wrapper,
         newEmptyBtn,
         clearBtn,
         randomBtn,
@@ -271,6 +313,7 @@
           ui.setBtnAvailability(topBtn, isBusy, isEmpty, emptyHint);
           ui.setBtnAvailability(popBtn, isBusy, isEmpty, emptyHint);
           ui.setBtnAvailability(clearBtn, isBusy, isEmpty, 'Disabled: the stack is already empty.');
+          presetCtrl.sync(domainState, isBusy);
           undoBtn.disabled = isBusy || !canUndo;
         }
       };

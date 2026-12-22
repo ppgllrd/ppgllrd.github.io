@@ -7,21 +7,66 @@
   const createTreapRecorder = (state, text = '') =>
     new core.TraceRecorder(state, treap.emptyTreapMeta(), text, 0, { getLayoutKey: s => s });
 
+  const PRESETS = [
+    {
+      id: 'balanced',
+      name: 'Sample (8)',
+      pairs: [
+        [30, 22],
+        [15, 28],
+        [45, 18],
+        [10, 44],
+        [20, 35],
+        [40, 12],
+        [55, 19],
+        [25, 17]
+      ]
+    },
+    {
+      id: 'asc-bubble',
+      name: 'Priority Rise Ladder (7)',
+      pairs: [
+        [10, 65],
+        [20, 52],
+        [30, 41],
+        [40, 30],
+        [50, 22],
+        [60, 14],
+        [70, 5]
+      ]
+    },
+    {
+      id: 'desc-rot',
+      name: 'Right-Rotation Chain (7)',
+      pairs: [
+        [70, 60],
+        [60, 48],
+        [50, 36],
+        [40, 27],
+        [30, 18],
+        [20, 11],
+        [10, 4]
+      ]
+    },
+    {
+      id: 'zigzag',
+      name: 'Zig-Zag Heap (7)',
+      pairs: [
+        [50, 10],
+        [20, 50],
+        [80, 45],
+        [35, 20],
+        [65, 25],
+        [10, 60],
+        [90, 65]
+      ]
+    }
+  ];
+
   function buildInitialTreap() {
     const tree = new treap.Treap(null);
     const silent = { emit() {} };
-    // Deterministic priorities so initial Treap is immediately balanced and instructive
-    const preset = [
-      [30, 12],
-      [15, 28],
-      [45, 21],
-      [10, 44],
-      [20, 35],
-      [40, 52],
-      [55, 39],
-      [25, 67]
-    ];
-    for (const [v, p] of preset) tree.insert(v, silent, '', p);
+    for (const [v, p] of PRESETS[0].pairs) tree.insert(v, silent, '', p);
     const rec = createTreapRecorder(tree.root, treap.descriptor.defaultStatus);
     return { state: tree.root, snapshots: rec.snapshots };
   }
@@ -244,6 +289,21 @@
         });
       };
 
+      const handlePreset = preset => {
+        if (!preset || engine.isBusy()) return false;
+        const domainState = getState();
+        const tree = new treap.Treap(null);
+        const recorder = createTreapRecorder(null, `Loading preset "${preset.name}"...`);
+        for (const [v, p] of preset.pairs) tree.insert(v, recorder, `[${v}] `, p);
+        engine.runOperation(recorder.snapshots, {
+          nextState: tree.root,
+          instant,
+          recordHistory: true,
+          prevStateForHistory: domainState,
+          logText: `Preset: ${preset.name}`
+        });
+      };
+
       const handleClear = () => {
         if (engine.isBusy()) return;
         const domainState = getState();
@@ -333,6 +393,13 @@
         title: 'Generate a random 10-node Treap',
         onClick: handleRandom
       });
+      const presetCtrl = ui.createPresetControl({
+        id: 'treap-preset-select',
+        presets: PRESETS,
+        value: PRESETS[0].id,
+        getState,
+        onSelect: handlePreset
+      });
       const instantCtrl = ui.createInstantToggle({
         checked: false,
         onChange: v => {
@@ -375,6 +442,7 @@
         demoLeft,
         demoDel,
         ui.createDivider(),
+        presetCtrl.wrapper,
         randomBtn,
         instantCtrl.wrapper,
         ui.createDivider(),
@@ -393,6 +461,7 @@
         },
         update({ isBusy, canUndo, domainState }) {
           for (const b of actionButtons) b.disabled = isBusy;
+          presetCtrl.sync(domainState, isBusy);
           const isEmpty = !domainState;
           const emptyHint = 'Disabled: the tree is empty.';
           ui.setBtnAvailability(deleteBtn, isBusy, isEmpty, emptyHint);

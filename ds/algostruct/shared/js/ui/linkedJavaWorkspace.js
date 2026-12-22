@@ -61,6 +61,36 @@
     const random = (rng = Math.random) => port.randomState(Item, State, !isQueue, rng);
     const idle = (state, text, isTransition = false) => port.idle(domain, Model, state, text, isTransition);
 
+    const PRESETS_BY_APP = {
+      linkedqueue: [
+        { id: 'sample', name: 'Sample (2 nodes)', values: [6, 8] },
+        { id: 'line', name: 'FIFO Queue (5 nodes)', values: [11, 24, 37, 45, 58] },
+        { id: 'single', name: 'Single Element', values: [42] },
+        { id: 'empty', name: 'Empty Queue', values: [] }
+      ],
+      linkedlist: [
+        { id: 'sample', name: 'Sample (5 nodes)', values: [5, 6, 4, 7, 9] },
+        { id: 'sorted', name: 'Ascending (3 nodes)', values: [10, 20, 30] },
+        { id: 'single', name: 'Single Node', values: [42] },
+        { id: 'empty', name: 'Empty List', values: [] }
+      ],
+      doublelinkedlist: [
+        { id: 'sample', name: 'Sample (5 nodes)', values: [5, 7, 9, 2, 1] },
+        { id: 'palindrome', name: 'Palindrome', values: [ 8, 15, 8] },
+        { id: 'single', name: 'Single Node', values: [42] },
+        { id: 'empty', name: 'Empty List', values: [] }
+      ],
+      circulardoublelinkedlist: [
+        { id: 'sample', name: 'Sample Ring (3)', values: [5, 7, 9] },
+        { id: 'ring5', name: 'Ring (5 nodes)', values: [12, 24, 36, 48, 60] },
+        { id: 'single', name: 'Self-Loop (1)', values: [42] },
+        { id: 'empty', name: 'Empty Ring', values: [] }
+      ]
+    };
+    const PRESETS = PRESETS_BY_APP[appId] || PRESETS_BY_APP.linkedlist;
+    const stateFromPreset = preset =>
+      new State(Object.freeze((preset.values || []).map(v => new Item(v))));
+
     const plugin = {
       descriptor: domain.descriptor,
       layoutEngine: domain.layout,
@@ -68,8 +98,7 @@
       initialViewOpts: {},
       viewOptionDefs: [],
       buildInitial() {
-        const rng = core.createSeededRng(core.resolveInitialSeed(appId));
-        const state = random(rng);
+        const state = stateFromPreset(PRESETS[0]);
         return { state, snapshots: idle(state, `Visualization only: a sample ${name} is displayed.`, true) };
       },
       undo: {
@@ -210,6 +239,18 @@
             btn('Iterate', 'violet', `Iterate over all elements using ${isCircularDouble ? 'CircularDoubleLinkedListIterator' : (isDouble ? 'DoubleLinkedListIterator' : 'LinkedListIterator')} in O(n)`, () => run('iterate', [], out => `Iterate -> [${out.join(', ')}]`), whenEmpty, emptyHint)
           ]),
           { type: 'divider' },
+          {
+            type: 'preset',
+            ref: 'preset',
+            id: `${appId}-preset-select`,
+            presets: PRESETS,
+            title: 'Load a preset configuration.',
+            onSelect: preset => {
+              if (engine.isBusy()) return false;
+              const next = stateFromPreset(preset);
+              replace(next, `Loaded preset "${preset.name}".`, `Preset: ${preset.name}`, true);
+            }
+          },
           btn('Empty', 'amber', `Create a new empty ${kind}`, () => replace(domain.EMPTY_STATE,
             isQueue ? 'A new empty queue object is represented with first = null, last = null, and size = 0.'
               : isCircularDouble ? 'A new empty circular list has first = null and size = 0.'

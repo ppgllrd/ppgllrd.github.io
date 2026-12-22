@@ -7,10 +7,17 @@
   const createHeapRecorder = (state, text = '') =>
     new core.TraceRecorder(state, heap.emptyHeapMeta(), text, 0, { getLayoutKey: s => s });
 
+  const PRESETS = Object.freeze([
+    { id: 'sample', name: 'Sample (7 nodes)', mode: 'insert', values: [25, 8, 15, 22, 30, 13,2] },
+    { id: 'descending', name: 'Descending (Percolate Up)', mode: 'insert', values: [60, 50, 40, 30, 20, 10, 5] },
+    { id: 'floyd', name: 'Floyd O(n) (11 nodes)', mode: 'buildHeap', values: [42, 19, 73, 11, 55, 28, 64, 7, 33, 91, 14] },
+    { id: 'levelOrder', name: 'Sorted Level-Order (8)', mode: 'insert', values: [4, 10, 12, 20, 25, 30, 35, 45] }
+  ]);
+
   function buildInitialHeap() {
     const model = new heap.MinHeapModel([]);
     const silent = { emit() {} };
-    for (const v of [8, 15, 22, 30, 18, 25]) {
+    for (const v of PRESETS[0].values) {
       model.insert(v, silent);
     }
     const rec = createHeapRecorder(model.items, heap.descriptor.defaultStatus);
@@ -195,6 +202,38 @@
         }
       };
 
+      const handlePreset = preset => {
+        if (engine.isBusy()) return false;
+        const domainState = getState();
+        const model = new heap.MinHeapModel([]);
+        const rec = createHeapRecorder([], `Loading preset "${preset.name}"...`);
+        if (preset.mode === 'buildHeap') {
+          model.buildHeap(preset.values, rec);
+        } else {
+          for (const v of preset.values) {
+            model.insert(v, rec);
+          }
+          rec.emit(model.items, {
+            meta: heap.emptyHeapMeta(),
+            text: `Preset "${preset.name}" ready.`
+          });
+        }
+        engine.runOperation(rec.snapshots, {
+          nextState: model.items,
+          instant,
+          recordHistory: true,
+          prevStateForHistory: domainState,
+          logText: `Preset "${preset.name}" (${preset.values.join(', ')})`
+        });
+      };
+
+      const presetCtrl = ui.createPresetControl({
+        presets: PRESETS,
+        id: 'heap-preset-select',
+        getState,
+        onSelect: handlePreset
+      });
+
       const insertBtn = ui.createBtn({
         label: 'Insert',
         color: 'emerald',
@@ -253,6 +292,7 @@
         deleteBtn,
         minBtn,
         ui.createDivider(),
+        presetCtrl.wrapper,
         randomBtn,
         buildBtn,
         mappingBtn,
@@ -278,6 +318,7 @@
           ui.setBtnAvailability(minBtn, isBusy, isEmpty, emptyHint);
           ui.setBtnAvailability(mappingBtn, isBusy, isEmpty, emptyHint);
           ui.setBtnAvailability(clearBtn, isBusy, isEmpty, 'Disabled: the heap is already empty.');
+          presetCtrl.sync(domainState, isBusy);
           undoBtn.disabled = isBusy || !canUndo;
         }
       };

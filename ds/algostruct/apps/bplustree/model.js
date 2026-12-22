@@ -1221,7 +1221,7 @@
   const PRESETS = Object.freeze({
     initial: {
       order: 4,
-      values: [10, 20, 30, 40, 50, 60, 70, 80, 90, 25, 35, 65]
+      values: [10, 50, 40, 20, 70, 60,30,70, 80, 90, 25, 35, 65]
     },
     split: {
       order: 4,

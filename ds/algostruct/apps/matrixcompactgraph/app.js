@@ -90,10 +90,6 @@
 
       const syncControls = st => {
         if (!toolbar || !st) return;
-        const presetEl = toolbar.refs?.preset?.select;
-        if (presetEl && st.presetId && st.presetId !== 'random' && presetEl.value !== st.presetId) {
-          presetEl.value = st.presetId;
-        }
       };
 
       const readVertexInput = (inputEl, labelName) => {
@@ -231,8 +227,6 @@
         });
       };
 
-      const presetOptions = domain.PRESETS.map(p => ({ value: p.id, label: p.name }));
-
       toolbar = ui.createToolbarFromSchema(
         [
           {
@@ -355,14 +349,16 @@
           { type: 'divider' },
           {
             ref: 'preset',
-            type: 'select',
+            type: 'preset',
             id: 'mcg-preset-select',
             label: 'Preset',
             className: 'w-select-md',
-            value: 'sample',
-            options: presetOptions,
+            value: domain.PRESETS[0].id,
+            presets: domain.PRESETS,
             title: 'Load a prebuilt adjacency matrix graph.',
-            onChange: val => execute('preset', val)
+            getSignature: st =>
+              st ? { presetId: st.presetId, numVertices: st.numVertices, indexToVertex: st.indexToVertex, matrix: st.matrix } : null,
+            onSelect: preset => execute('preset', preset.id)
           },
           {
             ref: 'random',

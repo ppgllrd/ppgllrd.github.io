@@ -4,10 +4,17 @@
   const ui = AlgoStruct.ui;
   const bst = AlgoStruct.domains.bst;
 
+  const PRESETS = [
+    { id: 'sample', name: 'Sample (8)', values: [50, 25, 75, 10, 4, 65, 85,70] },
+    { id: 'balanced-11', name: 'Balanced (11)', values: [50, 25, 75, 12, 37, 62, 87, 6, 18, 31, 43] },
+    { id: 'ascending', name: 'Right-Skewed (7)', values: [10, 20, 30, 40, 50, 60, 70] },
+    { id: 'zigzag', name: 'Zig-Zag Chain (7)', values: [50, 10, 45, 15, 40, 20, 35] }
+  ];
+
   function buildInitialBST() {
     const tree = new bst.BST(null);
     const silent = { emit() {} };
-    for (const v of [50, 25, 75, 10, 35, 65, 85]) tree.insert(v, silent);
+    for (const v of PRESETS[0].values) tree.insert(v, silent);
     const rec = new core.TraceRecorder(tree.root, bst.emptyBSTMeta(), bst.descriptor.defaultStatus);
     return { state: tree.root, snapshots: rec.snapshots };
   }
@@ -227,6 +234,21 @@
         });
       };
 
+      const handlePreset = preset => {
+        if (!preset || engine.isBusy()) return false;
+        const domainState = getState();
+        const tree = new bst.BST(null);
+        const rec = new core.TraceRecorder(null, bst.emptyBSTMeta(), `Loading preset "${preset.name}"...`);
+        for (const v of preset.values) tree.insert(v, rec, `[${v}] `);
+        engine.runOperation(rec.snapshots, {
+          nextState: tree.root,
+          instant,
+          recordHistory: true,
+          prevStateForHistory: domainState,
+          logText: `Preset: ${preset.name} (${preset.values.join(', ')})`
+        });
+      };
+
       const handleClear = () => {
         if (engine.isBusy()) return;
         const domainState = getState();
@@ -280,11 +302,20 @@
         title: 'Build a random 10-node BST',
         onClick: handleRandom
       });
+      /*
       const skewedBtn = ui.createBtn({
         label: 'Skewed O(n)',
         color: 'orange',
         title: 'Insert sorted values to demonstrate worst-case O(n) degeneration',
         onClick: handleSkewed
+      });
+      */
+      const presetCtrl = ui.createPresetControl({
+        id: 'bst-preset-select',
+        presets: PRESETS,
+        initialValue: PRESETS[0].id,
+        getState,
+        onSelect: handlePreset
       });
       const instantCtrl = ui.createInstantToggle({
         checked: false,
@@ -308,7 +339,7 @@
         maxBtn,
         inOrderBtn,
         randomBtn,
-        skewedBtn,
+        // skewedBtn,
         clearBtn
       ];
 
@@ -322,8 +353,9 @@
         maxBtn,
         inOrderBtn,
         ui.createDivider(),
+        presetCtrl.wrapper,
         randomBtn,
-        skewedBtn,
+        // skewedBtn,
         instantCtrl.wrapper,
         ui.createDivider(),
         undoBtn,
@@ -340,6 +372,7 @@
         },
         update({ isBusy, canUndo, domainState }) {
           for (const b of actionButtons) b.disabled = isBusy;
+          presetCtrl.sync(domainState, isBusy);
           const isEmpty = !domainState;
           const emptyHint = 'Disabled: the tree is empty.';
           ui.setBtnAvailability(deleteBtn, isBusy, isEmpty, emptyHint);

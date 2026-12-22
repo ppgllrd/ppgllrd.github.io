@@ -239,7 +239,7 @@ test('chrome STRUCTURAL_META_KEYS preserves structural/graph-algorithm apps and 
     'bst', 'avl', 'avldictionary', 'avlbag', 'rbtree', 'treap', 'splaytree', 'twothreetree', 'bplustree',
     'trie', 'patriciatrie', 'skiplist',
     'separatechaining', 'linearprobing', 'linearprobingtombstones',
-    'undirectedgraph', 'directedgraph', 'weightedgraph', 'weighteddigraph', 'matrixcompactgraph', 'unionfind'
+    'undirectedgraph', 'directedgraph', 'weightedgraph', 'weighteddigraph', 'matrixcompactgraph', 'unionfind', 'bitset', 'unrolledlinkedlist'
   ];
   const expectedGraphAlgo = [
     'dft', 'bft', 'dijkstra', 'prim', 'kruskal', 'isforest', 'bicolor', 'findcycle'

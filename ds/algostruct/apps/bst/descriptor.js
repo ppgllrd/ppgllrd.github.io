@@ -45,7 +45,7 @@
           { lead: 'Delete(x):', text: 'Removes a leaf, bypasses a single-child node, or replaces a two-child node with its in-order successor (minimum of the right subtree).', complexity: 'O(h)' },
           { lead: 'Min() / Max():', text: 'Follows leftmost or rightmost pointers to the extreme element.', complexity: 'O(h)' },
           { lead: 'InOrder():', text: 'Visits Left → Node → Right to yield all elements in ascending order.', complexity: 'O(n)' },
-          { lead: 'Random / Skewed / Clear:', text: 'Builds sample trees (O(n log n) / O(n)) or resets root = null (O(1)).', complexity: 'O(n) / O(1)' }
+          { lead: 'Random / Clear:', text: 'Builds sample trees (O(n log n)) or resets root = null (O(1)).', complexity: 'O(n) / O(1)' }
         ]
       },
       {

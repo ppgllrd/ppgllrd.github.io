@@ -3,8 +3,20 @@
   const ui = AlgoStruct.ui;
   const singly = AlgoStruct.domains.singly;
 
+  const PRESETS = Object.freeze([
+    { id: 'sample', name: 'Sample [12, 24, 37, 45]', values: [12, 24, 37, 45] },
+    { id: 'sorted', name: 'Sorted [5, 15, 25, 35, 45]', values: [5, 15, 25, 35, 45] },
+    { id: 'unsorted', name: 'Unsorted [40, 10, 85, 22]', values: [40, 10, 85, 22] },
+    { id: 'single', name: 'Single Node [99]', values: [99] },
+    { id: 'empty', name: 'Empty (NULL)', values: [] }
+  ]);
+
+  function buildListState(values) {
+    return Object.freeze((values || []).map(val => new singly.SinglyListNode(val)));
+  }
+
   function buildInitialSingly() {
-    const items = Object.freeze([12, 24, 37, 45].map(val => new singly.SinglyListNode(val)));
+    const items = buildListState(PRESETS[0].values);
     const model = new singly.SinglyLinkedListModel(items);
     const recorder = new singly.SinglySnapshotRecorder(items);
     recorder.emit(singly.descriptor.defaultStatus, model.buildBaseNodes(), {
@@ -288,6 +300,32 @@
         });
       };
 
+      const handlePreset = preset => {
+        if (engine.isBusy()) return false;
+        const domainState = getState();
+        const nextItems = buildListState(preset.values);
+        const model = new singly.SinglyLinkedListModel(nextItems);
+        const recorder = new singly.SinglySnapshotRecorder(nextItems);
+        recorder.emit(`Loaded preset "${preset.name}".`, model.buildBaseNodes(), {
+          firstId: nextItems[0]?.id ?? null,
+          statsItems: nextItems,
+          preserveLinks: true
+        });
+        engine.runOperation(recorder.snapshots, {
+          instant: true,
+          recordHistory: true,
+          prevStateForHistory: domainState,
+          logText: `Preset "${preset.name}"`
+        });
+      };
+
+      const presetCtrl = ui.createPresetControl({
+        presets: PRESETS,
+        id: 'singly-preset-select',
+        getState,
+        onSelect: handlePreset
+      });
+
       const appendBtn = ui.createBtn({
         label: 'Append',
         color: 'emerald',
@@ -376,6 +414,7 @@
         deleteBtn,
         sizeBtn,
         ui.createDivider(),
+        presetCtrl.wrapper,
         newBtn,
         clearBtn,
         randomBtn,
@@ -409,6 +448,7 @@
             !sortedOk,
             'Disabled: the current list is not sorted ascending.'
           );
+          presetCtrl.sync(domainState, isBusy);
           undoBtn.disabled = isBusy || !canUndo;
         }
       };

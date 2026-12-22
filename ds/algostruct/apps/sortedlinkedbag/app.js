@@ -11,8 +11,41 @@
     });
   }
 
+  const PRESETS = Object.freeze([
+    {
+      id: 'sample',
+      name: 'Sample [10×2, 20×1, 35×3]',
+      entries: [[10, 2], [20, 1], [35, 3]]
+    },
+    {
+      id: 'highMult',
+      name: 'High Multiplicity [5×4..40×3]',
+      entries: [[5, 4], [15, 2], [25, 5], [40, 3]]
+    },
+    {
+      id: 'distinct',
+      name: 'Six Elements [2..44]',
+      entries: [[2, 1], [8, 2], [14, 1], [22, 3], [30, 1], [44, 2]]
+    },
+    {
+      id: 'empty',
+      name: 'Empty Bag',
+      entries: []
+    }
+  ]);
+
+  function buildBagState(preset) {
+    const entries = [...(preset?.entries || [])].sort((a, b) => a[0] - b[0]).map(e => [Number(e[0]), Math.max(1, Number(e[1]))]);
+    const ids = entries.map((_, i) => i + 1);
+    return {
+      entries,
+      ids,
+      nextId: ids.length + 1
+    };
+  }
+
   function buildInitialSortedLinkedBag() {
-    const state = domain.createInitialState();
+    const state = buildBagState(PRESETS[0]);
     const model = domain.createModel(state);
     model.showCurrent(domain.descriptor.defaultStatus);
     const snaps = snapshots(model.scenes, model.getState());
@@ -201,6 +234,27 @@
         btn('Iterate', 'violet', 'Iterate over all copies of each element in ascending order', () => run('iterate'), whenEmpty, emptyHint),
         btn('Clear', 'indigo', 'Clear bag (first/last = null, size = 0) with GC', () => run('clear'), whenEmpty, emptyHint),
         btn('Random', 'indigo', 'Generate random sorted elements with occurrences', () => run('random')),
+        {
+          type: 'preset',
+          ref: 'preset',
+          id: 'sortedlinkedbag-preset-select',
+          presets: PRESETS,
+          onSelect: preset => {
+            if (engine.isBusy()) return false;
+            const prev = getState();
+            const nextState = buildBagState(preset);
+            const model = domain.createModel(nextState);
+            model.showCurrent(`Loaded preset "${preset.name}".`);
+            const stateOut = model.getState();
+            engine.runOperation(snapshots(model.scenes, stateOut), {
+              instant: true,
+              recordHistory: true,
+              prevStateForHistory: prev,
+              nextState: stateOut,
+              logText: `Preset "${preset.name}"`
+            });
+          }
+        },
         { type: 'instant', onChange: checked => { instant = checked; } },
         { type: 'divider' },
         { type: 'undo', appId: 'sortedlinkedbag', title: 'Undo the last modification (Ctrl+Z)' }

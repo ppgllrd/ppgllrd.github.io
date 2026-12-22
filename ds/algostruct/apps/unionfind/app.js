@@ -100,7 +100,6 @@
         if (!toolbar || !st) return;
         const sizeEl = toolbar.refs?.size?.select;
         const stratEl = toolbar.refs?.strategy?.select;
-        const presetEl = toolbar.refs?.preset?.select;
         const compCb = toolbar.refs?.compress?.checkbox;
 
         if (sizeEl && sizeEl.value !== String(st.n)) {
@@ -108,9 +107,6 @@
         }
         if (stratEl && stratEl.value !== st.strategy) {
           stratEl.value = st.strategy;
-        }
-        if (presetEl && st.presetId && st.presetId !== 'random' && presetEl.value !== st.presetId) {
-          presetEl.value = st.presetId;
         }
         if (compCb && compCb.checked !== Boolean(st.pathCompression)) {
           compCb.checked = Boolean(st.pathCompression);
@@ -225,7 +221,6 @@
         sizeOptions.push({ value: String(n), label: String(n) });
       }
       const strategyOptions = domain.STRATEGIES.map(s => ({ value: s.id, label: s.label }));
-      const presetOptions = domain.PRESETS.map(p => ({ value: p.id, label: p.name }));
 
       toolbar = ui.createToolbarFromSchema(
         [
@@ -313,14 +308,15 @@
           { type: 'divider' },
           {
             ref: 'preset',
-            type: 'select',
+            type: 'preset',
             id: 'uf-preset-select',
             label: 'Preset',
             className: 'w-select-md',
-            value: 'sample',
-            options: presetOptions,
+            value: domain.PRESETS[0].id,
+            presets: domain.PRESETS,
             title: 'Load a prebuilt Union-Find forest.',
-            onChange: val => execute('preset', val)
+            getSignature: st => (st ? { presetId: st.presetId, n: st.n, parent: st.parent } : null),
+            onSelect: preset => execute('preset', preset.id)
           },
           {
             ref: 'random',

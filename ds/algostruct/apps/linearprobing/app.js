@@ -4,10 +4,18 @@
   const ui = AlgoStruct.ui;
   const linearprobing = AlgoStruct.domains.linearprobing;
 
+  const PRESETS = [
+    { id: 'cluster', name: 'Cluster Sample (5)', cap: 11, lf: 0.5, keys: ['12', '5','18', '23','34'] },
+    { id: 'wrap', name: 'Wrap-Around (Cap 7)', cap: 7, lf: 0.75, keys: ['6', '13', '20', '27', '5'] },
+    { id: 'rehash', name: 'Auto-Rehash (Cap 7)', cap: 7, lf: 0.5, keys: ['10', '17', '24', '31', '38', '45'] },
+    { id: 'words', name: 'String Keys (Cap 11)', cap: 11, lf: 0.65, keys: ['cat', 'dog', 'fox', 'ant', 'bee', 'owl'] }
+  ];
+
   function buildInitialLP() {
-    const ht = new linearprobing.LinearProbingHashTable(11, 0.5);
+    const p0 = PRESETS[0];
+    const ht = new linearprobing.LinearProbingHashTable(p0.cap, p0.lf);
     const silent = { emit() {} };
-    for (const k of ['12', '23', '34', '5', '16']) {
+    for (const k of p0.keys) {
       ht.insert(k, silent);
     }
     const initState = ht.getSnapshotData();
@@ -210,6 +218,25 @@
         });
       };
 
+      const handlePreset = preset => {
+        if (!preset || engine.isBusy()) return false;
+        const prevState = linearprobing.cloneTableState(getState());
+        const ht = new linearprobing.LinearProbingHashTable(preset.cap, preset.lf);
+        const rec = new core.TraceRecorder(
+          ht.getSnapshotData(),
+          linearprobing.emptyLPMeta(),
+          `Loading preset "${preset.name}"...`
+        );
+        for (const k of preset.keys) ht.insert(k, rec);
+        engine.runOperation(rec.snapshots, {
+          nextState: ht.getSnapshotData(),
+          instant,
+          recordHistory: true,
+          prevStateForHistory: prevState,
+          logText: `Preset: ${preset.name}`
+        });
+      };
+
       const handleReconfigure = newCap => {
         if (engine.isBusy()) return;
         const prevState = linearprobing.cloneTableState(getState());
@@ -302,6 +329,13 @@
         title: 'Iterate over all active keys using currentIndex and yielded',
         onClick: handleIterate
       });
+      const presetCtrl = ui.createPresetControl({
+        id: 'lp-preset-select',
+        presets: PRESETS,
+        value: PRESETS[0].id,
+        getState,
+        onSelect: handlePreset
+      });
       const randomBtn = ui.createBtn({
         label: 'Random',
         color: 'amber',
@@ -341,6 +375,7 @@
         searchBtn,
         iterateBtn,
         ui.createDivider(),
+        presetCtrl.wrapper,
         randomBtn,
         capCtrl.wrapper,
         lfCtrl.wrapper,
@@ -362,6 +397,7 @@
         },
         update({ isBusy, canUndo, domainState }) {
           for (const c of actionControls) c.disabled = isBusy;
+          presetCtrl.sync(domainState, isBusy);
           const isEmpty = !(domainState?.size > 0);
           const emptyHint = 'Disabled: the hash table is empty.';
           ui.setBtnAvailability(deleteBtn, isBusy, isEmpty, emptyHint);

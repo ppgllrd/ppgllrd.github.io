@@ -24,6 +24,20 @@
     return snapshots(recorder);
   }
 
+  const PRESETS = Object.freeze([
+    { id: 'sample', name: 'Sample [7, 1, 9]', values: [7, 1, 9] },
+    { id: 'tower', name: 'Deep Stack', values: [50, 40, 30, 20, 10] },
+    { id: 'pair', name: 'Two Elements', values: [14, 28] },
+    { id: 'single', name: 'Single Element', values: [14] },
+    { id: 'empty', name: 'Empty Stack', values: [] }
+  ]);
+
+  function stateFromPreset(preset) {
+    const vals = preset?.values || [];
+    if (!vals.length) return stack.EMPTY_STATE;
+    return new stack.LinkedStackState(vals.map(value => new stack.StackItem(value)));
+  }
+
   function randomState(rng = Math.random) {
     const count = 2 + Math.floor(rng() * 4);
     const values = core.pickUniqueInts(count, 1, 9, rng);
@@ -37,8 +51,7 @@
     initialViewOpts: {},
     viewOptionDefs: [],
     buildInitial() {
-      const rng = core.createSeededRng(core.resolveInitialSeed('linkedstack'));
-      const state = randomState(rng);
+      const state = stateFromPreset(PRESETS[0]);
       return { state, snapshots: idle(state, 'Visualization only: a sample LinkedStack is displayed.', true) };
     },
     undo: {
@@ -117,6 +130,19 @@
         { type: 'button', label: 'Top', color: 'violet', title: 'Read the top element', onClick: () => run('getTop', [], n => n !== null ? `Top -> ${n}` : null), isDisabled: whenEmpty, disabledTitle: 'Disabled: the stack is empty.' },
         { type: 'button', label: 'Empty', color: 'amber', title: 'Create a new empty stack', onClick: () => replace(stack.EMPTY_STATE, 'A new empty stack has top = null and size = 0.', 'Empty stack') },
         { type: 'button', label: 'Clear', color: 'slate', title: 'Clear the stack', onClick: () => run('clear', [], 'Clear stack'), isDisabled: whenEmpty, disabledTitle: 'Disabled: the stack is already empty.' },
+        {
+          type: 'preset',
+          ref: 'preset',
+          id: 'linkedstack-preset-select',
+          presets: PRESETS,
+          onSelect: preset =>
+            replace(
+              stateFromPreset(preset),
+              `Loaded preset "${preset.name}".`,
+              `Preset "${preset.name}"`,
+              true
+            )
+        },
         {
           type: 'button', label: 'Build Random', color: 'amber', title: 'Build a random stack',
           onClick: () => {

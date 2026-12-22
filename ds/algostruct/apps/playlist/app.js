@@ -3,9 +3,23 @@
   const ui = AlgoStruct.ui;
   const playlist = AlgoStruct.domains.playlist;
 
+  const PRESETS = Object.freeze([
+    { id: 'sample', name: 'Sample (Aurora, Coda, Echo)', songs: ['Aurora', 'Coda', 'Echo'], playingIdx: 0 },
+    { id: 'sorted', name: 'Alphabetical (5 tracks)', songs: ['Aurora', 'Drift', 'Echo', 'Nova', 'Vesper'], playingIdx: 2 },
+    { id: 'unsorted', name: 'Mixed Queue (4 tracks)', songs: ['Pulse', 'Aurora', 'Zenith', 'Echo'], playingIdx: 1 },
+    { id: 'single', name: 'Single Track (Solo)', songs: ['Solo'], playingIdx: 0 },
+    { id: 'empty', name: 'Empty Playlist', songs: [], playingIdx: -1 }
+  ]);
+
+  function buildPlaylistState(preset) {
+    const items = (preset?.songs || []).map(name => new playlist.SongNode(name));
+    if (!items.length) return playlist.EMPTY_PLAYLIST;
+    const pIdx = Math.max(0, Math.min(items.length - 1, preset.playingIdx ?? 0));
+    return new playlist.PlayListState(items, items[pIdx]?.id ?? null);
+  }
+
   function buildInitialPlayList() {
-    const items = ['Aurora', 'Coda', 'Echo'].map(name => new playlist.SongNode(name));
-    const state = new playlist.PlayListState(items, items[0]?.id ?? null);
+    const state = buildPlaylistState(PRESETS[0]);
     const trace = playlist.createPlayListTrace(state);
     trace.visual(playlist.descriptor.defaultStatus, { statsState: state });
     return { state, snapshots: trace.snapshots };
@@ -247,6 +261,28 @@
         });
       };
 
+      const handlePreset = preset => {
+        if (engine.isBusy()) return false;
+        const domainState = getState();
+        const nextState = buildPlaylistState(preset);
+        const tr = playlist.createPlayListTrace(nextState);
+        tr.visual(`Loaded preset "${preset.name}".`, { statsState: nextState });
+        engine.runOperation(tr.snapshots, {
+          nextState,
+          instant: true,
+          recordHistory: true,
+          prevStateForHistory: domainState,
+          logText: `Preset "${preset.name}"`
+        });
+      };
+
+      const presetCtrl = ui.createPresetControl({
+        presets: PRESETS,
+        id: 'playlist-preset-select',
+        getState,
+        onSelect: handlePreset
+      });
+
       const insertFrontBtn = ui.createBtn({
         label: 'Insert front',
         color: 'emerald',
@@ -380,6 +416,7 @@
         nextBtn,
         playingBtn,
         ui.createDivider(),
+        presetCtrl.wrapper,
         printBtn,
         sortBtn,
         delAllBtn,
@@ -433,6 +470,7 @@
                 : 'Disabled: playlist is already sorted alphabetically.'
           );
           ui.setBtnAvailability(delAllBtn, isBusy, isEmpty, 'Disabled: the playlist is already empty.');
+          presetCtrl.sync(domainState, isBusy);
           undoBtn.disabled = isBusy || !canUndo;
         }
       };

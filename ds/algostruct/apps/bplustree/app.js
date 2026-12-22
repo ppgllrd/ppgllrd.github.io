@@ -7,8 +7,35 @@
   const createRecorder = (state, text = '') =>
     new core.TraceRecorder(state, domain.emptyMeta(), text, 0, { getLayoutKey: s => s });
 
+  const STRUCTURE_PRESETS = [
+    {
+      id: 'initial',
+      name: 'Sample (m=4, 12)',
+      order: domain.PRESETS.initial.order,
+      values: domain.PRESETS.initial.values
+    },
+    {
+      id: 'cascade-m3',
+      name: 'Cascade Growth (m=3)',
+      order: 3,
+      values: [10, 20, 30, 40, 50, 60, 70, 80, 90]
+    },
+    {
+      id: 'wide-m5',
+      name: 'Wide Leaves (m=5)',
+      order: 5,
+      values: [15, 30, 45, 60, 75, 10, 20, 40, 50, 70, 85, 95]
+    },
+    {
+      id: 'dense-m4',
+      name: 'Interleaved (m=4)',
+      order: 4,
+      values: [50, 15, 85, 30, 65, 5, 40, 75, 22, 58, 92]
+    }
+  ];
+
   function buildInitial() {
-    const preset = domain.PRESETS.initial;
+    const preset = STRUCTURE_PRESETS[0];
     const state = domain.buildFromValues(preset.values, preset.order, domain.NATURAL_INT_COMPARATOR);
     const rec = createRecorder(state, domain.descriptor.defaultStatus);
     return { state, snapshots: rec.snapshots };
@@ -272,6 +299,23 @@
         });
       };
 
+      const handleStructurePreset = preset => {
+        if (!preset || engine.isBusy()) return false;
+        const domainState = getState();
+        const tree = new domain.BPlusTree(null, preset.order, domain.NATURAL_INT_COMPARATOR);
+        const rec = createRecorder(tree._snap(), `Loading preset "${preset.name}"...`);
+        for (const v of preset.values) tree.insert(v, rec);
+        const nextState = tree._snap();
+        syncOrderSelect(nextState);
+        engine.runOperation(rec.snapshots, {
+          nextState,
+          instant,
+          recordHistory: true,
+          prevStateForHistory: domainState,
+          logText: `Preset: ${preset.name} (m=${preset.order})`
+        });
+      };
+
       const handleClear = () => {
         if (engine.isBusy()) return;
         const domainState = getState();
@@ -365,6 +409,13 @@
         title: 'Generate a random 14-key B+ tree using current order',
         onClick: handleRandom
       });
+      const presetCtrl = ui.createPresetControl({
+        id: 'bplus-preset-select',
+        presets: STRUCTURE_PRESETS,
+        value: STRUCTURE_PRESETS[0].id,
+        getState,
+        onSelect: handleStructurePreset
+      });
       const instantCtrl = ui.createInstantToggle({
         checked: false,
         onChange: v => {
@@ -415,6 +466,7 @@
         demoMerge,
         demoRange,
         ui.createDivider(),
+        presetCtrl.wrapper,
         randomBtn,
         instantCtrl.wrapper,
         ui.createDivider(),
@@ -435,6 +487,7 @@
           syncOrderSelect(domainState);
           for (const b of actionButtons) b.disabled = isBusy;
           orderSelect.select.disabled = isBusy;
+          presetCtrl.sync(domainState, isBusy);
           const isEmpty = !domain.getRoot(domainState);
           const emptyHint = 'Disabled: the tree is empty.';
           ui.setBtnAvailability(deleteBtn, isBusy, isEmpty, emptyHint);

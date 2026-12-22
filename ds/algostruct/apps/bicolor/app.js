@@ -76,7 +76,7 @@
       let toolbar = null;
       let lastGraphKey = null;
 
-      const initGraph = domain.getPreset('bipartiteSample');
+      const initGraph = domain.getPreset('bipartiteSample1');
       const initVerts = gt.getVertexIds(initGraph);
 
       const syncControls = st => {
@@ -87,9 +87,7 @@
         const methodEl = toolbar.refs?.method?.select;
         const sourceEl = toolbar.refs?.source?.select;
 
-        if (presetEl && st.presetId !== 'random' && presetEl.value !== st.presetId) {
-          presetEl.value = st.presetId;
-        }
+        ui.syncPresetSelect?.(presetEl, st.presetId === 'random' ? '__custom__' : st.presetId);
         if (methodEl && methodEl.value !== st.method) {
           methodEl.value = st.method;
         }
@@ -113,7 +111,7 @@
         let forceInstant = false;
 
         if (action === 'preset') {
-          const nextId = overrideVal || toolbar?.refs?.preset?.select?.value || 'bipartiteSample';
+          const nextId = overrideVal || toolbar?.refs?.preset?.select?.value || 'bipartiteSample1';
           scenes = model.selectPreset(nextId);
           isMutating = true;
           forceInstant = true;

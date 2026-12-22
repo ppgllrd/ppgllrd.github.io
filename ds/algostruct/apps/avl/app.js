@@ -7,10 +7,18 @@
   const createAVLRecorder = (state, text = '') =>
     new core.TraceRecorder(state, avl.emptyAVLMeta(), text, 0, { getLayoutKey: s => s });
 
+  const PRESETS = [
+    { id: 'sample', name: 'Sample (8)', values: [30, 15, 45, 10, 5,25,20,0] },
+    { id: 'fibonacci', name: 'Fibonacci AVL (8)', values: [1, 2, 3, 5, 8, 13, 21, 34] },
+    { id: 'ascending', name: 'Sorted Ascending (8)', values: [10, 20, 30, 40, 50, 60, 70, 80] },
+    { id: 'descending', name: 'Sorted Descending (8)', values: [80,70,60,50,40,30,20,10] },
+    { id: 'zigzag', name: 'Zig-Zag Rotations (7)', values: [50, 10, 40, 20, 35, 25, 30] }
+  ];
+
   function buildInitialAVL() {
     const tree = new avl.AVLTree(null);
     const silent = { emit() {} };
-    for (const v of [30, 15, 45, 10, 25]) tree.insert(v, silent);
+    for (const v of PRESETS[0].values) tree.insert(v, silent);
     const rec = createAVLRecorder(tree.root, avl.descriptor.defaultStatus);
     return { state: tree.root, snapshots: rec.snapshots };
   }
@@ -158,6 +166,21 @@
         });
       };
 
+      const handlePreset = preset => {
+        if (!preset || engine.isBusy()) return false;
+        const domainState = getState();
+        const tree = new avl.AVLTree(null);
+        const recorder = createAVLRecorder(null, `Loading preset "${preset.name}"...`);
+        for (const v of preset.values) tree.insert(v, recorder);
+        engine.runOperation(recorder.snapshots, {
+          nextState: tree.root,
+          instant,
+          recordHistory: true,
+          prevStateForHistory: domainState,
+          logText: `Preset: ${preset.name} (${preset.values.join(', ')})`
+        });
+      };
+
       const handleClear = () => {
         if (engine.isBusy()) return;
         const domainState = getState();
@@ -253,6 +276,13 @@
         title: 'Generate a random 12-node AVL tree',
         onClick: handleRandom
       });
+      const presetCtrl = ui.createPresetControl({
+        id: 'avl-preset-select',
+        presets: PRESETS,
+        initialValue: PRESETS[0].id,
+        getState,
+        onSelect: handlePreset
+      });
       const instantCtrl = ui.createInstantToggle({
         checked: false,
         onChange: v => {
@@ -281,6 +311,7 @@
         demoRL,
         /* demoDel */
         ui.createDivider(),
+        presetCtrl.wrapper,
         randomBtn,
         instantCtrl.wrapper,
         ui.createDivider(),
@@ -298,6 +329,7 @@
         },
         update({ isBusy, canUndo, domainState }) {
           for (const b of actionButtons) b.disabled = isBusy;
+          presetCtrl.sync(domainState, isBusy);
           const isEmpty = !domainState;
           const emptyHint = 'Disabled: the tree is empty.';
           ui.setBtnAvailability(deleteBtn, isBusy, isEmpty, emptyHint);

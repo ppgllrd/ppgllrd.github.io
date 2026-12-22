@@ -31,8 +31,8 @@
       ]
     },
     {
-      id: 'exam',
-      name: 'Exam Swap (A–D)',
+      id: 'swap',
+      name: 'Swap (A–D)',
       vertices: ['A', 'B', 'C', 'D'],
       positions: {
         A: { x: 0.22, y: 0.24 },

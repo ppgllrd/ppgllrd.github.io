@@ -101,9 +101,7 @@
         const sourceEl = toolbar.refs?.source?.select;
         const destEl = toolbar.refs?.dest?.select;
 
-        if (presetEl && st.presetId !== 'random' && presetEl.value !== st.presetId) {
-          presetEl.value = st.presetId;
-        }
+        ui.syncPresetSelect?.(presetEl, st.presetId === 'random' ? '__custom__' : st.presetId);
 
         const sig = `${st.presetId}:${verts.join(',')}`;
         if (lastGraphSig !== sig) {

@@ -3,8 +3,26 @@
   const ui = AlgoStruct.ui;
   const arraylist = AlgoStruct.domains.arraylist;
 
+  const PRESETS = Object.freeze([
+    { id: 'sample', name: 'Sample [4, 7, 2, 9] (Cap 6)', values: [4, 7, 2, 9], capacity: 6 },
+    { id: 'full', name: 'Full List [10..50] (Cap 5)', values: [10, 20, 30, 40, 50], capacity: 5 },
+    { id: 'sorted', name: 'Ascending [3, 6, 9, 12, 15] (Cap 8)', values: [3, 6, 9, 12, 15], capacity: 8 },
+    { id: 'single', name: 'Single Element [42] (Cap 4)', values: [42], capacity: 4 },
+    { id: 'empty', name: 'Empty (Cap 6)', values: [], capacity: 6 }
+  ]);
+
+  function buildListState(preset) {
+    const values = [...(preset.values || [])];
+    const cap = Math.max(1, preset.capacity ?? 6, values.length);
+    return {
+      values,
+      capacity: cap,
+      storage: [...values]
+    };
+  }
+
   function buildInitialArrayList() {
-    const state = arraylist.createSampleState(6);
+    const state = buildListState(PRESETS[0]);
     const model = new arraylist.ArrayListModel(state);
     return {
       state,
@@ -232,6 +250,29 @@
         });
       };
 
+      const handlePreset = preset => {
+        if (engine.isBusy()) return false;
+        const prev = getState();
+        const nextState = buildListState(preset);
+        capCtrl.input.value = String(nextState.capacity);
+        const model = new arraylist.ArrayListModel(nextState);
+        const snap = model.buildIdleSnapshot(`Loaded preset "${preset.name}".`);
+        engine.runOperation([snap], {
+          instant: true,
+          recordHistory: true,
+          prevStateForHistory: prev,
+          nextState,
+          logText: `Preset "${preset.name}"`
+        });
+      };
+
+      const presetCtrl = ui.createPresetControl({
+        presets: PRESETS,
+        id: 'arraylist-preset-select',
+        getState,
+        onSelect: handlePreset
+      });
+
       const appendBtn = ui.createBtn({
         label: 'Append',
         color: 'emerald',
@@ -314,6 +355,7 @@
         deleteBtn,
         iterateBtn,
         ui.createDivider(),
+        presetCtrl.wrapper,
         newBtn,
         clearBtn,
         randomBtn,
@@ -341,6 +383,7 @@
           ui.setBtnAvailability(deleteBtn, isBusy, isEmpty, emptyHint);
           ui.setBtnAvailability(iterateBtn, isBusy, isEmpty, emptyHint);
           ui.setBtnAvailability(clearBtn, isBusy, isEmpty, 'Disabled: the ArrayList is already empty.');
+          presetCtrl.sync(domainState, isBusy);
           undoBtn.disabled = isBusy || !canUndo;
         }
       };

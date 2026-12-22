@@ -3,8 +3,34 @@
   const ui = AlgoStruct.ui;
   const arraydeque = AlgoStruct.domains.arraydeque;
 
+  const PRESETS = Object.freeze([
+    { id: 'contiguous', name: 'Contiguous [12, 24, 36] (Cap 6)', values: [12, 24, 36], first: 1, capacity: 6 },
+    { id: 'wrapped', name: 'Wrapped [5, 9, 7, 2] (Cap 6)', values: [5, 9, 7, 2], first: 4, capacity: 6 },
+    { id: 'fullWrapped', name: 'Full Wrapped (Cap 5)', values: [15, 25, 35, 45, 55], first: 3, capacity: 5 },
+    { id: 'single', name: 'Single Element [42] (Cap 6)', values: [42], first: 2, capacity: 6 },
+    { id: 'empty', name: 'Empty (Cap 6)', values: [], first: 0, capacity: 6 }
+  ]);
+
+  function buildDequeState(preset) {
+    const cap = Math.max(1, preset.capacity ?? 6);
+    const vals = preset.values || [];
+    if (!vals.length) return arraydeque.createEmptyState(cap);
+    const first = ((preset.first ?? 0) % cap + cap) % cap;
+    const storage = Array(cap).fill(null);
+    vals.forEach((v, k) => {
+      storage[(first + k) % cap] = v;
+    });
+    return {
+      capacity: cap,
+      storage,
+      first,
+      last: (first + vals.length - 1) % cap,
+      size: vals.length
+    };
+  }
+
   function buildInitialArrayDeque() {
-    const state = arraydeque.createSampleState(6);
+    const state = buildDequeState(PRESETS[0]);
     const model = new arraydeque.ArrayDequeModel(state);
     return {
       state,
@@ -210,6 +236,29 @@
         });
       };
 
+      const handlePreset = preset => {
+        if (engine.isBusy()) return false;
+        const prev = getState();
+        const nextState = buildDequeState(preset);
+        capCtrl.input.value = String(nextState.capacity);
+        const model = new arraydeque.ArrayDequeModel(nextState);
+        const snap = model.buildIdleSnapshot(`Loaded preset "${preset.name}".`);
+        engine.runOperation([snap], {
+          instant: true,
+          recordHistory: true,
+          prevStateForHistory: prev,
+          nextState,
+          logText: `Preset "${preset.name}"`
+        });
+      };
+
+      const presetCtrl = ui.createPresetControl({
+        presets: PRESETS,
+        id: 'arraydeque-preset-select',
+        getState,
+        onSelect: handlePreset
+      });
+
       const prependBtn = ui.createBtn({
         label: 'Prepend',
         color: 'emerald',
@@ -310,6 +359,7 @@
         emptyCheckBtn,
         sizeBtn,
         ui.createDivider(),
+        presetCtrl.wrapper,
         newEmptyBtn,
         clearBtn,
         randomBtn,
@@ -335,6 +385,7 @@
           ui.setBtnAvailability(delFirstBtn, isBusy, isEmpty, emptyHint);
           ui.setBtnAvailability(delLastBtn, isBusy, isEmpty, emptyHint);
           ui.setBtnAvailability(clearBtn, isBusy, isEmpty, 'Disabled: the deque is already empty.');
+          presetCtrl.sync(domainState, isBusy);
           undoBtn.disabled = isBusy || !canUndo;
         }
       };

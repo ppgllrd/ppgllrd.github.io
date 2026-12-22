@@ -35,10 +35,10 @@ function loadAppFromHtml(appId) {
   return globalThis.AlgoStruct;
 }
 
-test('all 57 apps load semanticScene.js, normalize via registerApp, expose handlesInterpolation: true, and eliminate per-app performUndo', () => {
+test('all 59 apps load semanticScene.js, normalize via registerApp, expose handlesInterpolation: true, and eliminate per-app performUndo', () => {
   const base = loadAlgoStruct([]);
   const catalog = base.CATALOG;
-  assert.equal(catalog.length, 57, 'Expected 57 apps in AlgoStruct.CATALOG');
+  assert.equal(catalog.length, 59, 'Expected 59 apps in AlgoStruct.CATALOG');
 
   for (const entry of catalog) {
     const html = fs.readFileSync(path.join(ROOT_DIR, `${entry.id}.html`), 'utf8');

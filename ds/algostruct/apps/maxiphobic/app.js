@@ -4,10 +4,17 @@
   const ui = AlgoStruct.ui;
   const maxiphobic = AlgoStruct.domains.maxiphobic;
 
+  const PRESETS = Object.freeze([
+    { id: 'sample', name: 'Sample (7 nodes)', values: [5, 18, 12, 3,30, 25,22,] },
+    { id: 'balanced', name: 'Weight-Balanced (9 nodes)', values: [20, 10, 30, 5, 15, 25, 35, 2, 12] },
+    { id: 'ascending', name: 'Ascending [8..64]', values: [8, 16, 24, 32, 40, 48, 56, 64] },
+    { id: 'descending', name: 'Descending (Root Swaps)', values: [64, 52, 44, 36, 28, 18, 9] }
+  ]);
+
   function buildInitialMaxiphobic() {
     const model = new maxiphobic.MaxiphobicHeapModel(null);
     const silent = { emit() {} };
-    for (const v of [5, 18, 12, 30, 25, 40]) {
+    for (const v of PRESETS[0].values) {
       model.insert(v, silent);
     }
     const initState = maxiphobic.makeMaxiState(model.root ? [model.root] : [], [0], model.root);
@@ -327,6 +334,38 @@
         }
       };
 
+      const handlePreset = preset => {
+        if (engine.isBusy()) return false;
+        const prevRoot = maxiphobic.extractHeapRoot(getState());
+        const model = new maxiphobic.MaxiphobicHeapModel(null);
+        const rec = new core.TraceRecorder(
+          maxiphobic.makeMaxiState([], [], null),
+          maxiphobic.emptyMaxiMeta(),
+          `Loading preset "${preset.name}"...`
+        );
+        for (const val of preset.values) {
+          model.insert(val, rec, `Insert ${val}: `);
+        }
+        maxiphobic.emitMaxiSnapshot(rec, model.root ? [model.root] : [], {
+          statsRoot: model.root,
+          text: `Preset "${preset.name}" ready.`
+        });
+        engine.runOperation(rec.snapshots, {
+          nextState: maxiphobic.makeMaxiState(model.root ? [model.root] : [], [0], model.root),
+          instant,
+          recordHistory: true,
+          prevStateForHistory: prevRoot,
+          logText: `Preset "${preset.name}" (${preset.values.join(', ')})`
+        });
+      };
+
+      const presetCtrl = ui.createPresetControl({
+        presets: PRESETS,
+        id: 'maxiphobic-preset-select',
+        getState,
+        onSelect: handlePreset
+      });
+
       const insertBtn = ui.createBtn({
         label: 'Insert',
         color: 'emerald',
@@ -387,6 +426,7 @@
         ui.createDivider(),
         mergeBtn,
         ui.createDivider(),
+        presetCtrl.wrapper,
         randomBuildBtn,
         bottomUpBtn,
         instantCtrl.wrapper,
@@ -410,6 +450,7 @@
           ui.setBtnAvailability(deleteBtn, isBusy, isEmpty, emptyHint);
           ui.setBtnAvailability(minBtn, isBusy, isEmpty, emptyHint);
           ui.setBtnAvailability(clearBtn, isBusy, isEmpty, 'Disabled: the heap is already empty.');
+          presetCtrl.sync(domainState, isBusy);
           undoBtn.disabled = isBusy || !canUndo;
         }
       };

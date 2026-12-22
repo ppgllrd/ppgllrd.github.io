@@ -3,8 +3,35 @@
   const ui = AlgoStruct.ui;
   const arrayqueue = AlgoStruct.domains.arrayqueue;
 
+  const PRESETS = Object.freeze([
+    { id: 'contiguous', name: 'Contiguous [11, 22, 33] (Cap 6)', values: [11, 22, 33], first: 0, capacity: 6 },
+    { id: 'index2', name: 'Starts at index 2 [11, 22, 33] (Cap 6)', values: [11, 22, 33], first: 2, capacity: 6 },
+    { id: 'wrapped', name: 'Wrapped [5, 9, 7, 2] (Cap 6)', values: [5, 9, 7, 2], first: 4, capacity: 6 },
+    { id: 'fullWrapped', name: 'Full Wrapped (Cap 5)', values: [10, 20, 30, 40, 50], first: 2, capacity: 5 },
+    { id: 'nearWrap', name: 'Near Wrap-Around (Cap 6)', values: [8, 14], first: 5, capacity: 6 },
+    { id: 'empty', name: 'Empty (Cap 6)', values: [], first: 0, capacity: 6 }
+  ]);
+
+  function buildQueueState(preset) {
+    const cap = Math.max(1, preset.capacity ?? 6);
+    const vals = preset.values || [];
+    if (!vals.length) return arrayqueue.createEmptyState(cap);
+    const first = ((preset.first ?? 0) % cap + cap) % cap;
+    const storage = Array(cap).fill(null);
+    vals.forEach((v, k) => {
+      storage[(first + k) % cap] = v;
+    });
+    return {
+      capacity: cap,
+      storage,
+      first,
+      last: (first + vals.length - 1) % cap,
+      size: vals.length
+    };
+  }
+
   function buildInitialArrayQueue() {
-    const state = arrayqueue.createSampleState(6);
+    const state = buildQueueState(PRESETS[0]);
     const model = new arrayqueue.ArrayQueueModel(state);
     return {
       state,
@@ -186,6 +213,29 @@
         });
       };
 
+      const handlePreset = preset => {
+        if (engine.isBusy()) return false;
+        const prev = getState();
+        const nextState = buildQueueState(preset);
+        capCtrl.input.value = String(nextState.capacity);
+        const model = new arrayqueue.ArrayQueueModel(nextState);
+        const snap = model.buildIdleSnapshot(`Loaded preset "${preset.name}".`);
+        engine.runOperation([snap], {
+          instant: true,
+          recordHistory: true,
+          prevStateForHistory: prev,
+          nextState,
+          logText: `Preset "${preset.name}"`
+        });
+      };
+
+      const presetCtrl = ui.createPresetControl({
+        presets: PRESETS,
+        id: 'arrayqueue-preset-select',
+        getState,
+        onSelect: handlePreset
+      });
+
       const enqueueBtn = ui.createBtn({
         label: 'Enqueue',
         color: 'emerald',
@@ -253,6 +303,7 @@
         emptyCheckBtn,
         sizeBtn,
         ui.createDivider(),
+        presetCtrl.wrapper,
         newEmptyBtn,
         clearBtn,
         randomBtn,
@@ -276,6 +327,7 @@
           ui.setBtnAvailability(firstBtn, isBusy, isEmpty, emptyHint);
           ui.setBtnAvailability(dequeueBtn, isBusy, isEmpty, emptyHint);
           ui.setBtnAvailability(clearBtn, isBusy, isEmpty, 'Disabled: the queue is already empty.');
+          presetCtrl.sync(domainState, isBusy);
           undoBtn.disabled = isBusy || !canUndo;
         }
       };

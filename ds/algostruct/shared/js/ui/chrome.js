@@ -186,6 +186,11 @@
       label: 'Del',
       title: 'Cluster repair strategy when deleting a key.',
       className: 'w-select-md'
+    }),
+    selectPreset: Object.freeze({
+      label: 'Preset',
+      title: 'Load a preset configuration.',
+      className: 'w-select-md'
     })
   });
 
@@ -245,7 +250,7 @@
       className = '',
       onChange
     } = resolveEntrySpec(rawSpec);
-    const select = el(
+    const select = ui.el(
       'select',
       {
         id,
@@ -253,7 +258,7 @@
         className: `select-input ${className}`.trim()
       },
       options.map(opt =>
-        el('option', {
+        ui.el('option', {
           value: opt.value,
           textContent: opt.label
         })
@@ -261,14 +266,203 @@
     );
     if (value !== undefined) select.value = String(value);
     if (onChange) {
-      select.addEventListener('change', () => onChange(select.value));
+      select.addEventListener?.('change', () => onChange(select.value));
     }
-    const labelEl = el(
+    const labelEl = ui.el(
       'label',
       { className: 'input-group', for: id, title },
-      [el('span', { textContent: label }), select]
+      [ui.el('span', { textContent: label }), select]
     );
     return { wrapper: labelEl, select };
+  };
+
+  ui.createPresetControl = function createPresetControl({
+    presets = [],
+    id,
+    label = 'Preset',
+    title = 'Load a preset configuration.',
+    className = 'w-select-md',
+    value,
+    initialValue: initialValueOpt,
+    getState,
+    getSignature,
+    onSelect
+  } = {}) {
+    const initialValue =
+      value !== undefined
+        ? String(value)
+        : initialValueOpt !== undefined
+          ? String(initialValueOpt)
+          : (presets[0]?.id ?? '');
+    let initialized = false;
+    let activePresetId = initialValue;
+    let expectedRef = null;
+    let expectedKey = null;
+    let pendingPresetId = null;
+    let lastCheckedRef = Symbol('unset');
+    let customOpt = null;
+
+    const ensureCustomOption = selectEl => {
+      if (customOpt || !selectEl || typeof selectEl.appendChild !== 'function') return;
+      customOpt = ui.el('option', {
+        value: '__custom__',
+        textContent: 'Custom',
+        disabled: true,
+        hidden: true
+      });
+      selectEl.appendChild(customOpt);
+    };
+
+    const serializeState = st => {
+      const target = typeof getSignature === 'function' ? getSignature(st) : st;
+      if (target === undefined) return undefined;
+      if (target === null) return 'null';
+      try {
+        const seen = new WeakSet();
+        return JSON.stringify(target, (key, val) => {
+          if (key === 'parent') return undefined;
+          if (val && typeof val === 'object') {
+            if (seen.has(val)) return '[Circular]';
+            seen.add(val);
+          }
+          return val;
+        });
+      } catch {
+        return null;
+      }
+    };
+
+    const ctrl = ui.createSelect({
+      preset: 'selectPreset',
+      id,
+      label,
+      title,
+      className,
+      value: initialValue,
+      options: presets.map(p => ({ value: p.id, label: p.name })),
+      onChange: val => {
+        if (val === '__custom__') return;
+        const found = presets.find(p => p.id === val);
+        if (!found) return;
+        pendingPresetId = found.id;
+        const prevRef = typeof getState === 'function' ? getState() : undefined;
+        const prevKey = prevRef !== undefined ? serializeState(prevRef) : null;
+        const result = onSelect?.(found);
+        if (result === false) {
+          pendingPresetId = null;
+          ctrl.select.value = activePresetId || '__custom__';
+          return;
+        }
+        const nextRef = typeof getState === 'function' ? getState() : undefined;
+        if (
+          nextRef !== undefined &&
+          (nextRef !== prevRef || serializeState(nextRef) !== prevKey || activePresetId !== found.id)
+        ) {
+          activePresetId = found.id;
+          expectedRef = nextRef;
+          expectedKey = serializeState(nextRef);
+          lastCheckedRef = nextRef;
+          pendingPresetId = null;
+          ctrl.select.value = found.id;
+        }
+      }
+    });
+
+    ensureCustomOption(ctrl.select);
+
+    function sync(domainState, isBusy = false) {
+      if (isBusy) {
+        if (pendingPresetId) ctrl.select.value = pendingPresetId;
+        ctrl.select.disabled = true;
+        return;
+      }
+      ctrl.select.disabled = false;
+      if (domainState === undefined) return;
+      if (!initialized) {
+        initialized = true;
+        expectedRef = domainState;
+        expectedKey = serializeState(domainState);
+        lastCheckedRef = domainState;
+        ctrl.select.value = initialValue;
+        return;
+      }
+      if (pendingPresetId) {
+        activePresetId = pendingPresetId;
+        expectedRef = domainState;
+        expectedKey = serializeState(domainState);
+        lastCheckedRef = domainState;
+        pendingPresetId = null;
+        ctrl.select.value = activePresetId;
+        return;
+      }
+      if (domainState === lastCheckedRef) return;
+      lastCheckedRef = domainState;
+      if (domainState === expectedRef) {
+        if (activePresetId) ctrl.select.value = activePresetId;
+        return;
+      }
+      const nextKey = serializeState(domainState);
+      if (expectedKey !== null && nextKey !== null && nextKey === expectedKey) {
+        expectedRef = domainState;
+        if (activePresetId) ctrl.select.value = activePresetId;
+        return;
+      }
+      ensureCustomOption(ctrl.select);
+      activePresetId = '__custom__';
+      expectedRef = null;
+      expectedKey = null;
+      ctrl.select.value = '__custom__';
+    }
+
+    function markPreset(presetId, nextState) {
+      initialized = true;
+      pendingPresetId = null;
+      activePresetId = presetId;
+      expectedRef = nextState;
+      expectedKey = serializeState(nextState);
+      lastCheckedRef = nextState;
+      ctrl.select.value = presetId;
+    }
+
+    function markCustom() {
+      initialized = true;
+      pendingPresetId = null;
+      ensureCustomOption(ctrl.select);
+      activePresetId = '__custom__';
+      expectedRef = null;
+      expectedKey = null;
+      ctrl.select.value = '__custom__';
+    }
+
+    return {
+      wrapper: ctrl.wrapper,
+      select: ctrl.select,
+      sync,
+      markPreset,
+      markCustom
+    };
+  };
+
+  ui.syncPresetSelect = function syncPresetSelect(selectEl, targetValue) {
+    if (!selectEl || !targetValue) return;
+    if (targetValue === '__custom__' && typeof selectEl.appendChild === 'function') {
+      const opts = Array.isArray(selectEl.options)
+        ? selectEl.options
+        : [...(selectEl.options || [])];
+      if (!opts.some(o => o.value === '__custom__')) {
+        selectEl.appendChild(
+          ui.el('option', {
+            value: '__custom__',
+            textContent: 'Custom',
+            disabled: true,
+            hidden: true
+          })
+        );
+      }
+    }
+    if (selectEl.value !== targetValue) {
+      selectEl.value = targetValue;
+    }
   };
 
   ui.repopulateSelect = function repopulateSelect(selectEl, values, selectedValue) {
@@ -525,6 +719,20 @@
       if (def.defaultValue !== undefined) ctrl.input.value = String(def.defaultValue);
       return { def, element: ctrl.wrapper, input: ctrl.input, clearable: def.clearable !== false };
     }
+    if (kind === 'preset') {
+      const pc = ui.createPresetControl({
+        presets: def.presets || [],
+        id: def.id,
+        ...(def.label !== undefined ? { label: def.label } : {}),
+        ...(def.title !== undefined ? { title: def.title } : {}),
+        ...(def.className !== undefined ? { className: def.className } : {}),
+        value: def.value,
+        getState: def.getState || ctx.getState,
+        getSignature: def.getSignature,
+        onSelect: preset => def.onSelect?.(preset, ctx)
+      });
+      return { def, element: pc.wrapper, select: pc.select, presetCtrl: pc };
+    }
     if (kind === 'select') {
       const ctrl = ui.createSelect({
         preset: def.preset,
@@ -651,6 +859,8 @@
             } else {
               entry.button.disabled = Boolean(isBusy);
             }
+          } else if (entry.presetCtrl) {
+            entry.presetCtrl.sync(stateInfo?.domainState, Boolean(isBusy));
           } else if (entry.select) {
             const condDisabled = typeof entry.def.isDisabled === 'function' ? Boolean(entry.def.isDisabled(stateInfo)) : false;
             const busyDisabled = entry.def.disableWhenBusy !== false && Boolean(isBusy);

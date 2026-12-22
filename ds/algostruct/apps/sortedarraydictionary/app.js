@@ -11,8 +11,47 @@
     });
   }
 
+  const PRESETS = Object.freeze([
+    {
+      id: 'sample',
+      name: 'Sample (4 entries, Cap 6)',
+      pairs: [[10, 'ant'], [20, 'fox'], [30, 'sun'], [50, 'sky']],
+      capacity: 6
+    },
+    {
+      id: 'full',
+      name: 'Full Table (6 entries, Cap 6)',
+      pairs: [[5, 'oak'], [12, 'bee'], [18, 'owl'], [24, 'gem'], [31, 'ram'], [45, 'yak']],
+      capacity: 6
+    },
+    {
+      id: 'sparse',
+      name: 'Sparse Keys (Cap 8)',
+      pairs: [[100, 'cat'], [250, 'dog'], [500, 'elk'], [750, 'pig']],
+      capacity: 8
+    },
+    {
+      id: 'empty',
+      name: 'Empty (Cap 6)',
+      pairs: [],
+      capacity: 6
+    }
+  ]);
+
+  function buildDictState(preset) {
+    const pairs = [...(preset.pairs || [])].sort((a, b) => a[0] - b[0]).map(p => [p[0], String(p[1])]);
+    const cap = Math.max(2, preset.capacity ?? 6, pairs.length);
+    const ids = pairs.map((_, i) => i + 1);
+    return {
+      pairs,
+      ids,
+      capacity: cap,
+      nextId: ids.length + 1
+    };
+  }
+
   function buildInitialSortedArrayDict() {
-    const state = domain.createInitialState(6);
+    const state = buildDictState(PRESETS[0]);
     const model = domain.createModel(state);
     model.showCurrent(domain.descriptor.defaultStatus);
     return {
@@ -225,6 +264,27 @@
           btn('Iterate', 'violet', 'Traverse all entries in ascending order by index.', () => run('iterate'), whenEmpty, emptyHint),
           btn('Clear', 'indigo', 'Remove all entries and reclaim via GC left to right.', () => run('clear'), whenEmpty, emptyHint),
           btn('Random', 'indigo', 'Generate random sorted entries.', () => run('random')),
+          {
+            type: 'preset',
+            ref: 'preset',
+            id: 'sadict-preset-select',
+            presets: PRESETS,
+            onSelect: preset => {
+              if (engine.isBusy()) return false;
+              const prev = getState();
+              const nextState = buildDictState(preset);
+              const model = domain.createModel(nextState);
+              model.showCurrent(`Loaded preset "${preset.name}".`);
+              const stateOut = model.getState();
+              engine.runOperation(snapshots(model.scenes, stateOut), {
+                instant: true,
+                recordHistory: true,
+                prevStateForHistory: prev,
+                nextState: stateOut,
+                logText: `Preset "${preset.name}"`
+              });
+            }
+          },
           { type: 'instant', onChange: checked => { instant = checked; } },
           { type: 'divider' },
           { type: 'undo', appId: 'sortedarraydictionary', title: 'Undo the last modification (Ctrl+Z)' }

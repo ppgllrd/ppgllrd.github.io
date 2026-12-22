@@ -114,9 +114,7 @@
         const destEl = toolbar.refs?.dest?.select;
         const pathsCb = toolbar.refs?.paths?.checkbox;
 
-        if (presetEl && st.presetId !== 'random' && presetEl.value !== st.presetId) {
-          presetEl.value = st.presetId;
-        }
+        ui.syncPresetSelect?.(presetEl, st.presetId === 'random' ? '__custom__' : st.presetId);
         const modeVal = st.directed ? 'directed' : 'undirected';
         if (modeEl && modeEl.value !== modeVal) {
           modeEl.value = modeVal;

@@ -5,6 +5,19 @@
   const domain = AlgoStruct.domains.sortedlinkedpriorityqueue;
   const port = core.linkedJavaPort;
 
+  const PRESETS = Object.freeze([
+    { id: 'sample', name: 'Sample [2, 8]', values: [2, 8] },
+    { id: 'linear', name: 'Priorities [1, 3, 5, 7, 9]', values: [1, 3, 5, 7, 9] },
+    { id: 'duplicates', name: 'With Ties [4, 4, 12, 12, 20]', values: [4, 4, 12, 12, 20] },
+    { id: 'empty', name: 'Empty Queue', values: [] }
+  ]);
+
+  function stateFromPreset(preset) {
+    const vals = [...(preset?.values || [])].sort((a, b) => a - b);
+    if (!vals.length) return domain.EMPTY_STATE;
+    return new domain.SortedLinkedPriorityQueueState(vals.map(v => new domain.QueueItem(v)));
+  }
+
   function randomState(rng = Math.random) {
     const count = 2 + Math.floor(rng() * 4);
     const values = core.pickUniqueInts(count, 1, 9, rng).sort((a, b) => a - b);
@@ -22,8 +35,7 @@
     initialViewOpts: {},
     viewOptionDefs: [],
     buildInitial() {
-      const rng = core.createSeededRng(core.resolveInitialSeed('sortedlinkedpriorityqueue'));
-      const state = randomState(rng);
+      const state = stateFromPreset(PRESETS[0]);
       return {
         state,
         snapshots: idle(state, 'Visualization only: a sample SortedLinkedPriorityQueue is displayed.', true)
@@ -133,6 +145,19 @@
           emptyHint
         ),
         { type: 'divider' },
+        {
+          type: 'preset',
+          ref: 'preset',
+          id: 'slpq-preset-select',
+          presets: PRESETS,
+          onSelect: preset =>
+            replace(
+              stateFromPreset(preset),
+              `Loaded preset "${preset.name}".`,
+              `Preset "${preset.name}"`,
+              true
+            )
+        },
         btn(
           'Empty',
           'amber',

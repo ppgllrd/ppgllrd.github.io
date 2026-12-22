@@ -4,10 +4,17 @@
   const ui = AlgoStruct.ui;
   const leftist = AlgoStruct.domains.leftist;
 
+  const PRESETS = Object.freeze([
+    { id: 'sample', name: 'Sample (7 nodes)', values: [4, 15, 3,10, 2,28, 22,] },
+    { id: 'ascending', name: 'Ascending (Spine Swaps)', values: [5, 12, 19, 26, 33, 41, 48] },
+    { id: 'descending', name: 'Descending (Root Replaces)', values: [70, 60, 50, 40, 30, 20, 10] },
+    { id: 'balanced', name: 'Wide Balanced (10 nodes)', values: [25, 12, 40, 8, 18, 30, 50, 3, 15, 22] }
+  ]);
+
   function buildInitialLeftist() {
     const model = new leftist.WBLTHeapModel(null);
     const silent = { emit() {} };
-    for (const v of [4, 15, 10, 28, 22, 35]) {
+    for (const v of PRESETS[0].values) {
       model.insert(v, silent);
     }
     const initState = leftist.makeLeftistState(model.root ? [model.root] : [], [0], model.root);
@@ -329,6 +336,38 @@
         }
       };
 
+      const handlePreset = preset => {
+        if (engine.isBusy()) return false;
+        const prevRoot = leftist.extractHeapRoot(getState());
+        const model = new leftist.WBLTHeapModel(null);
+        const rec = new core.TraceRecorder(
+          leftist.makeLeftistState([], [], null),
+          leftist.emptyLeftistMeta(),
+          `Loading preset "${preset.name}"...`
+        );
+        for (const val of preset.values) {
+          model.insert(val, rec, `Insert ${val}: `);
+        }
+        leftist.emitLeftistSnapshot(rec, model.root ? [model.root] : [], {
+          statsRoot: model.root,
+          text: `Preset "${preset.name}" ready.`
+        });
+        engine.runOperation(rec.snapshots, {
+          nextState: leftist.makeLeftistState(model.root ? [model.root] : [], [0], model.root),
+          instant,
+          recordHistory: true,
+          prevStateForHistory: prevRoot,
+          logText: `Preset "${preset.name}" (${preset.values.join(', ')})`
+        });
+      };
+
+      const presetCtrl = ui.createPresetControl({
+        presets: PRESETS,
+        id: 'leftist-preset-select',
+        getState,
+        onSelect: handlePreset
+      });
+
       const insertBtn = ui.createBtn({
         label: 'Insert',
         color: 'emerald',
@@ -389,6 +428,7 @@
         ui.createDivider(),
         mergeBtn,
         ui.createDivider(),
+        presetCtrl.wrapper,
         randomBuildBtn,
         bottomUpBtn,
         instantCtrl.wrapper,
@@ -412,6 +452,7 @@
           ui.setBtnAvailability(deleteBtn, isBusy, isEmpty, emptyHint);
           ui.setBtnAvailability(minBtn, isBusy, isEmpty, emptyHint);
           ui.setBtnAvailability(clearBtn, isBusy, isEmpty, 'Disabled: the heap is already empty.');
+          presetCtrl.sync(domainState, isBusy);
           undoBtn.disabled = isBusy || !canUndo;
         }
       };

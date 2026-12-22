@@ -4,10 +4,17 @@
   const ui = AlgoStruct.ui;
   const skewheap = AlgoStruct.domains.skewheap;
 
+  const PRESETS = Object.freeze([
+    { id: 'sample', name: 'Sample (6 nodes)', values: [7, 12, 3, 25, 19, 15] },
+    { id: 'zigzag', name: 'Ascending (Spine Flips)', values: [5, 15, 25, 35, 45, 55, 65] },
+    { id: 'descending', name: 'Descending (Root Swaps)', values: [65, 55, 45, 35, 25, 15, 5] },
+    { id: 'dense', name: 'Balanced Mix (9 nodes)', values: [30, 12, 45, 6, 21, 38, 54, 9, 17] }
+  ]);
+
   function buildInitialSkew() {
     const model = new skewheap.SkewHeapModel(null);
     const silent = { emit() {} };
-    for (const v of [3, 12, 7, 25, 19, 30]) {
+    for (const v of PRESETS[0].values) {
       model.insert(v, silent);
     }
     const initState = skewheap.makeSkewState(model.root ? [model.root] : [], [0], model.root);
@@ -327,6 +334,38 @@
         }
       };
 
+      const handlePreset = preset => {
+        if (engine.isBusy()) return false;
+        const prevRoot = skewheap.extractHeapRoot(getState());
+        const model = new skewheap.SkewHeapModel(null);
+        const rec = new core.TraceRecorder(
+          skewheap.makeSkewState([], [], null),
+          skewheap.emptySkewMeta(),
+          `Loading preset "${preset.name}"...`
+        );
+        for (const val of preset.values) {
+          model.insert(val, rec, `Insert ${val}: `);
+        }
+        skewheap.emitSkewSnapshot(rec, model.root ? [model.root] : [], {
+          statsRoot: model.root,
+          text: `Preset "${preset.name}" ready.`
+        });
+        engine.runOperation(rec.snapshots, {
+          nextState: skewheap.makeSkewState(model.root ? [model.root] : [], [0], model.root),
+          instant,
+          recordHistory: true,
+          prevStateForHistory: prevRoot,
+          logText: `Preset "${preset.name}" (${preset.values.join(', ')})`
+        });
+      };
+
+      const presetCtrl = ui.createPresetControl({
+        presets: PRESETS,
+        id: 'skewheap-preset-select',
+        getState,
+        onSelect: handlePreset
+      });
+
       const insertBtn = ui.createBtn({
         label: 'Insert',
         color: 'emerald',
@@ -387,6 +426,7 @@
         ui.createDivider(),
         mergeBtn,
         ui.createDivider(),
+        presetCtrl.wrapper,
         randomBuildBtn,
         bottomUpBtn,
         instantCtrl.wrapper,
@@ -410,6 +450,7 @@
           ui.setBtnAvailability(deleteBtn, isBusy, isEmpty, emptyHint);
           ui.setBtnAvailability(minBtn, isBusy, isEmpty, emptyHint);
           ui.setBtnAvailability(clearBtn, isBusy, isEmpty, 'Disabled: the heap is already empty.');
+          presetCtrl.sync(domainState, isBusy);
           undoBtn.disabled = isBusy || !canUndo;
         }
       };

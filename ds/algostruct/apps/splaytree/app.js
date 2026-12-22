@@ -7,10 +7,17 @@
   const createSplayRecorder = (state, text = '') =>
     new core.TraceRecorder(state, splaytree.emptySplayMeta(), text, 0, { getLayoutKey: s => s });
 
+  const PRESETS = [
+    { id: 'sample', name: 'Sample (7)', values: [10, 50, 20, 40, 30, 60, 25] },
+    { id: 'sequential', name: 'Sequential (7)', values: [10, 20, 30, 40, 50, 60, 70] },
+    { id: 'zigzag', name: 'Zig-Zag Chain (6)', values: [50, 10, 40, 20, 30, 25] },
+    { id: 'balanced', name: 'Balanced Set (8)', values: [40, 20, 60, 10, 30, 50, 70, 35] }
+  ];
+
   function buildInitialSplay() {
     const tree = new splaytree.SplayTree(null);
     const silent = { emit() {} };
-    for (const v of [10, 50, 20, 40, 30, 60, 25]) tree.insert(v, silent);
+    for (const v of PRESETS[0].values) tree.insert(v, silent);
     const rec = createSplayRecorder(tree.root, splaytree.descriptor.defaultStatus);
     return { state: tree.root, snapshots: rec.snapshots };
   }
@@ -222,6 +229,21 @@
         });
       };
 
+      const handlePreset = preset => {
+        if (!preset || engine.isBusy()) return false;
+        const domainState = getState();
+        const tree = new splaytree.SplayTree(null);
+        const recorder = createSplayRecorder(null, `Loading preset "${preset.name}"...`);
+        for (const v of preset.values) tree.insert(v, recorder, `[${v}] `);
+        engine.runOperation(recorder.snapshots, {
+          nextState: tree.root,
+          instant,
+          recordHistory: true,
+          prevStateForHistory: domainState,
+          logText: `Preset: ${preset.name} (${preset.values.join(', ')})`
+        });
+      };
+
       const handleClear = () => {
         if (engine.isBusy()) return;
         const domainState = getState();
@@ -299,6 +321,13 @@
         title: 'Build a random 9-node Splay Tree',
         onClick: handleRandom
       });
+      const presetCtrl = ui.createPresetControl({
+        id: 'splaytree-preset-select',
+        presets: PRESETS,
+        initialValue: PRESETS[0].id,
+        getState,
+        onSelect: handlePreset
+      });
       const instantCtrl = ui.createInstantToggle({
         checked: false,
         onChange: v => {
@@ -338,6 +367,7 @@
         demoZigZig,
         demoZigZag,
         ui.createDivider(),
+        presetCtrl.wrapper,
         randomBtn,
         instantCtrl.wrapper,
         ui.createDivider(),
@@ -355,6 +385,7 @@
         },
         update({ isBusy, canUndo, domainState }) {
           for (const b of actionButtons) b.disabled = isBusy;
+          presetCtrl.sync(domainState, isBusy);
           const isEmpty = !domainState;
           const emptyHint = 'Disabled: the tree is empty.';
           ui.setBtnAvailability(deleteBtn, isBusy, isEmpty, emptyHint);
