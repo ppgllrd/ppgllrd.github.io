@@ -282,9 +282,12 @@ test('unrolledlinkedlist scene compiler: vertical left-labeled Iterator, fixed-X
   const pPrev = pairScene.pointers.find(p => p.id === 'auxptr:previous');
   const pCur = pairScene.pointers.find(p => p.id === 'auxptr:current');
   assert.ok(pPrev && pCur);
+  assert.ok(pPrev.x < pCur.x, 'previous must start to the left of current');
+  assert.ok(pCur.x < initPairSnap.resolved?.nodeLayouts?.[0]?.x || pCur.x < ul.UnrolledLinkedListLayout.resolve(initPairSnap, {}).nodeLayouts[0].x, 'current must sit slightly left of node start');
   assert.ok(Math.abs(pCur.x - pPrev.x) >= AlgoStruct.core.VISUAL_STANDARD.cell + 50, `previous and current labels must not overlap (prev.x=${pPrev.x}, cur.x=${pCur.x})`);
-  assert.equal(pPrev.labelPosition, 'bottom');
-  assert.equal(pCur.labelPosition, 'bottom');
+  assert.equal(pPrev.labelPosition, 'top');
+  assert.equal(pCur.labelPosition, 'top');
+  assert.ok(pPrev.y < ul.UnrolledLinkedListLayout.resolve(initPairSnap, {}).nodesY, 'temp pointers must sit in lane above nodes');
 
   // 2. When !showPrev, uninit `current` does NOT jump horizontally after initialization
   const getSnaps = ul.createModel(ul.createEmptyState('sample')).getAt(0);
@@ -318,8 +321,8 @@ test('unrolledlinkedlist scene compiler: vertical left-labeled Iterator, fixed-X
   assert.ok(h2.x > h1.x + 100, 'Entire iterator handle must shift right');
   assert.ok(c2.x > c1.x + 100, 'Iterator current field must shift right');
   assert.ok(i2.x > i1.x + 100, 'Iterator index field must shift right');
-  assert.equal(i1.x, c1.x, 'Iterator index must stack vertically below current');
-  assert.ok(i1.y > c1.y + 50, 'Iterator index must sit vertically below current');
+  assert.equal(i1.x, c1.x, 'Iterator index must stack vertically aligned with current');
+  assert.ok(i1.y < c1.y - 50, 'Iterator index must sit vertically above current in the upper lane');
   assert.equal(h1.labelPosition, 'left');
   assert.equal(c1.labelPosition, 'left');
 
@@ -495,16 +498,36 @@ test('unrolledlinkedlist: previous/current zero init jump, Iterator clearance & 
     assert.equal(c1.x, c0.x, `removeAt(${idx}): current must NOT shift right after initialization`);
   }
 
-  // 2. Iterator sits clear of struct/last drop line and points `current` to horizontal center of target node
+  // 2. Iterator sits in the lane above the nodes, slightly left of the target node, pointing to its top-left corner
   const itSnaps = ul.createModel(ul.createEmptyState('sample')).iterate();
   const firstItSnap = itSnaps.find(s => s.meta?.iterator && !s.meta.iterator.uninit && s.meta.iterator.nodeId === 1);
   const resIt = ul.UnrolledLinkedListLayout.resolve(firstItSnap, { showGlobalIdx: true });
   const scIt = compile(firstItSnap);
+  const itCur = scIt.pointers.find(p => p.id === 'ptr:iterator:cur');
   const itHandle = scIt.pointers.find(p => p.id === 'ptr:iterator:obj');
   const itArrow = scIt.connectors.find(c => c.id === 'ptr:iterator:arrow');
   const nl1 = resIt.nodeLayouts[0];
-  assert.ok(itHandle.x >= resIt.firstNodeX + 80, 'Iterator must start shifted right to clear struct and last drop line');
-  assert.equal(itArrow.x2, nl1.x + nl1.w * 0.5, 'Iterator current arrow must point to horizontal center of node');
+  const lastNl = resIt.nodeLayouts[resIt.nodeLayouts.length - 1];
+  assert.ok(itHandle.y < resIt.nodesY - 100 && itCur.y < resIt.nodesY, 'Iterator must sit in lane above nodes');
+  assert.ok(itCur.x < nl1.x, 'Iterator current must sit horizontally slightly left of node start');
+  assert.equal(itArrow.x2, nl1.x, 'Iterator current arrow must point to top-left corner x of node');
+  assert.equal(itArrow.y2, nl1.y, 'Iterator current arrow must point to top-left corner y of node');
+
+  // 2b. Elements sit below nodes; indices/global indices/count/next labels sit above; last arrow clears all values
+  const elemRec = scIt.records.find(r => r.id === 'ull-cell:1:0');
+  const valCell = elemRec.cells.find(cell => cell.offsetY > 10);
+  const ptrCell = elemRec.cells.find(cell => cell.offsetY === 0);
+  const cntRec = scIt.records.find(r => r.id === 'ull-cnt:1');
+  const nxtRec = scIt.records.find(r => r.id === 'ull-nxt:1');
+  const gidxOv = scIt.overlays.find(o => o.id === 'ull-gidx:1:0');
+  assert.ok(valCell && valCell.offsetY === 90, 'Elements must sit below nodes (+90)');
+  assert.ok(ptrCell.topLabel && !ptrCell.bottomLabel, 'Slot index must sit above node');
+  assert.ok(cntRec.cells[0].topLabel && !cntRec.cells[0].bottomLabel, 'count label must sit above node');
+  assert.ok(nxtRec.cells[0].topLabel && !nxtRec.cells[0].bottomLabel, 'next label must sit above node');
+  assert.ok(gidxOv && gidxOv.y < nl1.y, 'Global index must sit above node');
+  const lastArrow = scIt.connectors.find(c => c.id === 'struct:last:arrow');
+  assert.ok(resIt.busY > nl1.y + resIt.elemOffsetY + resIt.nodeH + 20, 'last bus must clear value boxes below nodes');
+  assert.equal(lastArrow.points.at(-1).x, lastNl.countBox.cx, 'last arrow must rise beneath count cell, avoiding value boxes');
 
   // 3. LinkedList-style split creation (!wasLast) + ArrayList-style value insert
   const splitSnaps = ul.createModel(ul.createEmptyState('fullsplit')).insertAt(0, 1);

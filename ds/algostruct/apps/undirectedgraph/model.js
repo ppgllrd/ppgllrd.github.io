@@ -414,10 +414,14 @@
     for (const v of vertices) {
       adj[v] = sortVertexIds(adj[v]);
     }
+    const graphLayout = AlgoStruct.families?.graphLayout;
+    const finalPositions = graphLayout
+      ? graphLayout.computeGraphLayout(vertices, preset.edges, { aspect: 1.25 })
+      : positions;
     return {
       vertices,
       adj,
-      positions,
+      positions: finalPositions,
       presetId: preset.id,
       lastResult: null
     };
@@ -463,7 +467,10 @@
     }
     for (const v of vertices) adj[v] = sortVertexIds(adj[v]);
 
-    const relaxed = relaxGraphPositions(vertices, adj, positions, { iterations: 110, anchorPull: 0 });
+    const graphLayout = AlgoStruct.families?.graphLayout;
+    const relaxed = graphLayout
+      ? graphLayout.computeGraphLayout(vertices, listEdgesFromAdj(vertices, adj), { aspect: 1.25 })
+      : relaxGraphPositions(vertices, adj, positions, { iterations: 110, anchorPull: 0 });
     return {
       vertices,
       adj,
@@ -1519,7 +1526,8 @@
     function selectPreset(presetId) {
       resetTrace();
       state = createEmptyState(presetId);
-      pushStep(`Loaded ${PRESETS.find(p => p.id === state.presetId)?.name || 'preset'}.`, {}, { pause: 0 });
+      const label = PRESETS.find(p => p.id === state.presetId)?.name || state.presetId;
+      pushStep(`Loaded preset "${label}".`, {}, { pause: 0 });
       return recorder.toSnapshots();
     }
 

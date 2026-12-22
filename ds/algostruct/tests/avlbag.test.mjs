@@ -174,7 +174,7 @@ test('AVLBagSceneCompiler renders split circle nodes, 3-level Node -> Entry(elem
       hoveredRecordId: null
     });
     const circleNodes = circleScene.records.filter(r => String(r.id).startsWith('node:'));
-    assert.equal(circleNodes.length, 5);
+    assert.equal(circleNodes.length, 8);
     for (const rec of circleNodes) {
       assert.equal(rec.shape, 'circle');
       assert.ok(String(rec.subText).startsWith('×'), 'Circle node must include ×count subText');
@@ -197,9 +197,9 @@ test('AVLBagSceneCompiler renders split circle nodes, 3-level Node -> Entry(elem
     const structNodes = structScene.records.filter(r => String(r.id).startsWith('node:'));
     const entryStructs = structScene.records.filter(r => String(r.id).startsWith('entry:'));
     const elemBoxes = structScene.records.filter(r => String(r.id).startsWith('box:elem:'));
-    assert.equal(structNodes.length, 5);
-    assert.equal(entryStructs.length, 5);
-    assert.equal(elemBoxes.length, 5);
+    assert.equal(structNodes.length, 8);
+    assert.equal(entryStructs.length, 8);
+    assert.equal(elemBoxes.length, 8);
 
     for (const rec of structNodes) {
       const id = rec.id.slice('node:'.length);

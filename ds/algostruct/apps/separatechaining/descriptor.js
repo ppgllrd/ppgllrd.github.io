@@ -4,7 +4,7 @@
     id: 'separatechaining', shortLabel: 'Separate Chaining',
     fullTitle: 'Hash Table<K> · Separate Chaining',
     subtitle: 'Generic hash table resolving collisions with linked bucket chains, Finder search, load-factor rehashing, and bucket-skipping Iterator',
-    drawerTitle: 'Buckets', defaultStatus: 'Ready.',
+    drawerTitle: 'Buckets', defaultStatus: 'Ready. Wheel or pinch to zoom, drag to pan, click a key to select it.',
     helpTitle: 'Hash Table<K> (Separate Chaining)',
     getLegendItems() {
       return [

@@ -209,7 +209,8 @@
           scenes = model.selectPreset(pId);
           isMutating = true;
           forceInstant = true;
-          logText = `preset(${pId})`;
+          const label = domain.PRESETS.find(p => p.id === pId)?.name || pId;
+          logText = `Preset: ${label}`;
         } else if (action === 'random') {
           scenes = model.randomize();
           isMutating = true;
@@ -375,7 +376,7 @@
           {
             ref: 'clearAll',
             type: 'button',
-            label: 'Clear All',
+            label: 'Clear',
             color: 'rose',
             title: 'Reset every word in words[] to 0.',
             onClick: () => execute('clearAll'),

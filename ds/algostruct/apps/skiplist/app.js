@@ -336,7 +336,7 @@
         getState,
         onSelect: handleStructurePreset
       });
-      const randomBtn = ui.createBtn({ label: 'Build Random', color: 'amber', title: 'Generate a random 9-element Skip List', onClick: handleRandom });
+      const randomBtn = ui.createBtn({ label: 'Random', color: 'amber', title: 'Generate a random 9-element Skip List', onClick: handleRandom });
       const instantCtrl = ui.createInstantToggle({ checked: false, onChange: v => { instant = v; } });
       const undoBtn = ui.createUndoButton({ appId: 'skiplist', engine, getState });
       const clearBtn = ui.createBtn({ label: 'Clear', color: 'slate', title: 'Clear the Skip List', onClick: handleClear });

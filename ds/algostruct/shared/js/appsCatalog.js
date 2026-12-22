@@ -432,8 +432,8 @@
       id: 'matrixcompactgraph',
       category: 'graph',
       href: 'matrixcompactgraph.html',
-      shortLabel: 'Undirected Graph (Adyacency Matrix)',
-      fullTitle: 'Undirected Graph<V> ·Adjacency Matrix',
+      shortLabel: 'Undirected Graph (Adjacency Matrix)',
+      fullTitle: 'Undirected Graph<V> · Adjacency Matrix',
       subtitle:
         'Generic simple undirected graph backed by a boolean[][] adjacency matrix, vertexToIndex dictionary, indexToVertex[] array, and numVertices compact prefix [0..numVertices-1] without stored edge count'
     },

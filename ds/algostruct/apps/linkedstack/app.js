@@ -144,7 +144,7 @@
             )
         },
         {
-          type: 'button', label: 'Build Random', color: 'amber', title: 'Build a random stack',
+          type: 'button', label: 'Random', color: 'amber', title: 'Build a random stack',
           onClick: () => {
             if (engine.isBusy()) return;
             const state = randomState();

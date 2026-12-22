@@ -14,6 +14,7 @@ const MCG_FILES = [
   'shared/js/ui/session.js',
   'shared/js/ui/chrome.js',
   'shared/js/appsCatalog.js',
+  'shared/js/families/graphLayout.js',
   'apps/matrixcompactgraph/model.js',
   'apps/matrixcompactgraph/layout.js',
   'apps/matrixcompactgraph/adapter.js',

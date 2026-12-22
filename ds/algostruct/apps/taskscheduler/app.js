@@ -177,7 +177,7 @@
         },
         btn('New', 'amber', 'Create a new empty scheduler', () => replaceState(EMPTY_STATE, 'A new empty scheduler is represented by a NULL p_last pointer.', 'New empty scheduler')),
         btn('Clear', 'slate', 'Free every node from the scheduler', () => run('clear', [], getState().items.length ? 'Clear scheduler' : null), whenEmpty, 'Disabled: the scheduler is already empty.'),
-        btn('Build random', 'amber', 'Build a random scheduler', random),
+        btn('Random', 'amber', 'Build a random scheduler', random),
         { type: 'instant', onChange: checked => { instant = checked; } },
         { type: 'divider' },
         { type: 'undo', appId: 'taskscheduler', title: 'Undo the last modification (Ctrl+Z)' }

@@ -646,6 +646,31 @@
           { bucket: 'front' }
         );
 
+        canvas.addOverlay({
+          kind: 'textLabel',
+          id: `label:key:${en.id}`,
+          x: keyX + keyW / 2,
+          y: keyY + c + 15,
+          text: 'key',
+          align: 'center',
+          baseline: 'alphabetic',
+          font: `600 13px ${S.fonts.codeFamily}`,
+          color: theme.TEXT_MUTED,
+          alpha
+        });
+        canvas.addOverlay({
+          kind: 'textLabel',
+          id: `label:val:${en.id}`,
+          x: valX + valW / 2,
+          y: valY + c + 15,
+          text: 'value',
+          align: 'center',
+          baseline: 'alphabetic',
+          font: `600 13px ${S.fonts.codeFamily}`,
+          color: theme.TEXT_MUTED,
+          alpha
+        });
+
         if (en.flashNew) {
           canvas.addOverlay(
             vp.flashOverlay('boxFlash', {

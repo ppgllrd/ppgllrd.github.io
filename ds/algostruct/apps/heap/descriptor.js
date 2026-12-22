@@ -39,7 +39,7 @@
           { lead: 'Minimum():', text: 'Reads the root element at index 0 directly without modifying the heap.', complexity: 'O(1)' },
           { lead: 'Insert(x):', text: 'Appends x at index size and sifts up while x < parent.', complexity: 'O(log n)' },
           { lead: 'Delete Min():', text: 'Moves the last element into index 0, shrinks size, and sifts down along the smaller child.', complexity: 'O(log n)' },
-          { lead: 'Build Random:', text: 'Inserts n elements sequentially via repeated Insert/sift-up.', complexity: 'O(n log n)' },
+          { lead: 'Random:', text: 'Inserts n elements sequentially via repeated Insert/sift-up.', complexity: 'O(n log n)' },
           { lead: 'Build Heap (Floyd):', text: 'Heapifies bottom-up from floor(n / 2) − 1 down to index 0.', complexity: 'O(n)' },
           { lead: 'Array Mapping() / Clear():', text: 'Inspects level-order array indices (O(n)) or resets size = 0 (O(1)).', complexity: 'O(n) / O(1)' }
         ]

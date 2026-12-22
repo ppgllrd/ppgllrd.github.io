@@ -179,11 +179,100 @@
       RB_RED_BG: '#C62828',
       RB_BLACK_BG: '#1E242B',
       RB_BLACK_BORDER: '#6E7681'
+    },
+    highContrast: {
+      IS_DARK: true,
+      TRANSPARENT: 'rgba(0, 0, 0, 0)',
+
+      // Canvas background, guides & overlays
+      BG_DOT: 'rgba(255, 255, 255, 0.22)',
+      LEVEL_LINE: 'rgba(255, 255, 255, 0.28)',
+      LEVEL_TEXT: '#FFFFFF',
+      PILL_BG: '#000000',
+      PILL_BORDER: '#FFFFFF',
+      PILL_TEXT: '#FFFFFF',
+      BADGE_BG: '#000000',
+      CELL_STROKE: '#FFFFFF',
+      STRUCT_BORDER: '#FFFFFF',
+      RING_FOCUS: '#FFFF00',
+
+      // Typography
+      TEXT_DARK: '#FFFFFF',
+      TEXT_MUTED: '#E5E7EB',
+      VAL_TEXT: '#FFFF00',
+      TEXT_ON_SOLID: '#FFFFFF',
+      TEXT_ON_BRIGHT: '#000000',
+      HEAP_LEVEL_CELL_TEXT: '#000000',
+
+      // Core data-structure node & container surfaces
+      NODE_VAL_BG: '#003B18',
+      NODE_VAL_STROKE: '#00FF66',
+      NODE_PTR_BG: '#003344',
+      NODE_PTR_BORDER: '#00E5FF',
+      SECONDARY_FILL: '#004D59',
+      SECONDARY_TEXT: '#FFFFFF',
+      HANDLE_BG: '#3B0764',
+      HANDLE_ARROW: '#FF80FF',
+      STRUCT_ELEM_PTR_BG: '#581C87',
+      STRUCT_META_BG: '#FFFF00',
+      STRUCT_META_TEXT: '#000000',
+      WARM_CELL_BG: '#4D3800',
+      WARM_CELL_TEXT: '#FFFF00',
+      WARM_CELL_BORDER: '#FFFF00',
+      DICT_VAL_BG: '#5C2800',
+      DICT_VAL_TEXT: '#FFFFFF',
+      CIRCLE_DIVIDER: '#FFFFFF',
+
+      // Semantic pointer, edge & algorithm states
+      PTR_BLUE: '#00E5FF',
+      GREEN: '#00FF66',
+      RED: '#FF4444',
+      DANGLING: '#FFAA00',
+      POSITIVE_LABEL: '#00FF66',
+      NEW: '#00FF66',
+      VISIT: '#33B5FF',
+      FOUND: '#00FF66',
+      FOUND_TEXT: '#000000',
+      DELETE: '#FF3333',
+      MISS_CELL_BG: '#B30000',
+      PIVOT: '#FF7700',
+      CHILD: '#FFFF00',
+      CHILD_TEXT: '#000000',
+      PATH_EDGE: '#FFFF00',
+      UNBALANCED_EDGE: '#FF66FF',
+      PROCESSED: '#E040FB',
+      CHECK: '#6A0080',
+      CHECK_STROKE: '#FF80FF',
+      CHECK_TEXT: '#FFFFFF',
+      HEAP_HEAPIFIED: '#FFFF00',
+      HEAP_HEAPIFIED_TEXT: '#000000',
+      GRAPH_VISITED_BG: '#4D3800',
+      HEAP_LEVELS: ['#FFD180', '#FF80AB', '#80D8FF', '#EA80FC', '#64FFDA', '#FFFF8D', '#FFFFFF'],
+      EMPTY_FILL: '#1A1100',
+      EMPTY_STROKE: '#FFFF00',
+      EMPTY_TEXT: '#FFFF00',
+      INACTIVE_FILL: '#111111',
+      INACTIVE_STROKE: '#CCCCCC',
+      INACTIVE_EDGE: '#666666',
+      SLOT_TAG_BG: '#262626',
+      UPDATE_BG: '#FFFF00',
+      FLY_BG: '#FFFF00',
+      DIST_BADGE_BG: '#1F0040',
+      DIST_BADGE_BORDER: '#FF80FF',
+      DIST_BADGE_TEXT: '#FFFFFF',
+      QUEUE_WRAP: '#FF80FF',
+      BADGE_DEPTH: '#00E5FF',
+      RB_RED_BG: '#D50000',
+      RB_BLACK_BG: '#000000',
+      RB_BLACK_BORDER: '#FFFFFF'
     }
   };
 
+  core.THEME_ORDER = Object.freeze(['light', 'dark', 'highContrast']);
+
   function buildUiVars(canvasTheme, mode) {
     const isDark = mode === 'dark';
+    const isHC = mode === 'highContrast';
     const sharedButtons = {
       '--btn-emerald': '#047857',
       '--btn-emerald-hover': '#059669',
@@ -211,6 +300,33 @@
       '--btn-orange-hover': '#e64a19'
     };
 
+    const highContrastButtons = {
+      '--btn-emerald': '#006E2E',
+      '--btn-emerald-hover': '#008F3C',
+      '--btn-rose': '#B8002E',
+      '--btn-rose-hover': '#DC0037',
+      '--btn-sky': '#005A9C',
+      '--btn-sky-hover': '#0073C7',
+      '--btn-purple': '#6B00B3',
+      '--btn-purple-hover': '#8800E0',
+      '--btn-violet': '#4B00A3',
+      '--btn-violet-hover': '#6200D4',
+      '--btn-indigo': '#2823A3',
+      '--btn-indigo-hover': '#3630D4',
+      '--btn-amber': '#8F5000',
+      '--btn-amber-hover': '#B36500',
+      '--btn-slate': '#333333',
+      '--btn-slate-hover': '#4D4D4D',
+      '--btn-dark': '#1A1A1A',
+      '--btn-dark-hover': '#333333',
+      '--btn-teal': '#00665E',
+      '--btn-teal-hover': '#00857A',
+      '--btn-cyan': '#00637A',
+      '--btn-cyan-hover': '#007E9C',
+      '--btn-orange': '#A83200',
+      '--btn-orange-hover': '#CC3D00'
+    };
+
     const swatchVars = {
       '--swatch-ptr-bg': canvasTheme.NODE_PTR_BG,
       '--swatch-ptr-border': canvasTheme.NODE_PTR_BORDER,
@@ -236,7 +352,40 @@
       '--swatch-divider': canvasTheme.CIRCLE_DIVIDER
     };
 
-    const chromeVars = isDark
+    const chromeVars = isHC
+      ? {
+          '--bg-app': '#000000',
+          '--bg-header': '#000000',
+          '--bg-surface': '#000000',
+          '--bg-surface-muted': '#0A0A0A',
+          '--bg-surface-soft': '#1A1A1A',
+          '--bg-surface-hover': '#2E2E2E',
+          '--bg-overlay': '#000000',
+          '--bg-backdrop': 'rgba(0, 0, 0, 0.88)',
+          '--canvas-stage-bg': '#000000',
+          '--text-primary': '#FFFFFF',
+          '--text-secondary': '#FFFFFF',
+          '--text-muted': '#F3F4F6',
+          '--text-faint': '#D1D5DB',
+          '--text-accent': '#FFFF00',
+          '--text-modal-title': '#00FF66',
+          '--text-modal-heading': '#00E5FF',
+          '--text-code': '#FFFF00',
+          '--text-on-solid': canvasTheme.TEXT_ON_SOLID,
+          '--border-color': '#FFFFFF',
+          '--border-strong': '#FFFFFF',
+          '--border-subtle': '#999999',
+          '--accent-primary': '#005A9C',
+          '--accent-primary-hover': '#0073C7',
+          '--focus-ring': '#FFFF00',
+          '--input-error-border': '#FF3333',
+          '--range-accent': '#FFFF00',
+          '--step-accent': '#FFFF00',
+          '--step-active-bg': '#332900',
+          '--step-active-border': '#FFFF00',
+          '--step-active-text': '#FFFF00'
+        }
+      : isDark
       ? {
           '--bg-app': '#0d1117',
           '--bg-header': '#0f172a',
@@ -304,14 +453,15 @@
 
     return {
       ...chromeVars,
-      ...(isDark ? {} : sharedButtons),
+      ...(isHC ? highContrastButtons : isDark ? {} : sharedButtons),
       ...swatchVars
     };
   }
 
   core.UI_THEMES = {
     light: buildUiVars(core.CORE_THEMES.light, 'light'),
-    dark: buildUiVars(core.CORE_THEMES.dark, 'dark')
+    dark: buildUiVars(core.CORE_THEMES.dark, 'dark'),
+    highContrast: buildUiVars(core.CORE_THEMES.highContrast, 'highContrast')
   };
 
   function injectThemeVariables(doc = typeof document !== 'undefined' ? document : null) {
@@ -320,7 +470,11 @@
       `${selector} {\n${Object.entries(vars)
         .map(([k, v]) => `  ${k}: ${v};`)
         .join('\n')}\n}`;
-    const cssText = `${formatBlock(':root', core.UI_THEMES.light)}\n\n${formatBlock('html.dark', core.UI_THEMES.dark)}`;
+    const cssText = [
+      formatBlock(':root', core.UI_THEMES.light),
+      formatBlock('html.dark', core.UI_THEMES.dark),
+      formatBlock('html.high-contrast', core.UI_THEMES.highContrast)
+    ].join('\n\n');
     let styleEl = doc.getElementById('algostruct-theme-vars');
     if (!styleEl) {
       styleEl = doc.createElement('style');
@@ -330,16 +484,27 @@
     if (styleEl.textContent !== cssText) {
       styleEl.textContent = cssText;
     }
-  };
+  }
 
   Object.freeze(core.CORE_THEMES.light.HEAP_LEVELS);
   Object.freeze(core.CORE_THEMES.dark.HEAP_LEVELS);
+  Object.freeze(core.CORE_THEMES.highContrast.HEAP_LEVELS);
   Object.freeze(core.CORE_THEMES.light);
   Object.freeze(core.CORE_THEMES.dark);
+  Object.freeze(core.CORE_THEMES.highContrast);
   Object.freeze(core.CORE_THEMES);
 
-  core.getTheme = function getTheme(isDark = false) {
-    return isDark ? core.CORE_THEMES.dark : core.CORE_THEMES.light;
+  core.getThemeByName = function getThemeByName(mode = 'light') {
+    if (mode === 'highContrast' || mode === 'high-contrast') {
+      return core.CORE_THEMES.highContrast;
+    }
+    if (mode === 'dark') return core.CORE_THEMES.dark;
+    return core.CORE_THEMES.light;
+  };
+
+  core.getTheme = function getTheme(modeOrIsDark = false) {
+    if (typeof modeOrIsDark === 'string') return core.getThemeByName(modeOrIsDark);
+    return modeOrIsDark ? core.CORE_THEMES.dark : core.CORE_THEMES.light;
   };
 
   injectThemeVariables();

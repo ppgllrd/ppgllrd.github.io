@@ -404,7 +404,7 @@
       });
 
       const randomBtn = ui.createBtn({
-        label: 'Build Random',
+        label: 'Random',
         color: 'amber',
         title: 'Generate a random 14-key B+ tree using current order',
         onClick: handleRandom

@@ -177,7 +177,7 @@ test('AVLDictSceneCompiler renders split circle nodes and 2-cell struct pairs ac
       hoveredRecordId: null
     });
     const circleNodes = circleScene.records.filter(r => String(r.id).startsWith('node:'));
-    assert.equal(circleNodes.length, 5);
+    assert.equal(circleNodes.length, 9);
     for (const rec of circleNodes) {
       assert.equal(rec.shape, 'circle');
       assert.ok(rec.subText && rec.subText.length > 0, 'Circle node must include subText value');
@@ -201,10 +201,10 @@ test('AVLDictSceneCompiler renders split circle nodes and 2-cell struct pairs ac
     const entryStructs = structScene.records.filter(r => String(r.id).startsWith('entry:'));
     const keyBoxes = structScene.records.filter(r => String(r.id).startsWith('box:key:'));
     const valBoxes = structScene.records.filter(r => String(r.id).startsWith('box:val:'));
-    assert.equal(structNodes.length, 5);
-    assert.equal(entryStructs.length, 5);
-    assert.equal(keyBoxes.length, 5);
-    assert.equal(valBoxes.length, 5);
+    assert.equal(structNodes.length, 9);
+    assert.equal(entryStructs.length, 9);
+    assert.equal(keyBoxes.length, 9);
+    assert.equal(valBoxes.length, 9);
 
     for (const rec of structNodes) {
       const id = rec.id.slice('node:'.length);

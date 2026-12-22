@@ -246,11 +246,15 @@
     for (const v of preset.vertices) {
       adj[v] = sortEntries(adj[v]);
     }
+    const graphLayout = AlgoStruct.families?.graphLayout;
+    const finalPositions = graphLayout
+      ? graphLayout.computeGraphLayout(preset.vertices, preset.edges, { aspect: 1.25 })
+      : positions;
     return {
       presetId: preset.id,
       vertices: sortVertexIds(preset.vertices),
       adj,
-      positions,
+      positions: finalPositions,
       lastResult: null
     };
   }
@@ -1571,7 +1575,8 @@
     function selectPreset(presetId) {
       resetTrace();
       state = createEmptyState(presetId);
-      pushStep(`Loaded preset "${state.presetId}". Ready.`, {}, { pause: 0 });
+      const label = PRESETS.find(p => p.id === state.presetId)?.name || state.presetId;
+      pushStep(`Loaded preset "${label}".`, {}, { pause: 0 });
       return recorder.toSnapshots();
     }
 
@@ -1607,7 +1612,11 @@
         adj[u].push({ v, w });
       }
       for (const v of labels) adj[v] = sortEntries(adj[v]);
-      state = { presetId: 'random', vertices: labels, adj, positions, lastResult: null };
+      const graphLayout = AlgoStruct.families?.graphLayout;
+      const finalPositions = graphLayout
+        ? graphLayout.computeGraphLayout(labels, possible.slice(0, targetEdges), { aspect: 1.25 })
+        : positions;
+      state = { presetId: 'random', vertices: labels, adj, positions: finalPositions, lastResult: null };
       pushStep(
         `Generated random weighted digraph (|V| = ${n}, |E| = ${targetEdges}).`,
         {},

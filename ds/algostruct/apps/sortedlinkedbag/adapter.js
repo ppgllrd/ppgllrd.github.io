@@ -529,6 +529,19 @@
           { bucket: 'front' }
         );
 
+        canvas.addOverlay({
+          kind: 'textLabel',
+          id: `label:count:${n.id}`,
+          x: entryX + c + gap + c / 2,
+          y: entryY + c + 16,
+          text: 'count',
+          align: 'center',
+          baseline: 'alphabetic',
+          font: `600 13px ${S.fonts.codeFamily}`,
+          color: theme.TEXT_MUTED,
+          alpha
+        });
+
         // Entry.elemPtr -> Level 3 Element box
         canvas.addConnector(
           vp.pointerArrow({

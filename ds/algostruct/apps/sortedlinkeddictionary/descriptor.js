@@ -10,7 +10,7 @@
     fullTitle: 'SortedLinkedDictionary<K, V> · Sorted Linked Dictionary',
     subtitle: 'Generic ordered key-value dictionary in an ascending linked chain with first/last extremes, Entry<K, V> structs, Finder, and Iterator',
     drawerTitle: 'Inspector',
-    defaultStatus: 'Ready.',
+    defaultStatus: 'Ready. Wheel or pinch to zoom, drag to pan, click a node to select its key and value.',
 
     getLegendItems(_viewOpts, _theme) {
       return [

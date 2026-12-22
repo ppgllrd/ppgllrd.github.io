@@ -14,6 +14,7 @@ const MBG_FILES = [
   'shared/js/ui/session.js',
   'shared/js/ui/chrome.js',
   'shared/js/appsCatalog.js',
+  'shared/js/families/graphLayout.js',
   'apps/matrixbitsetgraph/model.js',
   'apps/matrixbitsetgraph/layout.js',
   'apps/matrixbitsetgraph/adapter.js',

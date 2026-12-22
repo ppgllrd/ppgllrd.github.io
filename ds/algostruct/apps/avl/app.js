@@ -8,7 +8,7 @@
     new core.TraceRecorder(state, avl.emptyAVLMeta(), text, 0, { getLayoutKey: s => s });
 
   const PRESETS = [
-    { id: 'sample', name: 'Sample (8)', values: [30, 15, 45, 10, 5,25,20,0] },
+    { id: 'sample', name: 'Sample (8)', values: [30, 15, 45, 10, 5, 50, 25, 20] },
     { id: 'fibonacci', name: 'Fibonacci AVL (8)', values: [1, 2, 3, 5, 8, 13, 21, 34] },
     { id: 'ascending', name: 'Sorted Ascending (8)', values: [10, 20, 30, 40, 50, 60, 70, 80] },
     { id: 'descending', name: 'Sorted Descending (8)', values: [80,70,60,50,40,30,20,10] },
@@ -271,7 +271,7 @@
           )
       });
       const randomBtn = ui.createBtn({
-        label: 'Build Random',
+        label: 'Random',
         color: 'amber',
         title: 'Generate a random 12-node AVL tree',
         onClick: handleRandom

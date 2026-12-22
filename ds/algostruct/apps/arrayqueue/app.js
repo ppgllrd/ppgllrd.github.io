@@ -4,9 +4,9 @@
   const arrayqueue = AlgoStruct.domains.arrayqueue;
 
   const PRESETS = Object.freeze([
-    { id: 'contiguous', name: 'Contiguous [11, 22, 33] (Cap 6)', values: [11, 22, 33], first: 0, capacity: 6 },
-    { id: 'index2', name: 'Starts at index 2 [11, 22, 33] (Cap 6)', values: [11, 22, 33], first: 2, capacity: 6 },
-    { id: 'wrapped', name: 'Wrapped [5, 9, 7, 2] (Cap 6)', values: [5, 9, 7, 2], first: 4, capacity: 6 },
+    { id: 'contiguous', name: 'Contiguous [5, 9, 2, 7] (Cap 6)', values: [5, 9, 2, 7], first: 0, capacity: 6 },
+    { id: 'index2', name: 'Starts at index 1 [5, 9, 2, 7] (Cap 6)', values: [5, 9, 2, 7], first: 1, capacity: 6 },
+    { id: 'wrapped', name: 'Wrapped [5, 9, 7, 2] (Cap 6)', values: [5, 9, 2, 7], first: 4, capacity: 6 },
     { id: 'fullWrapped', name: 'Full Wrapped (Cap 5)', values: [10, 20, 30, 40, 50], first: 2, capacity: 5 },
     { id: 'nearWrap', name: 'Near Wrap-Around (Cap 6)', values: [8, 14], first: 5, capacity: 6 },
     { id: 'empty', name: 'Empty (Cap 6)', values: [], first: 0, capacity: 6 }
@@ -49,7 +49,7 @@
     undo: {
       instant: true,
       buildSnapshots: restored => [
-        new arrayqueue.ArrayQueueModel(restored).buildIdleSnapshot('the previous ArrayQueue state has been restored.')
+        new arrayqueue.ArrayQueueModel(restored).buildIdleSnapshot('Undo successful.')
       ]
     },
     getStats(domainState) {
@@ -85,7 +85,7 @@
       const capCtrl = ui.createLabeledInput({
         preset: 'capacity',
         id: 'arrayqueue-cap-input',
-        title: 'Initial array capacity (1..64) used by Empty / Build Random. Enter = Empty.',
+        title: 'Initial array capacity (1..64) used by Empty / Random. Enter = Empty.',
         onEnter: () => handleEmpty()
       });
       capCtrl.input.value = '6';
@@ -279,7 +279,7 @@
         onClick: handleClear
       });
       const randomBtn = ui.createBtn({
-        label: 'Build Random',
+        label: 'Random',
         color: 'amber',
         title: 'Generate a random sample ArrayQueue (may wrap around)',
         onClick: handleRandom

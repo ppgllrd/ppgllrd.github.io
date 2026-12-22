@@ -54,7 +54,7 @@
           { lead: 'Insert(x):', text: 'Creates a single-node heap and merges it with the existing root.', complexity: 'O(log n) amort.' },
           { lead: 'Delete Min():', text: 'Removes the root and merges its left and right subtrees.', complexity: 'O(log n) amort.' },
           { lead: 'Merge(H1, H2):', text: 'Keeps the smaller root on top, recursively merges its right child with the other heap, and unconditionally swaps Left ↔ Right.', complexity: 'O(log n) amort.' },
-          { lead: 'Build Random:', text: 'Inserts n elements sequentially via single-node merges.', complexity: 'O(n log n)' },
+          { lead: 'Random:', text: 'Inserts n elements sequentially via single-node merges.', complexity: 'O(n log n)' },
           { lead: 'Build Bottom-Up (Pairwise):', text: 'Enqueues single-node heaps and repeatedly merges adjacent pairs in rounds.', complexity: 'O(n)' },
           { lead: 'Clear():', text: 'Drops the root reference so nodes become collectible.', complexity: 'O(1)' }
         ]

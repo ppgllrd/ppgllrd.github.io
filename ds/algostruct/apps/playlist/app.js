@@ -370,7 +370,7 @@
         onClick: handleNew
       });
       const randomBtn = ui.createBtn({
-        label: 'Build random',
+        label: 'Random',
         color: 'amber',
         title: 'Generate a random sample playlist',
         onClick: handleBuildRandom

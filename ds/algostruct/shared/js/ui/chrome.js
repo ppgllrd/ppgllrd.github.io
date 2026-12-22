@@ -98,7 +98,7 @@
 
   /**
    * Canonical toolbar entry presets ensuring identical sizes, labels, placeholders,
-   * input modes, and hint conventions for shared concepts across all 20 apps.
+   * input modes, and hint conventions for shared concepts across all apps.
    */
   ui.ENTRY_PRESETS = Object.freeze({
     intValue: Object.freeze({
@@ -1104,7 +1104,7 @@
     triggerLabel = null,
     catalog = AlgoStruct.CATALOG || [],
     categories = AlgoStruct.CATALOG_CATEGORIES || [],
-    placeholder = 'Filter 44 structures by name, topic, or complexity...',
+    placeholder = `Filter ${catalog.length} structures by name, topic, or complexity...`,
     homeHref = 'index.html',
     showHomeLink = true,
     onBeforeOpen = null
@@ -1386,6 +1386,20 @@
       ]
     );
 
+    const shareBtn = el(
+      'button',
+      {
+        type: 'button',
+        className: 'icon-btn',
+        title: 'Copy shareable link with current setup and operations',
+        'aria-label': 'Copy shareable link'
+      },
+      [
+        ui.createIcon('share', 'icon-svg'),
+        el('span', { className: 'hide-md', textContent: 'Share' })
+      ]
+    );
+
     const themeIconHost = el('span', { style: 'display:inline-flex;align-items:center' });
     const themeLabel = el('span', { className: 'hide-md', textContent: 'Dark' });
     const themeBtn = el('button', { type: 'button', className: 'icon-btn' }, [themeIconHost, themeLabel]);
@@ -1420,7 +1434,7 @@
         el('span', { className: 'header-sep', 'aria-hidden': 'true', textContent: '/' }),
         switcher.element
       ]),
-      el('div', { className: 'header-actions' }, [drawerBtn, themeBtn, helpBtn])
+      el('div', { className: 'header-actions' }, [shareBtn, drawerBtn, themeBtn, helpBtn])
     ]);
 
     // Controls panel (domain toolbar + playback bar)
@@ -1713,11 +1727,13 @@
       drawerIconHost.appendChild(ui.createIcon(drawerOpen ? 'panelClose' : 'panelOpen', 'icon-svg'));
       inspectorDrawer.hidden = !drawerOpen;
 
-      themeBtn.setAttribute('aria-label', snap.isDark ? 'Switch to light theme' : 'Switch to dark theme');
-      themeBtn.title = snap.isDark ? 'Switch to light theme' : 'Switch to dark theme';
+      const themeMode = snap.themeMode || (snap.isDark ? 'dark' : 'light');
+      const themeMeta = ui.getThemeUiMeta(themeMode);
+      themeBtn.setAttribute('aria-label', themeMeta.title);
+      themeBtn.title = themeMeta.title;
       themeIconHost.innerHTML = '';
-      themeIconHost.appendChild(ui.createIcon(snap.isDark ? 'sun' : 'moon', 'icon-svg'));
-      themeLabel.textContent = snap.isDark ? 'Light' : 'Dark';
+      themeIconHost.appendChild(ui.createIcon(themeMeta.icon, 'icon-svg'));
+      themeLabel.textContent = themeMeta.nextLabel;
 
       // Playback bar
       speedInput.value = String(snap.speed);
@@ -1756,10 +1772,9 @@
       domainMetaEl.textContent = stats.metaText;
 
       // Legend items
-      const activeThemes = AlgoStruct.core.CORE_THEMES;
-      const activeTheme = snap.isDark ? activeThemes.dark : activeThemes.light;
+      const activeTheme = AlgoStruct.core.getThemeByName(themeMode);
       const legendItems = descriptor.getLegendItems(snap.viewOpts, activeTheme);
-      const legendKey = `${snap.isDark ? 'D' : 'L'}|${legendItems.map(i => `${i.id}:${i.swatchKind}:${i.colorKey || i.color || ''}:${i.borderColorKey || i.borderColor || ''}`).join('|')}`;
+      const legendKey = `${themeMode}|${legendItems.map(i => `${i.id}:${i.swatchKind}:${i.colorKey || i.color || ''}:${i.borderColorKey || i.borderColor || ''}`).join('|')}`;
       if (legendKey !== lastLegendKey) {
         lastLegendKey = legendKey;
         legendList.innerHTML = '';
@@ -1815,12 +1830,81 @@
     const unsubscribe = session.subscribe(renderAll);
     renderAll();
 
+    // URL deep-link execution & session recorder
+    const deepLink = AlgoStruct.core?.deepLink || null;
+    const rawSearch = root.location?.search || '';
+    const parsedDeepLink = deepLink && rawSearch ? deepLink.parseDeepLink(rawSearch) : null;
+    const scriptRecorder =
+      deepLink && toolbarApi?.element
+        ? deepLink.createScriptRecorder({
+            toolbarEl: toolbarApi.element,
+            playbackRowEl: playbackRow,
+            session,
+            initialParsed: parsedDeepLink
+          })
+        : null;
+
+    if (deepLink && parsedDeepLink?.hasParams && toolbarApi?.element) {
+      const runParams = () =>
+        deepLink.runDeepLink(
+          {
+            appPlugin,
+            descriptor,
+            toolbarEl: toolbarApi.element,
+            playbackRowEl: playbackRow,
+            session
+          },
+          parsedDeepLink
+        );
+      if (scriptRecorder) scriptRecorder.withSuppressed(runParams);
+      else runParams();
+    }
+
+    const copyTextToClipboard = async text => {
+      try {
+        if (root.navigator?.clipboard?.writeText) {
+          await root.navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch {
+        // Fallback below
+      }
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = typeof document.execCommand === 'function' ? document.execCommand('copy') : false;
+        ta.remove();
+        return ok;
+      } catch {
+        return false;
+      }
+    };
+
     // UI event handlers
+    shareBtn.addEventListener('click', () => {
+      const baseUrl = root.location?.href ? root.location.href.split('?')[0].split('#')[0] : '';
+      const url = scriptRecorder ? scriptRecorder.buildUrl(baseUrl) : baseUrl;
+      if (!url) return;
+      copyTextToClipboard(url).then(copied => {
+        if (copied) {
+          session.engineHandle?.setStatus?.('Copied shareable link to clipboard.');
+          shareBtn.classList.add('is-active');
+          setTimeout(() => shareBtn.classList.remove('is-active'), 1100);
+        } else {
+          session.engineHandle?.setStatus?.(`Share link: ${url}`);
+        }
+      });
+    });
     drawerBtn.addEventListener('click', () => {
       drawerOpen = !drawerOpen;
       renderAll();
     });
-    themeBtn.addEventListener('click', () => session.toggleDark());
+    themeBtn.addEventListener('click', () => session.cycleTheme());
     helpBtn.addEventListener('click', () => {
       if (switcher.isOpen()) switcher.close({ restoreFocus: false });
       helpOpen = true;
@@ -1920,6 +2004,7 @@
       session,
       destroy() {
         unsubscribe();
+        scriptRecorder?.destroy();
         switcher.destroy();
         root.removeEventListener('keydown', onKeyDown);
         mq?.removeEventListener?.('change', onMqChange);

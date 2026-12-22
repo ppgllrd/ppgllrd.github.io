@@ -256,7 +256,7 @@
               : isCircularDouble ? 'A new empty circular list has first = null and size = 0.'
                 : 'A new empty list has first = null, last = null, and size = 0.', `Empty ${kind}`)),
           btn('Clear', 'slate', `Clear the ${kind} in O(1)`, () => run('clear', [], getState().items.length ? `Clear ${kind}` : null), whenEmpty, clearHint),
-          btn('Build Random', 'amber', `Build a random sample ${kind}`, () => {
+          btn('Random', 'amber', `Build a random sample ${kind}`, () => {
             if (engine.isBusy()) return;
             const state = random();
             replace(state, `Visualization only: a random ${name} is displayed.`, `Build random [${Utils.toArray(state).join(', ')}]`, true);

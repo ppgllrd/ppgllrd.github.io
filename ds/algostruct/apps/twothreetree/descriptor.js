@@ -59,7 +59,7 @@
             complexity: 'O(log n) / O(n)'
           },
           {
-            lead: 'Presets / Build Random / Clear:',
+            lead: 'Presets / Random / Clear:',
             text: 'Demonstrates leaf split, cascading root split, sibling borrow, sibling merge, and root collapse, or generates a random 12-key 2-3 tree.',
             complexity: 'O(log n) / O(n log n) / O(1)'
           }

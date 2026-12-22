@@ -4,10 +4,10 @@
   const ui = AlgoStruct.ui;
   const avlbag = AlgoStruct.domains.avlbag;
 
-  const INITIAL_VALUES = [30, 15, 50, 15, 10, 20, 30,5,15, 10, 55, 25,5,10,0,5,5,0];
+  const INITIAL_VALUES = [30, 15, 45, 15, 10, 5, 50, 25, 20, 10, 25];
 
   const PRESETS = [
-    { id: 'sample', name: 'Sample (6 / 9)', values: INITIAL_VALUES },
+    { id: 'sample', name: 'Sample (8 / 11)', values: INITIAL_VALUES },
     { id: 'multiplicity', name: 'High Multiplicity', values: [25, 25, 10, 40, 25, 40, 10] },
     { id: 'rotations', name: 'Rotation Sequence', values: [10, 20, 30, 30, 40, 50, 20, 60] },
     { id: 'pairs', name: 'Ordered Pairs', values: [50, 50, 20, 20, 70, 70, 10, 10, 30, 30] }

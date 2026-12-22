@@ -5,7 +5,7 @@
   const pairingheap = AlgoStruct.domains.pairingheap;
 
   const PRESETS = Object.freeze([
-    { id: 'sample', name: 'Sample (8 nodes)', values: [10, 4, 15, 7, 22, 12, 2, 19] },
+    { id: 'sample', name: 'Sample (8 nodes)', values: [10, 15, 22, 4, 12, 7, 2, 19] },
     { id: 'wideFan', name: 'Wide Root Fan (8 nodes)', values: [3, 40, 30, 20, 50, 15, 60, 25] },
     { id: 'descending', name: 'Descending (Root Links)', values: [80, 65, 50, 35, 20, 10, 5] },
     { id: 'multi', name: 'Multi-Subheap (10 nodes)', values: [18, 7, 32, 14, 29, 3, 24, 41, 11, 6] }
@@ -363,7 +363,7 @@
         onClick: handleMerge
       });
       const randomBuildBtn = ui.createBtn({
-        label: 'Build Random',
+        label: 'Random',
         color: 'purple',
         title: 'Sequential Insertion O(n)',
         onClick: handleRandomBuild

@@ -161,13 +161,22 @@
     }
   ];
 
-  function createEmptyState(presetId, source, dest) {
-    const preset = gt.getPreset(presetId || 'slides');
+  function getActiveGraph(state) {
+    if (state?.presetId === 'random' && state.customGraph) {
+      return state.customGraph;
+    }
+    return gt.getPreset(state?.presetId || 'slides');
+  }
+
+  function createEmptyState(presetId, source, dest, customGraph = null) {
+    const resolvedId = presetId === 'random' && customGraph ? 'random' : gt.getPreset(presetId || 'slides').id;
+    const preset = resolvedId === 'random' ? gt.cloneGraph(customGraph) : gt.getPreset(resolvedId);
     const verts = gt.getVertexIds(preset);
     const src = source && verts.includes(source) ? source : preset.defaultSource;
     const dst = dest && verts.includes(dest) ? dest : preset.defaultDest;
     return {
       presetId: preset.id,
+      customGraph: resolvedId === 'random' ? gt.cloneGraph(preset) : null,
       source: src,
       dest: dst,
       hasRun: false,
@@ -183,6 +192,7 @@
   function cloneState(st) {
     return {
       presetId: st.presetId,
+      customGraph: st.customGraph ? gt.cloneGraph(st.customGraph) : null,
       source: st.source,
       dest: st.dest,
       hasRun: Boolean(st.hasRun),
@@ -208,6 +218,7 @@
     _makeScene(overrides) {
       return {
         presetId: this.state.presetId,
+        customGraph: this.state.customGraph ? gt.cloneGraph(this.state.customGraph) : null,
         source: this.state.source,
         dest: this.state.dest,
         hasRun: this.state.hasRun,
@@ -237,7 +248,7 @@
 
     showCurrent(statusMsg) {
       this.scenes = [];
-      const preset = gt.getPreset(this.state.presetId);
+      const preset = getActiveGraph(this.state);
       const defaultMsg = this.state.hasRun
         ? `DFT from ${this.state.source} on ${preset.name}: ${this.state.traversal.join(' - ')}.`
         : `${preset.name} ready. Choose a source vertex and click Run DFT.`;
@@ -253,7 +264,7 @@
 
     clearPath() {
       this.state.lastPath = null;
-      const preset = gt.getPreset(this.state.presetId);
+      const preset = getActiveGraph(this.state);
       return this.showCurrent(
         `Path cleared. DFT(${this.state.source}) on ${preset.name}: ${this.state.traversal.join(' - ')}.`
       );
@@ -261,18 +272,26 @@
 
     selectPreset(presetId) {
       this.state = createEmptyState(presetId);
-      const preset = gt.getPreset(this.state.presetId);
+      const preset = getActiveGraph(this.state);
       return this.showCurrent(
         `Loaded ${preset.name} (${preset.nodes.length} vertices, ${preset.edges.length} edges). Click Run DFT.`
       );
     }
 
+    generateRandom(rng) {
+      const graph = gt.buildRandomGraph(rng);
+      this.state = createEmptyState('random', graph.defaultSource, graph.defaultDest, graph);
+      return this.showCurrent(
+        `Generated ${graph.name} (${graph.nodes.length} vertices, ${graph.edges.length} edges). Click Run DFT.`
+      );
+    }
+
     setSource(source) {
-      const preset = gt.getPreset(this.state.presetId);
+      const preset = getActiveGraph(this.state);
       const verts = gt.getVertexIds(preset);
       if (!verts.includes(source)) return this.scenes;
       if (this.state.hasRun) {
-        this.state = createEmptyState(this.state.presetId, source, this.state.dest);
+        this.state = createEmptyState(this.state.presetId, source, this.state.dest, this.state.customGraph);
       } else {
         this.state.source = source;
       }
@@ -280,8 +299,8 @@
     }
 
     resetTraversal() {
-      this.state = createEmptyState(this.state.presetId, this.state.source, this.state.dest);
-      return this.showCurrent(`Reset traversal on ${gt.getPreset(this.state.presetId).name}.`);
+      this.state = createEmptyState(this.state.presetId, this.state.source, this.state.dest, this.state.customGraph);
+      return this.showCurrent(`Reset traversal on ${getActiveGraph(this.state).name}.`);
     }
 
     /**
@@ -290,12 +309,12 @@
      * order so the alphabetically smallest neighbor sits on top of the stack.
      */
     runDft(sourceOverride) {
-      const preset = gt.getPreset(this.state.presetId);
+      const preset = getActiveGraph(this.state);
       const verts = gt.getVertexIds(preset);
       const source = sourceOverride && verts.includes(sourceOverride) ? sourceOverride : this.state.source;
       const adj = gt.buildAdjacency(preset);
 
-      this.state = createEmptyState(preset.id, source, this.state.dest);
+      this.state = createEmptyState(preset.id, source, this.state.dest, this.state.customGraph);
       this.scenes = [];
 
       const stack = [];
@@ -309,6 +328,7 @@
       const snap = extra => {
         this.scenes.push({
           presetId: preset.id,
+          customGraph: this.state.customGraph ? gt.cloneGraph(this.state.customGraph) : null,
           source,
           dest: this.state.dest,
           hasRun: false,
@@ -455,7 +475,7 @@
     }
 
     runPathTo(destOverride) {
-      const preset = gt.getPreset(this.state.presetId);
+      const preset = getActiveGraph(this.state);
       const verts = gt.getVertexIds(preset);
       const dest = destOverride && verts.includes(destOverride) ? destOverride : this.state.dest;
       this.state.dest = dest;
@@ -479,6 +499,7 @@
   }
 
   domain.DFT_PSEUDOCODE = DFT_PSEUDOCODE;
+  domain.getActiveGraph = getActiveGraph;
   domain.createEmptyState = createEmptyState;
   domain.cloneState = cloneState;
   domain.DftModel = DftModel;

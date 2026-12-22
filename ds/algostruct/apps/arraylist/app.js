@@ -40,7 +40,7 @@
     undo: {
       instant: true,
       buildSnapshots: restored => [
-        new arraylist.ArrayListModel(restored).buildIdleSnapshot('the previous ArrayList state has been restored.')
+        new arraylist.ArrayListModel(restored).buildIdleSnapshot('Undo successful.')
       ]
     },
     getStats(domainState) {
@@ -87,7 +87,7 @@
       const capCtrl = ui.createLabeledInput({
         preset: 'capacity',
         id: 'arraylist-cap-input',
-        title: 'Initial array capacity (1..64) used by New / Build Random. Enter = New.',
+        title: 'Initial array capacity (1..64) used by New / Random. Enter = New.',
         onEnter: () => handleNew()
       });
       capCtrl.input.value = '6';
@@ -328,7 +328,7 @@
         onClick: handleClear
       });
       const randomBtn = ui.createBtn({
-        label: 'Build Random',
+        label: 'Random',
         color: 'amber',
         title: 'Generate a random sample ArrayList',
         onClick: handleBuildRandom

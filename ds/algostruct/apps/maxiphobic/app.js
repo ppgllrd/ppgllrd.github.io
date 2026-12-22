@@ -391,7 +391,7 @@
         onClick: handleMerge
       });
       const randomBuildBtn = ui.createBtn({
-        label: 'Build Random',
+        label: 'Random',
         color: 'purple',
         title: 'Sequential Insertion O(n log n)',
         onClick: handleRandomBuild

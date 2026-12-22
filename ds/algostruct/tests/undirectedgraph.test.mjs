@@ -14,6 +14,7 @@ const UG_FILES = [
   'shared/js/ui/session.js',
   'shared/js/ui/chrome.js',
   'shared/js/appsCatalog.js',
+  'shared/js/families/graphLayout.js',
   'apps/undirectedgraph/model.js',
   'apps/undirectedgraph/layout.js',
   'apps/undirectedgraph/adapter.js',

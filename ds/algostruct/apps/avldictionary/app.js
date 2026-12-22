@@ -17,7 +17,7 @@
   ];
 
   const PRESETS = [
-    { id: 'sample', name: 'Sample (6)', entries: INITIAL_ENTRIES },
+    { id: 'sample', name: 'Sample (9)', entries: INITIAL_ENTRIES },
     {
       id: 'animals',
       name: 'Animals Alphabet (8)',

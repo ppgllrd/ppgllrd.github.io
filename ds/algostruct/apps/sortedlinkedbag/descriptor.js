@@ -10,7 +10,7 @@
     fullTitle: 'SortedLinkedBag<T> · Sorted Linked Bag (Multiset)',
     subtitle: 'Generic ordered multiset over an ascending linked chain storing distinct elements with occurrence counts, Finder, and multi-copy Iterator',
     drawerTitle: 'Inspector',
-    defaultStatus: 'Ready.',
+    defaultStatus: 'Ready. Wheel or pinch to zoom, drag to pan, click a node to select its element.',
 
     getLegendItems(_viewOpts, _theme) {
       return [

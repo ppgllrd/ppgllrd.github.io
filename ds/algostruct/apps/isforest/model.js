@@ -196,6 +196,14 @@
     }
   ];
 
+  const graphLayout = AlgoStruct.families?.graphLayout;
+  if (graphLayout) {
+    for (const p of FOREST_PRESETS) {
+      if (p.id === 'slides' || p.id === 'graph28' || !p.nodes?.length) continue;
+      p.nodes = graphLayout.applyLayoutToNodes(p.nodes, p.edges, { aspect: 1.25 });
+    }
+  }
+
   const PRESET_MAP = Object.create(null);
   for (const p of FOREST_PRESETS) PRESET_MAP[p.id] = p;
 
@@ -596,7 +604,7 @@
       description: makeForest
         ? `Randomly generated forest on ${n} vertices and ${edges.length} edges.`
         : `Randomly generated undirected graph on ${n} vertices and ${edges.length} edges.`,
-      nodes,
+      nodes: graphLayout ? graphLayout.applyLayoutToNodes(nodes, edges, { aspect: 1.0 }) : nodes,
       edges
     };
   }

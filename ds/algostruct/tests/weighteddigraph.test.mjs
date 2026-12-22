@@ -59,6 +59,7 @@ function loadApp() {
     'shared/js/ui/icons.js',
     'shared/js/ui/session.js',
     'shared/js/ui/chrome.js',
+    'shared/js/families/graphLayout.js',
     'apps/weighteddigraph/model.js',
     'apps/weighteddigraph/layout.js',
     'apps/weighteddigraph/adapter.js',

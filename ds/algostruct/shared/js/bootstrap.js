@@ -13,27 +13,27 @@
 
   AlgoStruct.bootstrapHub = function bootstrapHub(rootEl = document.getElementById('app')) {
     if (!rootEl) return;
-    let isDark = ui.readSavedTheme();
-    document.documentElement.classList.toggle('dark', isDark);
+    let themeMode = ui.readSavedThemeMode();
+    ui.applyThemeClass(document, themeMode);
 
     const el = ui.el;
     const themeIconHost = el('span', { style: 'display:inline-flex;align-items:center' });
-    const themeLabel = el('span', { textContent: isDark ? 'Light' : 'Dark' });
+    const themeLabel = el('span', { textContent: '' });
     const themeBtn = el('button', { type: 'button', className: 'icon-btn' }, [themeIconHost, themeLabel]);
 
     const syncThemeUi = () => {
-      document.documentElement.classList.toggle('dark', isDark);
+      ui.applyThemeClass(document, themeMode);
+      const meta = ui.getThemeUiMeta(themeMode);
       themeIconHost.innerHTML = '';
-      themeIconHost.appendChild(ui.createIcon(isDark ? 'sun' : 'moon', 'icon-svg'));
-      themeLabel.textContent = isDark ? 'Light' : 'Dark';
-      themeBtn.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme');
-      themeBtn.title = isDark ? 'Switch to light theme' : 'Switch to dark theme';
+      themeIconHost.appendChild(ui.createIcon(meta.icon, 'icon-svg'));
+      themeLabel.textContent = meta.nextLabel;
+      themeBtn.setAttribute('aria-label', meta.title);
+      themeBtn.title = meta.title;
     };
     syncThemeUi();
 
     themeBtn.addEventListener('click', () => {
-      isDark = !isDark;
-      ui.saveTheme(isDark);
+      themeMode = ui.saveThemeMode(ui.getNextThemeMode(themeMode));
       syncThemeUi();
     });
 

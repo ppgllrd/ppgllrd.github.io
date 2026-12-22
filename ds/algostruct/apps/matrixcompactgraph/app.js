@@ -200,7 +200,8 @@
           scenes = model.selectPreset(pId);
           isMutating = true;
           forceInstant = true;
-          logText = `preset(${pId})`;
+          const label = domain.PRESETS.find(p => p.id === pId)?.name || pId;
+          logText = `Preset: ${label}`;
         } else if (action === 'random') {
           scenes = model.randomize();
           isMutating = true;
@@ -325,7 +326,7 @@
           {
             ref: 'isEmpty',
             type: 'button',
-            label: 'Is Empty',
+            label: 'isEmpty',
             color: 'slate',
             title: 'Check numVertices == 0 in O(1) time.',
             onClick: () => execute('isEmpty')

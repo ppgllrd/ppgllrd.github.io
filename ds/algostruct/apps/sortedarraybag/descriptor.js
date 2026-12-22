@@ -10,7 +10,7 @@
     fullTitle: 'SortedArrayBag<T> · Sorted Array Bag (Multiset)',
     subtitle: 'Generic ordered multiset pairing distinct elements with occurrence counts in a sorted reference array, with binary-search Finder and multi-copy Iterator',
     drawerTitle: 'Inspector',
-    defaultStatus: 'Ready.',
+    defaultStatus: 'Ready. Wheel or pinch to zoom, drag to pan, click an entry to select its element.',
 
     getLegendItems(_viewOpts, _theme) {
       return [

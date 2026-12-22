@@ -40,9 +40,7 @@
     undo: {
       instant: true,
       buildSnapshots: restored => [
-        new sortedarrayset.SortedArraySetModel(restored).buildIdleSnapshot(
-          'Undo successful. Restored previous SortedArraySet state.'
-        )
+        new sortedarrayset.SortedArraySetModel(restored).buildIdleSnapshot('Undo successful.')
       ]
     },
     getStats(domainState) {
@@ -356,7 +354,7 @@
         onClick: handleClear
       });
       const randomBtn = ui.createBtn({
-        label: 'Build Random',
+        label: 'Random',
         color: 'amber',
         title: 'Generate a random sorted set sample',
         onClick: handleRandom

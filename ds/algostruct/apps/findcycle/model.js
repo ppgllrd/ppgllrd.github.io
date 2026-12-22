@@ -151,6 +151,14 @@
     }
   ];
 
+  const graphLayout = AlgoStruct.families?.graphLayout;
+  if (graphLayout) {
+    for (const p of CYCLE_PRESETS) {
+      if (p.id === 'slides' || !p.nodes?.length) continue;
+      p.nodes = graphLayout.applyLayoutToNodes(p.nodes, p.edges, { aspect: 1.25 });
+    }
+  }
+
   const PRESET_MAP = Object.create(null);
   for (const p of CYCLE_PRESETS) PRESET_MAP[p.id] = p;
 
@@ -540,7 +548,7 @@
         ? `Randomly generated planar graph on ${n} vertices containing a cycle.`
         : `Randomly generated planar acyclic graph on ${n} vertices.`,
       defaultSource: 'A',
-      nodes,
+      nodes: graphLayout ? graphLayout.applyLayoutToNodes(nodes, edges, { aspect: 1.25 }) : nodes,
       edges
     };
   }

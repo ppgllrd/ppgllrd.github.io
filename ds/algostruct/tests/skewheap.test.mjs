@@ -244,7 +244,7 @@ test('SkewSceneCompiler emits swap arrows, right-side guides, borderless circles
       engine.currentSnapshotIndex = 0;
       const svg = engine.exportSvg();
       assert.ok(svg.includes('<svg') && svg.includes('</svg>'));
-      assert.ok(svg.includes('>3<') && svg.includes('>12<') && svg.includes('>30<'));
+      assert.ok(svg.includes('>3<') && svg.includes('>12<') && svg.includes('>25<'));
       assert.ok(!svg.includes('NaN'), `SVG contains NaN (${themeName}, structView=${structView})`);
       engine.destroy();
     }

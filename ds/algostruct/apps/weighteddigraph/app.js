@@ -210,7 +210,8 @@
           scenes = model.selectPreset(pId);
           isMutating = true;
           forceInstant = true;
-          logText = `preset(${pId})`;
+          const label = domain.PRESETS.find(p => p.id === pId)?.name || pId;
+          logText = `Preset: ${label}`;
         } else if (action === 'random') {
           scenes = model.randomize();
           isMutating = true;

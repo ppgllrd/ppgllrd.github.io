@@ -136,6 +136,14 @@
     }
   ];
 
+  const graphLayout = AlgoStruct.families?.graphLayout;
+  if (graphLayout) {
+    for (const p of PRIM_PRESETS) {
+      if (p.id === 'sample' ||p.id === 'slides' || !p.nodes?.length) continue;
+      p.nodes = graphLayout.applyLayoutToNodes(p.nodes, p.edges, { aspect: 1.25 });
+    }
+  }
+
   const PRIM_PSEUDOCODE = [
     {
       text: 'procedure Prim(source):',
@@ -356,12 +364,15 @@
       edges.push({ u, v, w: Math.floor(rand() * 12) + 1 });
     }
 
+    const laidOutNodes = graphLayout
+      ? graphLayout.applyLayoutToNodes(nodes, edges, { aspect: 1.25 })
+      : nodes;
     return {
       id: 'random',
       name: `Random (${count}V, ${edges.length}E)`,
       defaultSource: labels[0],
       defaultDest: labels[Math.floor(count / 2)],
-      nodes,
+      nodes: laidOutNodes,
       edges
     };
   }

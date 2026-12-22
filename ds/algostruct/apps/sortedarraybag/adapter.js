@@ -523,6 +523,19 @@
           { bucket: 'front' }
         );
 
+        canvas.addOverlay({
+          kind: 'textLabel',
+          id: `label:count:${en.id}`,
+          x: en.x + c + gap + c / 2,
+          y: en.y + c + 15,
+          text: 'count',
+          align: 'center',
+          baseline: 'alphabetic',
+          font: `600 13px ${S.fonts.codeFamily}`,
+          color: theme.TEXT_MUTED,
+          alpha
+        });
+
         const dotElem = { x: en.x + S.cellCenter, y: en.y + S.cellCenter };
 
         canvas.addConnector(

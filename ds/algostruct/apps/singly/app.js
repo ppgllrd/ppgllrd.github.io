@@ -387,7 +387,7 @@
         onClick: handleClear
       });
       const randomBtn = ui.createBtn({
-        label: 'Build Random',
+        label: 'Random',
         color: 'amber',
         title: 'Generate a random sample linked list',
         onClick: handleBuildRandom

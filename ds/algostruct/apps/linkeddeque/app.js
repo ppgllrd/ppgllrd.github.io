@@ -140,7 +140,7 @@
         },
         btn('Empty', 'amber', 'Create a new empty deque', () => replace(domain.EMPTY_STATE, 'A new empty deque object is represented with first = null, last = null, and size = 0.', 'Empty deque')),
         btn('Clear', 'slate', 'Clear the deque in O(1)', () => run('clear', [], getState().items.length ? 'Clear deque' : null), whenEmpty, clearHint),
-        btn('Build Random', 'amber', 'Build a random sample deque', () => {
+        btn('Random', 'amber', 'Build a random sample deque', () => {
           if (engine.isBusy()) return;
           const state = random();
           replace(state, 'Visualization only: a random LinkedDeque is displayed.', `Build random [${domain.DequeUtils.toArray(state).join(', ')}]`, true);

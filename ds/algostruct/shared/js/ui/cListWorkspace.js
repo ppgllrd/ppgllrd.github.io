@@ -226,7 +226,7 @@
           },
           isArray && {
             type: 'input', preset: 'capacity', ref: 'cap', id: `${prefix}-capacity`,
-            title: 'Initial array capacity (1..30) used by New / Build Random. Enter = New.',
+            title: 'Initial array capacity (1..30) used by New / Random. Enter = New.',
             defaultValue: '6', clearable: false,
             onEnter: () => action('new')
           },
@@ -251,7 +251,7 @@
           },
           btn('New', 'amber', 'Create a new empty list', 'new'),
           btn('Clear', 'slate', isArray ? 'Reset size while retaining array and capacity' : 'Free all nodes and clear the list', 'clear', whenEmpty, clearHint),
-          btn('Build Random', 'amber', 'Build a random sample list', 'random'),
+          btn('Random', 'amber', 'Build a random sample list', 'random'),
           { type: 'instant', onChange: checked => { instant = checked; } },
           { type: 'divider' },
           { type: 'undo', plugin, title: 'Undo the last modification (Ctrl+Z)' }

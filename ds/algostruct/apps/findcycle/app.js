@@ -117,7 +117,7 @@
           scenes = model.selectPreset(nextId);
           isMutating = true;
           forceInstant = true;
-          logText = `graph(${domain.getPreset(nextId).name})`;
+          logText = `Preset: ${domain.getPreset(nextId).name}`;
         } else if (action === 'random') {
           scenes = model.generateRandom();
           isMutating = true;

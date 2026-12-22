@@ -538,7 +538,7 @@
       state = buildParentPreset(state.n, presetId, prevStrategy);
       state.pathCompression = prevComp;
       const label = PRESETS.find(p => p.id === presetId)?.name || presetId;
-      pushStep(`${label} loaded (${state.n} elements, ${countComponents(state)} equivalence classes).`);
+      pushStep(`Loaded preset "${label}" (${state.n} elements, ${countComponents(state)} equivalence classes).`);
       return recorder.toSnapshots();
     }
 

@@ -40,7 +40,7 @@
     undo: {
       instant: true,
       buildSnapshots: restored => [
-        new sapq.SortedArrayPriorityQueueModel(restored).buildIdleSnapshot('the previous SortedArrayPriorityQueue state has been restored.')
+        new sapq.SortedArrayPriorityQueueModel(restored).buildIdleSnapshot('Undo successful.')
       ]
     },
     getStats(domainState) {
@@ -75,7 +75,7 @@
       const capCtrl = ui.createLabeledInput({
         preset: 'capacity',
         id: 'sapq-cap-input',
-        title: 'Initial array capacity (1..64) used by Empty / Build Random. Enter = Empty.',
+        title: 'Initial array capacity (1..64) used by Empty / Random. Enter = Empty.',
         onEnter: () => handleEmpty()
       });
       capCtrl.input.value = '6';
@@ -270,7 +270,7 @@
         onClick: handleClear
       });
       const randomBtn = ui.createBtn({
-        label: 'Build Random',
+        label: 'Random',
         color: 'amber',
         title: 'Generate a random reverse-sorted SortedArrayPriorityQueue',
         onClick: handleRandom

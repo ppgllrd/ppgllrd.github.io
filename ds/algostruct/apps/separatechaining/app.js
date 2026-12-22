@@ -44,8 +44,11 @@
     viewOptionDefs: [],
     buildInitial() {
       const p0 = PRESETS[0];
-      const state = new SeparateChainingHashTable(p0.cap, p0.lf).getSnapshotData();
-      return { state, snapshots: [wrap(state, { text: 'Ready.' })] };
+      const model = new SeparateChainingHashTable(p0.cap, p0.lf);
+      const silent = () => {};
+      for (const key of p0.keys) model.insert(key, silent, false);
+      const state = model.getSnapshotData();
+      return { state, snapshots: [wrap(state, { text: domain.descriptor.defaultStatus })] };
     },
     undo: {
       instant: false,
@@ -237,7 +240,7 @@
           title: 'Load a preset hash table configuration.',
           onSelect: preset => handlePreset(preset)
         },
-        { type: 'button', label: 'Random Fill', color: 'amber', title: 'Fill with random keys', onClick: random },
+        { type: 'button', label: 'Random', color: 'amber', title: 'Fill with random keys', onClick: random },
         { type: 'instant', onChange: checked => { instant = checked; } },
         { type: 'divider' },
         { type: 'undo', appId: 'separatechaining', toolbarApi: () => toolbarApi },
@@ -251,16 +254,6 @@
         syncControls,
         update: toolbar.update
       };
-      queueMicrotask(() => {
-        const previousInstant = instant;
-        instant = true;
-        try {
-          handlePreset(PRESETS[0]);
-          toolbar.refs.preset.select.value = PRESETS[0].id;
-        } finally {
-          instant = previousInstant;
-        }
-      });
       return toolbarApi;
     }
   });

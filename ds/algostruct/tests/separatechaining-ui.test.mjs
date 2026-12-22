@@ -39,6 +39,13 @@ test('Separate Chaining controls preserve history, validation and capacity selec
   };
   const toolbar = app.createToolbar({ engine, getState: () => state });
   for (const b of Object.values(buttons)) assert.ok(b.title, b.label);
+  assert.equal(state.size, 5);
+  assert.equal(history.length, 0);
+  toolbar.update({ isBusy: false, canUndo: false, domainState: state });
+  assert.equal(selects['chaining-preset'].value, 'sample');
+  buttons.Clear.onClick();
+  assert.equal(state.size, 0);
+  assert.equal(selects['chaining-preset'].value, 'sample');
   buttons.Insert.onClick();
   assert.equal(status, 'Please enter a key first.');
   const input = inputs['chaining-key'];

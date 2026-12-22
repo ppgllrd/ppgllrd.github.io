@@ -47,28 +47,51 @@ test('no color literals exist outside shared/js/core/themes.js', () => {
   assert.deepEqual(violations, []);
 });
 
-test('CORE_THEMES and UI_THEMES expose symmetric light and dark tokens', () => {
-  const AlgoStruct = loadAlgoStruct([]);
-  const { CORE_THEMES, UI_THEMES } = AlgoStruct.core;
+test('CORE_THEMES and UI_THEMES expose symmetric light, dark, and highContrast tokens', () => {
+  const AlgoStruct = loadAlgoStruct(['shared/js/ui/session.js']);
+  const { CORE_THEMES, UI_THEMES, THEME_ORDER, getThemeByName } = AlgoStruct.core;
+
+  assert.deepEqual([...THEME_ORDER], ['light', 'dark', 'highContrast']);
 
   const lightCoreKeys = Object.keys(CORE_THEMES.light).sort();
   const darkCoreKeys = Object.keys(CORE_THEMES.dark).sort();
+  const hcCoreKeys = Object.keys(CORE_THEMES.highContrast).sort();
   assert.deepEqual(darkCoreKeys, lightCoreKeys);
+  assert.deepEqual(hcCoreKeys, lightCoreKeys);
 
   for (const k of lightCoreKeys) {
     assert.notEqual(CORE_THEMES.light[k], undefined, `Missing light token ${k}`);
     assert.notEqual(CORE_THEMES.dark[k], undefined, `Missing dark token ${k}`);
+    assert.notEqual(CORE_THEMES.highContrast[k], undefined, `Missing highContrast token ${k}`);
   }
 
   assert.equal(CORE_THEMES.light.IS_DARK, false);
   assert.equal(CORE_THEMES.dark.IS_DARK, true);
+  assert.equal(CORE_THEMES.highContrast.IS_DARK, true);
 
   for (const k of Object.keys(UI_THEMES.dark)) {
     assert.ok(k in UI_THEMES.light, `Dark UI var ${k} should exist in light theme`);
   }
+  for (const k of Object.keys(UI_THEMES.highContrast)) {
+    assert.ok(k in UI_THEMES.light, `High-contrast UI var ${k} should exist in light theme`);
+  }
+
+  assert.equal(getThemeByName('light'), CORE_THEMES.light);
+  assert.equal(getThemeByName('dark'), CORE_THEMES.dark);
+  assert.equal(getThemeByName('highContrast'), CORE_THEMES.highContrast);
+  assert.equal(getThemeByName('high-contrast'), CORE_THEMES.highContrast);
+
+  const { ui } = AlgoStruct;
+  assert.equal(ui.getNextThemeMode('light'), 'dark');
+  assert.equal(ui.getNextThemeMode('dark'), 'highContrast');
+  assert.equal(ui.getNextThemeMode('highContrast'), 'light');
+  assert.equal(ui.getNextThemeMode('high-contrast'), 'light');
+  assert.equal(ui.getThemeUiMeta('light').nextLabel, 'Dark');
+  assert.equal(ui.getThemeUiMeta('dark').nextLabel, 'Contrast');
+  assert.equal(ui.getThemeUiMeta('highContrast').nextLabel, 'Light');
 });
 
-test('all app descriptors resolve legend colorKey tokens in both light and dark themes', () => {
+test('all app descriptors resolve legend colorKey tokens in light, dark, and highContrast themes', () => {
   const catalogOnly = loadAlgoStruct([]);
   const catalog = catalogOnly.CATALOG;
   assert.equal(catalog.length, 59);
@@ -91,7 +114,7 @@ test('all app descriptors resolve legend colorKey tokens in both light and dark 
     assert.ok(app && app.descriptor, `Missing registered app/descriptor for ${entry.id}`);
 
     for (const structView of [false, true]) {
-      for (const mode of ['light', 'dark']) {
+      for (const mode of ['light', 'dark', 'highContrast']) {
         const theme = CORE_THEMES[mode];
         const items = app.descriptor.getLegendItems({ structView }, theme);
         assert.ok(Array.isArray(items) && items.length > 0, `Empty legend for ${entry.id}`);
@@ -137,6 +160,9 @@ test('all theme token property accesses in apps/ and shared/ exist in CORE_THEME
       }
       if (!Object.prototype.hasOwnProperty.call(CORE_THEMES.dark, key)) {
         missing.push(`${rel}: missing dark token ${key}`);
+      }
+      if (!Object.prototype.hasOwnProperty.call(CORE_THEMES.highContrast, key)) {
+        missing.push(`${rel}: missing highContrast token ${key}`);
       }
     }
   }

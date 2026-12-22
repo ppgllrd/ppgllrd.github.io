@@ -241,13 +241,21 @@
     const scene = nextScene || prevScene;
     if (!scene) return out;
 
-    const samePreset = Boolean(prevScene && nextScene && prevScene.presetId === nextScene.presetId);
+    const samePreset = Boolean(
+      prevScene &&
+      nextScene &&
+      prevScene.presetId === nextScene.presetId &&
+      (prevScene.presetId !== 'random' || prevScene.customGraph === nextScene.customGraph || (
+        prevScene.customGraph?.nodes?.length === nextScene.customGraph?.nodes?.length &&
+        JSON.stringify(prevScene.customGraph?.edges) === JSON.stringify(nextScene.customGraph?.edges)
+      ))
+    );
     const anim = samePreset && t < 0.999
       ? { prevScene, t, suppressDuringPop: true }
       : { prevScene: null, t: 1, suppressDuringPop: false };
 
     const zones = domain.DftLayout.getZones(viewOpts);
-    const preset = gt.getPreset(scene.presetId);
+    const preset = domain.getActiveGraph(scene);
 
     if (zones.showPseudocode && zones.pseudocode) {
       gt.renderPseudocodePanel(

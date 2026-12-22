@@ -14,6 +14,7 @@ const DG_FILES = [
   'shared/js/ui/session.js',
   'shared/js/ui/chrome.js',
   'shared/js/appsCatalog.js',
+  'shared/js/families/graphLayout.js',
   'apps/directedgraph/model.js',
   'apps/directedgraph/layout.js',
   'apps/directedgraph/adapter.js',

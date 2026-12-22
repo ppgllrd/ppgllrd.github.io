@@ -8,7 +8,7 @@
     new core.TraceRecorder(state, heap.emptyHeapMeta(), text, 0, { getLayoutKey: s => s });
 
   const PRESETS = Object.freeze([
-    { id: 'sample', name: 'Sample (7 nodes)', mode: 'insert', values: [25, 8, 15, 22, 30, 13,2] },
+    { id: 'sample', name: 'Sample (7 nodes)', mode: 'insert', values: [15, 25, 30, 18, 22, 12, 2] },
     { id: 'descending', name: 'Descending (Percolate Up)', mode: 'insert', values: [60, 50, 40, 30, 20, 10, 5] },
     { id: 'floyd', name: 'Floyd O(n) (11 nodes)', mode: 'buildHeap', values: [42, 19, 73, 11, 55, 28, 64, 7, 33, 91, 14] },
     { id: 'levelOrder', name: 'Sorted Level-Order (8)', mode: 'insert', values: [4, 10, 12, 20, 25, 30, 35, 45] }
@@ -253,7 +253,7 @@
         onClick: handleMinimum
       });
       const randomBtn = ui.createBtn({
-        label: 'Build Random',
+        label: 'Random',
         color: 'amber',
         title: 'Sequential Insertion O(n log n)',
         onClick: handleRandom

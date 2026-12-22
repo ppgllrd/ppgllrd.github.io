@@ -50,6 +50,7 @@ function loadDftRuntime() {
     'shared/js/ui/session.js',
     'shared/js/ui/chrome.js',
     'shared/js/appsCatalog.js',
+    'shared/js/families/graphLayout.js',
     'shared/js/families/graphTraversalCommon.js',
     'apps/dft/model.js',
     'apps/dft/layout.js',

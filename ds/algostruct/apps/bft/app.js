@@ -47,7 +47,7 @@
 
     getStats(domainState) {
       const st = domainState || domain.createEmptyState('slides');
-      const preset = gt.getPreset(st.presetId);
+      const preset = domain.getActiveGraph(st);
       const adj = gt.buildAdjacency(preset);
       const verts = gt.getVertexIds(preset);
       const traversalText = st.traversal?.length ? st.traversal.join(' - ') : '∅';
@@ -83,26 +83,25 @@
     createToolbar({ engine, getState }) {
       let instant = false;
       let toolbar = null;
-      let lastPresetId = null;
+      let lastGraphKey = null;
 
       const initPreset = gt.getPreset('slides');
       const initVerts = gt.getVertexIds(initPreset);
 
       const syncSelects = st => {
         if (!toolbar || !st) return;
-        const preset = gt.getPreset(st.presetId);
+        const preset = domain.getActiveGraph(st);
         const verts = gt.getVertexIds(preset);
         const presetEl = toolbar.refs?.preset?.select;
         const sourceEl = toolbar.refs?.source?.select;
         const destEl = toolbar.refs?.dest?.select;
 
-        if (presetEl && presetEl.value !== preset.id) {
-          presetEl.value = preset.id;
-        }
-        if (lastPresetId !== preset.id) {
+        ui.syncPresetSelect?.(presetEl, st.presetId === 'random' ? '__custom__' : st.presetId);
+        const graphKey = `${st.presetId}:${verts.join(',')}:${preset.edges.length}`;
+        if (lastGraphKey !== graphKey) {
           repopulateSelect(sourceEl, verts, st.source);
           repopulateSelect(destEl, verts, st.dest);
-          lastPresetId = preset.id;
+          lastGraphKey = graphKey;
         } else {
           if (sourceEl && verts.includes(st.source)) sourceEl.value = st.source;
           if (destEl && verts.includes(st.dest)) destEl.value = st.dest;
@@ -124,7 +123,12 @@
           scenes = model.selectPreset(nextId);
           isMutating = true;
           forceInstant = true;
-          logText = `graph(${gt.getPreset(nextId).name})`;
+          logText = `Preset: ${gt.getPreset(nextId).name}`;
+        } else if (action === 'random') {
+          scenes = model.generateRandom();
+          isMutating = true;
+          forceInstant = true;
+          logText = 'randomGraph()';
         } else if (action === 'source') {
           const src = overrideVal || toolbar?.refs?.source?.select?.value || prevState.source;
           scenes = model.setSource(src);
@@ -183,6 +187,14 @@
             options: presetOptions,
             title: 'Select a prebuilt undirected graph example.',
             onChange: val => execute('preset', val)
+          },
+          {
+            ref: 'random',
+            type: 'button',
+            label: 'Random',
+            color: 'indigo',
+            title: 'Generate a random undirected graph with clean spacing.',
+            onClick: () => execute('random')
           },
           {
             ref: 'source',

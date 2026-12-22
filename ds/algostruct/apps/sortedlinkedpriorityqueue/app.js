@@ -172,7 +172,7 @@
           whenEmpty,
           clearHint
         ),
-        btn('Build Random', 'amber', 'Build a random sorted sample priority queue', () => {
+        btn('Random', 'amber', 'Build a random sorted sample priority queue', () => {
           if (engine.isBusy()) return;
           const state = randomState();
           replace(

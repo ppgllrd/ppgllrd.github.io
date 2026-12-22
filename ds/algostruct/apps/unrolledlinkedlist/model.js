@@ -994,12 +994,12 @@
 
       const cap = state.capacity;
 
-      // Case 1: Empty list — spawn first node offset above (`dy: -120`), link `list.first` & `list.last`, move into place, then store element
+      // Case 1: Empty list — spawn first node offset above (`dy: -78`), link `list.first` & `list.last`, move into place, then store element
       if (state.nodes.length === 0) {
         const newNode = { id: state.nextId++, elements: new Array(cap).fill(null), count: 0 };
         state.nodes.push(newNode);
         const ptrs = [{ id: 'newNode', label: 'newNode', nodeId: newNode.id, role: 'blue', slotPos: 'curSide' }];
-        const spawnedOffset = { [newNode.id]: { dy: -120 } };
+        const spawnedOffset = { [newNode.id]: { dy: -78 } };
 
         pushTransition(
           `A new node object is allocated above the list; newNode references Node #${newNode.id} (capacity ${cap}).`,
@@ -1436,7 +1436,7 @@
         ...baseSplitPtrs,
         { id: 'newNode', label: 'newNode', nodeId: newNode.id, anchorNodeId: newNode.id, role: 'blue', slotPos: 'nextSide' }
       ];
-      const spawnOffsets = { [newNode.id]: { dy: -120 } };
+      const spawnOffsets = { [newNode.id]: { dy: -78 } };
       const preLinkTargets = { [targetNode.id]: oldNextId };
       const postNewNextTargets = { [targetNode.id]: oldNextId, [newNode.id]: oldNextId };
       const postCurNextTargets = { [targetNode.id]: newNode.id, [newNode.id]: oldNextId };
@@ -1650,7 +1650,7 @@
       const oldVal = node.elements[localIdx];
       const slotKey = cellKey(node.id, localIdx);
       const oldObj = { id: `old:${node.id}:${localIdx}`, anchorNodeId: node.id, anchorSlot: localIdx, value: oldVal };
-      const newObj = { id: `new:${node.id}:${localIdx}`, anchorNodeId: node.id, anchorSlot: localIdx, value: val, offsetY: -68 };
+      const newObj = { id: `new:${node.id}:${localIdx}`, anchorNodeId: node.id, anchorSlot: localIdx, value: val, offsetY: 68 };
 
       pushStep(`set(${idx}, ${val}): allocating new object ${val} to replace ${oldVal}.`, {
         nodeRoles: { [node.id]: 'ACTIVE' },
@@ -2683,7 +2683,8 @@
     function selectPreset(presetId) {
       resetTrace();
       state = createEmptyState(presetId);
-      pushStep(`Loaded preset "${state.presetId}" (K = ${state.capacity}, ${state.size} elements).`, {}, { pause: 0 });
+      const label = PRESETS.find(p => p.id === state.presetId)?.name || state.presetId;
+      pushStep(`Loaded preset "${label}" (K = ${state.capacity}, ${state.size} elements).`, {}, { pause: 0 });
       return recorder.toSnapshots();
     }
 

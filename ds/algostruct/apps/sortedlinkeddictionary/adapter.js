@@ -707,6 +707,31 @@
           { bucket: 'front' }
         );
 
+        canvas.addOverlay({
+          kind: 'textLabel',
+          id: `label:key:${n.id}`,
+          x: keyX + keyW / 2,
+          y: keyY - 7,
+          text: 'key',
+          align: 'center',
+          baseline: 'alphabetic',
+          font: `600 13px ${S.fonts.codeFamily}`,
+          color: theme.TEXT_MUTED,
+          alpha
+        });
+        canvas.addOverlay({
+          kind: 'textLabel',
+          id: `label:val:${n.id}`,
+          x: valX + valW / 2,
+          y: valY - 7,
+          text: 'value',
+          align: 'center',
+          baseline: 'alphabetic',
+          font: `600 13px ${S.fonts.codeFamily}`,
+          color: theme.TEXT_MUTED,
+          alpha
+        });
+
         // Key / Value visit & read flashes
         if (n.flashKey) {
           canvas.addOverlay(

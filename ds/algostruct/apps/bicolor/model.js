@@ -149,6 +149,14 @@
     }
   ];
 
+  const graphLayout = AlgoStruct.families?.graphLayout;
+  if (graphLayout) {
+    for (const p of BICOLOR_PRESETS) {
+      if (p.id === 'slides' || p.id === 'bipartitek33' || p.id === 'bipartitek34' || !p.nodes?.length) continue;
+      p.nodes = graphLayout.applyLayoutToNodes(p.nodes, p.edges, { aspect: 1.25 });
+    }
+  }
+
   const PRESET_MAP = Object.create(null);
   for (const p of BICOLOR_PRESETS) PRESET_MAP[p.id] = p;
 
@@ -466,7 +474,7 @@
         ? `Randomly generated connected bipartite graph on ${n} vertices.`
         : `Randomly generated connected graph with odd cycle on ${n} vertices.`,
       defaultSource: 'A',
-      nodes,
+      nodes: graphLayout ? graphLayout.applyLayoutToNodes(nodes, edges, { aspect: 1.25 }) : nodes,
       edges
     };
   }

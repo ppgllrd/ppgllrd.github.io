@@ -44,7 +44,7 @@
     },
     undo: {
       instant: true,
-      buildSnapshots: restored => idle(restored, 'Undo successful. Restored previous SortedLinkedSet state.')
+      buildSnapshots: restored => idle(restored, 'Undo successful.')
     },
     getStats(state) {
       const values = state?.values || [];

@@ -10,7 +10,7 @@
     fullTitle: 'SortedArrayDictionary<K, V> · Sorted Array Dictionary',
     subtitle: 'Generic ordered key-value dictionary backed by a sorted array of Entry<K, V> references with binary-search Finder and capacity doubling',
     drawerTitle: 'Inspector',
-    defaultStatus: 'Ready.',
+    defaultStatus: 'Ready. Wheel or pinch to zoom, drag to pan, click an entry to select its key and value.',
 
     getLegendItems(_viewOpts, _theme) {
       return [

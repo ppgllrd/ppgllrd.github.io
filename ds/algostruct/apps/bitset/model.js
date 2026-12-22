@@ -1031,7 +1031,8 @@
       const prevB = state.bElements.slice();
       state = createEmptyState(presetId);
       state.bElements = prevB;
-      pushStep(`Loaded preset "${state.presetId}". Ready.`, {}, { pause: 0 });
+      const label = PRESETS.find(p => p.id === state.presetId)?.name || state.presetId;
+      pushStep(`Loaded preset "${label}".`, {}, { pause: 0 });
       return recorder.toSnapshots();
     }
 

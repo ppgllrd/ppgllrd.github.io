@@ -297,7 +297,7 @@
       });
 
       const randomBtn = ui.createBtn({
-        label: 'Build Random',
+        label: 'Random',
         color: 'amber',
         title: 'Generate a random 12-key 2-3 tree',
         onClick: handleRandom

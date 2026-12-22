@@ -520,13 +520,18 @@
       if (indexToVertex[i] === null) freeIndices.push(i);
     }
 
+    const graphLayout = AlgoStruct.families?.graphLayout;
+    const finalPositions = graphLayout
+      ? graphLayout.computeGraphLayout(preset.vertices, preset.edges, { aspect: 1.25 })
+      : positions;
+
     return {
       capacity: cap,
       matrix,
       vertexToIndex,
       indexToVertex,
       freeIndices,
-      positions,
+      positions: finalPositions,
       presetId: preset.id,
       lastResult: null
     };
@@ -580,7 +585,11 @@
     }
 
     const tempState = { capacity: cap, matrix, vertexToIndex, indexToVertex, positions };
-    const relaxed = relaxGraphPositions(vertices, listEdges(tempState), positions, { iterations: 110, anchorPull: 0 });
+    const randEdges = listEdges(tempState);
+    const graphLayout = AlgoStruct.families?.graphLayout;
+    const relaxed = graphLayout
+      ? graphLayout.computeGraphLayout(vertices, randEdges, { aspect: 1.25 })
+      : relaxGraphPositions(vertices, randEdges, positions, { iterations: 110, anchorPull: 0 });
     return {
       capacity: cap,
       matrix,

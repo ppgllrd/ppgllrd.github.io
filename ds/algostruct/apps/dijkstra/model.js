@@ -83,8 +83,8 @@
     {
       id: 'diamond',
       name: 'Equal Costs',
-      defaultSource: 'start',
-      defaultDest: 'end',
+      defaultSource: 'S',
+      defaultDest: 'E',
       nodes: [
         { id: 'S', fx: 0.10, fy: 0.52 },
         { id: 'U1', fx: 0.30, fy: 0.20 },
@@ -131,6 +131,14 @@
       ]
     }
   ];
+
+  const graphLayout = AlgoStruct.families?.graphLayout;
+  if (graphLayout) {
+    for (const p of DIJKSTRA_PRESETS) {
+      if (p.id === 'sample' || p.id === 'slides' || !p.nodes?.length) continue;
+      p.nodes = graphLayout.applyLayoutToNodes(p.nodes, p.edges, { aspect: 1.25 });
+    }
+  }
 
   // Concise pseudocode for extension-based Dijkstra(weightedGraph, source)
   const DIJKSTRA_PSEUDOCODE = [
@@ -378,12 +386,15 @@
       edges.push({ u, v, w: Math.floor(rand() * 12) + 1 });
     }
 
+    const laidOutNodes = graphLayout
+      ? graphLayout.applyLayoutToNodes(nodes, edges, { aspect: 1.25 })
+      : nodes;
     return {
       id: 'random',
       name: `Random (${count}V, ${edges.length}E)`,
       defaultSource: labels[0],
       defaultDest: labels[Math.floor(count / 2)],
-      nodes,
+      nodes: laidOutNodes,
       edges
     };
   }

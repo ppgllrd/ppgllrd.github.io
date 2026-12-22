@@ -50,6 +50,7 @@ function loadRuntime() {
     'shared/js/ui/session.js',
     'shared/js/ui/chrome.js',
     'shared/js/appsCatalog.js',
+    'shared/js/families/graphLayout.js',
     'apps/weightedgraph/model.js',
     'apps/weightedgraph/layout.js',
     'apps/weightedgraph/adapter.js',

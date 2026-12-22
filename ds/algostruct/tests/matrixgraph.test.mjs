@@ -14,6 +14,7 @@ const MG_FILES = [
   'shared/js/ui/session.js',
   'shared/js/ui/chrome.js',
   'shared/js/appsCatalog.js',
+  'shared/js/families/graphLayout.js',
   'apps/matrixgraph/model.js',
   'apps/matrixgraph/layout.js',
   'apps/matrixgraph/adapter.js',

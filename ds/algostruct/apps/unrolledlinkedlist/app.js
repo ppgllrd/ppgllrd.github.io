@@ -202,7 +202,8 @@
         } else if (method === 'preset') {
           scenes = model.selectPreset(opts.value);
           recordHistory = true;
-          logText = `Preset "${opts.value}"`;
+          const label = domain.PRESETS.find(p => p.id === opts.value)?.name || opts.value;
+          logText = `Preset: ${label}`;
         }
 
         runSnapshots(scenes, model, prevState, logText, {
@@ -258,7 +259,7 @@
           },
           btn('Empty', 'amber', 'Create a new empty list with first = null, last = null, and size = 0', () => simpleOp('empty', { forceInstant: true })),
           btn('Clear', 'slate', 'Clear the list by nulling first/last and garbage-collecting each node left to right', () => simpleOp('clear'), whenEmpty, clearHint),
-          btn('Build Random', 'amber', 'Build a random sample UnrolledLinkedList', () => simpleOp('random', { forceInstant: true })),
+          btn('Random', 'amber', 'Build a random sample UnrolledLinkedList', () => simpleOp('random', { forceInstant: true })),
           {
             ref: 'capSelect',
             type: 'select',

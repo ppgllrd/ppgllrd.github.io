@@ -8,7 +8,7 @@
     new core.TraceRecorder(state, rbtree.emptyRBMeta(), text, 0, { getLayoutKey: s => s });
 
   const PRESETS = [
-    { id: 'sample', name: 'Sample (8)', values: [20, 15,30,10,8,12,25,35, 2,9,7,6] },
+    { id: 'sample', name: 'Sample (12)', values: [20, 15,30,10,8,12,25,35, 2,9,7,6] },
     { id: 'ascending', name: 'Ascending (9)', values: [10, 20, 30, 40, 50, 60, 70, 80, 90] },
     { id: 'descending', name: 'Descending (9)', values: [90, 80, 70, 60, 50, 40, 30, 20, 10] },
     { id: 'wide', name: 'Wide Balanced (11)', values: [50, 25, 75, 12, 37, 62, 87, 6, 18, 31, 43] }

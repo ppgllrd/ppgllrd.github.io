@@ -54,7 +54,7 @@
           { lead: 'Minimum():', text: 'Reads the root element directly without modifying the heap.', complexity: 'O(1)' },
           { lead: 'Insert(x) / Merge(H1, H2):', text: 'Compares two roots and links the larger tree as the leftmost child of the smaller.', complexity: 'O(1)' },
           { lead: 'Delete Min():', text: 'Removes the root and combines its children in two passes: pairs adjacent siblings left-to-right, then merges the resulting heaps right-to-left.', complexity: 'O(log n) amort.' },
-          { lead: 'Build Random:', text: 'Inserts n elements sequentially in O(1) each via root melding.', complexity: 'O(n)' },
+          { lead: 'Random:', text: 'Inserts n elements sequentially in O(1) each via root melding.', complexity: 'O(n)' },
           { lead: 'Build Bottom-Up (Pairwise):', text: 'Enqueues single-node heaps and repeatedly merges adjacent pairs in rounds.', complexity: 'O(n)' },
           { lead: 'Clear():', text: 'Drops the root reference so nodes become collectible.', complexity: 'O(1)' }
         ]

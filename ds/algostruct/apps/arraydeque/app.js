@@ -48,7 +48,7 @@
     undo: {
       instant: true,
       buildSnapshots: restored => [
-        new arraydeque.ArrayDequeModel(restored).buildIdleSnapshot('the previous ArrayDeque state has been restored.')
+        new arraydeque.ArrayDequeModel(restored).buildIdleSnapshot('Undo successful.')
       ]
     },
     getStats(domainState) {
@@ -84,7 +84,7 @@
       const capCtrl = ui.createLabeledInput({
         preset: 'capacity',
         id: 'arraydeque-cap-input',
-        title: 'Initial array capacity (1..64) used by Empty / Build Random. Enter = Empty.',
+        title: 'Initial array capacity (1..64) used by Empty / Random. Enter = Empty.',
         onEnter: () => handleEmpty()
       });
       capCtrl.input.value = '6';
@@ -320,7 +320,7 @@
         onClick: handleClear
       });
       const randomBtn = ui.createBtn({
-        label: 'Build Random',
+        label: 'Random',
         color: 'amber',
         title: 'Generate a random sample ArrayDeque (may wrap around)',
         onClick: handleRandom

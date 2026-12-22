@@ -178,6 +178,14 @@
     }
   ];
 
+  const graphLayout = AlgoStruct.families.graphLayout;
+  if (graphLayout) {
+    for (const p of GRAPH_PRESETS) {
+      if (p.id === 'slides' || !p.nodes?.length) continue;
+      p.nodes = graphLayout.applyLayoutToNodes(p.nodes, p.edges, { aspect: 1.25 });
+    }
+  }
+
   const PRESET_MAP = Object.create(null);
   for (const p of GRAPH_PRESETS) PRESET_MAP[p.id] = p;
 
@@ -206,6 +214,162 @@
 
   function getVertexIds(preset) {
     return preset.nodes.map(n => n.id).sort((a, b) => a.localeCompare(b));
+  }
+
+  function cloneGraph(graph) {
+    if (!graph) return null;
+    return {
+      id: graph.id || 'random',
+      name: graph.name || 'Random Graph',
+      description: graph.description || '',
+      defaultSource: graph.defaultSource ?? null,
+      defaultDest: graph.defaultDest ?? null,
+      nodes: (graph.nodes || []).map(n => ({ id: n.id, x: n.x, y: n.y })),
+      edges: (graph.edges || []).map(e => [e[0], e[1]])
+    };
+  }
+
+  function segmentsCross2d(a, b, c, d) {
+    const cross = (p, q, r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
+    const d1 = cross(a, b, c);
+    const d2 = cross(a, b, d);
+    const d3 = cross(c, d, a);
+    const d4 = cross(c, d, b);
+    return ((d1 > 1e-6 && d2 < -1e-6) || (d1 < -1e-6 && d2 > 1e-6)) &&
+           ((d3 > 1e-6 && d4 < -1e-6) || (d3 < -1e-6 && d4 > 1e-6));
+  }
+
+  function buildRandomGraph(rng = Math.random) {
+    const pickInt = (min, max) => min + Math.floor(rng() * (max - min + 1));
+    const twoComponents = rng() < 0.25;
+    const n = twoComponents ? pickInt(7, 9) : pickInt(6, 9);
+    const ids = Array.from({ length: n }, (_, i) => String.fromCharCode(65 + i));
+    const posById = Object.create(null);
+    const rawNodes = [];
+
+    const groups = twoComponents
+      ? [ids.slice(0, Math.ceil(n / 2)), ids.slice(Math.ceil(n / 2))]
+      : [ids.slice()];
+
+    for (let g = 0; g < groups.length; g++) {
+      const grp = groups[g];
+      const cx = twoComponents ? (g === 0 ? 0.28 : 0.72) : 0.5;
+      const rx = twoComponents ? 0.18 : 0.36;
+      const baseAng = -Math.PI / 2 + (rng() - 0.5) * 0.5;
+      for (let i = 0; i < grp.length; i++) {
+        const ang = baseAng + (i * Math.PI * 2) / grp.length;
+        const pt = {
+          id: grp[i],
+          x: cx + Math.cos(ang) * rx,
+          y: 0.5 + Math.sin(ang) * 0.36
+        };
+        posById[pt.id] = pt;
+        rawNodes.push(pt);
+      }
+    }
+
+    const edges = [];
+    const edgeSet = new Set();
+    const canAdd = (u, v) => {
+      if (u === v) return false;
+      const ek = edgeKey(u, v);
+      if (edgeSet.has(ek)) return false;
+      const pu = posById[u];
+      const pv = posById[v];
+      for (const [eu, ev] of edges) {
+        if (eu === u || eu === v || ev === u || ev === v) continue;
+        if (segmentsCross2d(pu, pv, posById[eu], posById[ev])) return false;
+      }
+      return true;
+    };
+    const addEdge = (u, v) => {
+      const ek = edgeKey(u, v);
+      if (!edgeSet.has(ek)) {
+        edgeSet.add(ek);
+        edges.push([u, v]);
+        return true;
+      }
+      return false;
+    };
+
+    for (const grp of groups) {
+      if (grp.length <= 1) continue;
+      const pairs = [];
+      for (let i = 0; i < grp.length; i++) {
+        for (let j = i + 1; j < grp.length; j++) {
+          pairs.push([grp[i], grp[j]]);
+        }
+      }
+      for (let i = pairs.length - 1; i > 0; i--) {
+        const j = pickInt(0, i);
+        [pairs[i], pairs[j]] = [pairs[j], pairs[i]];
+      }
+
+      // Connect component with spanning tree (prefer non-crossing edges)
+      const uf = Object.create(null);
+      for (const id of grp) uf[id] = id;
+      const find = x => (uf[x] === x ? x : (uf[x] = find(uf[x])));
+      for (const [u, v] of pairs) {
+        if (find(u) !== find(v) && canAdd(u, v)) {
+          addEdge(u, v);
+          uf[find(u)] = find(v);
+        }
+      }
+      for (const [u, v] of pairs) {
+        if (find(u) !== find(v)) {
+          addEdge(u, v);
+          uf[find(u)] = find(v);
+        }
+      }
+
+      // Add a few extra non-crossing chords so traversals have interesting branches/cycles
+      const extraLimit = twoComponents ? pickInt(1, 2) : pickInt(2, 4);
+      let added = 0;
+      for (const [u, v] of pairs) {
+        if (added >= extraLimit) break;
+        if (!edgeSet.has(edgeKey(u, v)) && canAdd(u, v)) {
+          addEdge(u, v);
+          added++;
+        }
+      }
+    }
+
+    const layoutEngine = AlgoStruct.families?.graphLayout;
+    const nodes = layoutEngine
+      ? layoutEngine.applyLayoutToNodes(rawNodes, edges, { aspect: 1.25 })
+      : rawNodes;
+
+    // Pick a farthest reachable vertex from A as defaultDest so pathTo is multi-hop
+    const adj = buildAdjacency({ nodes, edges });
+    const dist = { A: 0 };
+    const q = ['A'];
+    let bestDest = ids[Math.min(1, ids.length - 1)];
+    let bestD = -1;
+    while (q.length) {
+      const u = q.shift();
+      if (u !== 'A' && dist[u] >= bestD) {
+        bestD = dist[u];
+        bestDest = u;
+      }
+      for (const v of adj[u] || []) {
+        if (!(v in dist)) {
+          dist[v] = dist[u] + 1;
+          q.push(v);
+        }
+      }
+    }
+
+    return {
+      id: 'random',
+      name: `Random (A–${ids[n - 1]})`,
+      description: twoComponents
+        ? `Randomly generated disconnected graph on ${n} vertices.`
+        : `Randomly generated undirected graph on ${n} vertices.`,
+      defaultSource: 'A',
+      defaultDest: bestDest,
+      nodes,
+      edges
+    };
   }
 
   function formatEdge(from, to) {
@@ -1722,6 +1886,8 @@
   families.graphTraversal = {
     GRAPH_PRESETS,
     getPreset,
+    cloneGraph,
+    buildRandomGraph,
     edgeKey,
     buildAdjacency,
     getVertexIds,

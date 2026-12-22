@@ -16,9 +16,9 @@
       structX: 165,
       structY: 164,
       structRowStep: S.struct.rowStep, // 62
-      structToNodesGap: 174,
+      structToNodesGap: 198,
       chunkGap: 74,
-      elemOffsetY: S.elemOffsetY, // -90 (value cell sits 32px above pointer cell)
+      elemOffsetY: Math.abs(S.elemOffsetY), // +90 (value cell sits 32px BELOW pointer cell)
       nodeGap: 68,
       rightPad: 80,
       topPad: 52,
@@ -160,25 +160,30 @@
       // Extra right margin if vertical iterator shifts past last node
       const canvasW = Math.max(G.minCanvasW, nodesRightX + 210, firstNodeX + 800);
 
-      // Vertical bands:
-      // 1) elemY (above nodes): value object boxes & `list` purple handle
-      // 2) nodesY: struct panel + Node #1..#N + index labels
-      // 3) ptrRowY: local pointers (`previous`, `current`, `next`, `newNode`) with labels BELOW
-      //    OR vertical `iterator` object (`iterator` handle -> `current` / `index` stacked with labels on LEFT)
-      // 4) busY: multi-node `last` arrow horizontal bus (fixed position; Iterator draws on a higher Z-plane!)
+      // Vertical bands (top -> bottom):
+      // 1) Above nodes:
+      //    - iterHandleY: purple `iterator` handle above-left of the iterator object
+      //    - iterIdxY: `iterator.index` (top row of vertical 2-field iterator object)
+      //    - ptrRowY / iterCurY: local pointers (`previous`, `current`, `next`, `newNode`) with TOP labels
+      //      AND `iterator.current` (bottom row closest to nodes, pointing down-right to top-left corner)
+      //    - global indices `[0], [1], ...` & `Node #id` header
+      //    - local indices `0, 1, ...` & `count` / `next` labels
+      // 2) nodesY: struct panel + Node #1..#N
+      // 3) elemY (below nodes): value object boxes (32px below node bottom; setAt replacement spawns below at +68)
+      // 4) busY: fixed multi-node `last` arrow horizontal bus cleanly below ALL value boxes
       // 5) auxBandY: `Finder` widget & `rem` counter
-      const labelOffset = showGlobalIdx ? 46 : 28;
-      const ptrRowY = nodesY + nodeH + labelOffset + 28;
-      const iterHandleY = ptrRowY + 120;
-      const iterCurY = iterHandleY + 86;
-      const iterIdxY = iterCurY + G.cell + G.gap;
+      const ptrRowY = nodesY - 154;
+      const iterCurY = ptrRowY;
+      const iterIdxY = iterCurY - (G.cell + G.gap);
+      const iterHandleY = iterIdxY - 68;
       const structBottomY = G.structY + structH;
-      const busY = Math.max(ptrRowY + G.cell + 38, structBottomY);
-      const auxBandY = busY + 30;
-      const canvasH = hasIterator
-        ? Math.max(auxBandY + G.cell + 28, iterIdxY + G.cell + 28)
-        : auxBandY + G.cell + 28;
-      const minY = Math.min(G.structY + core.VISUAL_STANDARD.struct.headerOffsetY - 26, nodesY + G.elemOffsetY - 76);
+      const busY = Math.max(nodesY + G.elemOffsetY + nodeH + 44, structBottomY);
+      const auxBandY = busY + 32;
+      const canvasH = auxBandY + G.cell + 28;
+      const minY = Math.min(
+        G.structY + core.VISUAL_STANDARD.struct.headerOffsetY - 26,
+        hasIterator ? iterHandleY - 24 : ptrRowY - 38
+      );
 
       return {
         canvasW,
@@ -189,6 +194,7 @@
         nodesY,
         nodeW,
         nodeH,
+        elemOffsetY: G.elemOffsetY,
         nodeLayouts,
         ptrRowY,
         iterHandleY,

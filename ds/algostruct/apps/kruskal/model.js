@@ -126,6 +126,14 @@
     }
   ];
 
+  const graphLayout = AlgoStruct.families?.graphLayout;
+  if (graphLayout) {
+    for (const p of KRUSKAL_PRESETS) {
+      if (p.id === 'sample' || p.id === 'slides' || !p.nodes?.length) continue;
+      p.nodes = graphLayout.applyLayoutToNodes(p.nodes, p.edges, { aspect: 1.25 });
+    }
+  }
+
   const KRUSKAL_PSEUDOCODE = [
     {
       text: 'procedure Kruskal(G):',
@@ -381,7 +389,7 @@
       return {
         id: 'random',
         name: `Random (${count}V, ${edges.length}E)`,
-        nodes,
+        nodes: graphLayout ? graphLayout.applyLayoutToNodes(nodes, edges, { aspect: 1.25 }) : nodes,
         edges
       };
     }
@@ -482,7 +490,7 @@
     return {
       id: 'random',
       name: `Random (${count}V, ${edges.length}E)`,
-      nodes,
+      nodes: graphLayout ? graphLayout.applyLayoutToNodes(nodes, edges, { aspect: 1.25 }) : nodes,
       edges
     };
   }

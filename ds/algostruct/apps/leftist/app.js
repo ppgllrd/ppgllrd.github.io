@@ -5,7 +5,7 @@
   const leftist = AlgoStruct.domains.leftist;
 
   const PRESETS = Object.freeze([
-    { id: 'sample', name: 'Sample (7 nodes)', values: [4, 15, 3,10, 2,28, 22,] },
+    { id: 'sample', name: 'Sample (7 nodes)', values: [4, 15, 10, 3, 28, 22, 2] },
     { id: 'ascending', name: 'Ascending (Spine Swaps)', values: [5, 12, 19, 26, 33, 41, 48] },
     { id: 'descending', name: 'Descending (Root Replaces)', values: [70, 60, 50, 40, 30, 20, 10] },
     { id: 'balanced', name: 'Wide Balanced (10 nodes)', values: [25, 12, 40, 8, 18, 30, 50, 3, 15, 22] }
@@ -393,7 +393,7 @@
         onClick: handleMerge
       });
       const randomBuildBtn = ui.createBtn({
-        label: 'Build Random',
+        label: 'Random',
         color: 'purple',
         title: 'Sequential Insertion O(n log n)',
         onClick: handleRandomBuild

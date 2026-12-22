@@ -568,13 +568,19 @@
       matrix[i2][i1] = true;
     }
 
+    const presetLabels = preset.vertices.map(entry => (typeof entry === 'string' ? entry : entry.label));
+    const graphLayout = AlgoStruct.families?.graphLayout;
+    const finalPositions = graphLayout
+      ? graphLayout.computeGraphLayout(presetLabels, preset.edges, { aspect: 1.25 })
+      : positions;
+
     return {
       capacity: cap,
       matrix,
       vertexToIndex,
       indexToVertex,
       occupiedIndices,
-      positions,
+      positions: finalPositions,
       presetId: preset.id,
       lastResult: null
     };
@@ -636,7 +642,11 @@
     }
 
     const tempState = { capacity: cap, matrix, vertexToIndex, indexToVertex, occupiedIndices, positions };
-    const relaxed = relaxGraphPositions(vertices, listEdges(tempState), positions, { iterations: 110, anchorPull: 0 });
+    const randEdges = listEdges(tempState);
+    const graphLayout = AlgoStruct.families?.graphLayout;
+    const relaxed = graphLayout
+      ? graphLayout.computeGraphLayout(vertices, randEdges, { aspect: 1.25 })
+      : relaxGraphPositions(vertices, randEdges, positions, { iterations: 110, anchorPull: 0 });
     return {
       capacity: cap,
       matrix,

@@ -273,7 +273,7 @@
   function inlineValPos(rec) {
     if (!rec || !Array.isArray(rec.cells) || rec.cells.length < 2) return null;
     if (typeof rec.id !== 'string' || !rec.id.startsWith('ull-cell:')) return null;
-    const vc = rec.cells.find(cell => cell && (cell.offsetY ?? 0) < -10);
+    const vc = rec.cells.find(cell => cell && (cell.offsetY ?? 0) > 10);
     if (!vc) return null;
     return { x: rec.x + (vc.offsetX ?? 0), y: rec.y + (vc.offsetY ?? 0) };
   }
@@ -458,7 +458,8 @@
           { x: tx, y: ty }
         ];
       } else {
-        const tx = lastNl.x + lastNl.w * 0.5;
+        // Rise up beneath `count` cell (no value box underneath `count`/`next`) so `last` clears all elements!
+        const tx = lastNl.countBox.cx;
         const ty = lastNl.y + lastNl.h;
         const dropX = (res.nodeLayouts[0] ? res.nodeLayouts[0].x : res.firstNodeX) - 97;
         lastPoints = [
@@ -575,7 +576,7 @@
           id: `ull-node-lbl:${node.id}`,
           text: `Node #${node.id}`,
           x: metaCenterX,
-          y: nl.y - 16,
+          y: nl.y - 33,
           font: `700 13px ${vp.FONT_CODE}`,
           color: nRole ? pointerColorForRole(theme, nRole) : theme.TEXT_MUTED,
           align: 'center',
@@ -626,10 +627,10 @@
           dotColor: refColor,
           dotR,
           externalDot: hasExternalDot,
-          bottomLabel: {
+          topLabel: {
             text: String(sl.slot),
             offsetX: 0,
-            offsetY: 20,
+            offsetY: 10,
             font: S.fonts.indexLabel,
             color: theme.TEXT_DARK,
             baseline: 'alphabetic'
@@ -638,11 +639,12 @@
 
         const cells = [ptrCell];
         const hitBoxes = [{ shape: 'rect', x: 0, y: 0, w: c, h: c }];
+        const elemOffsetY = res.elemOffsetY ?? Math.abs(S.elemOffsetY);
 
         if (showDefaultInline) {
           const valCell = vp.valueCell(theme, {
             offsetX: 0,
-            offsetY: S.elemOffsetY,
+            offsetY: elemOffsetY,
             w: c,
             h: c,
             radius: r,
@@ -655,7 +657,7 @@
             textOffsetY: 1
           });
           cells.unshift(valCell);
-          hitBoxes.push({ shape: 'rect', x: 0, y: S.elemOffsetY, w: c, h: c });
+          hitBoxes.push({ shape: 'rect', x: 0, y: elemOffsetY, w: c, h: c });
         }
 
         if (isHovered && showDefaultInline) {
@@ -707,7 +709,7 @@
               ? {
                   text: `index ${sl.globalIdx} | Node #${node.id}[${sl.slot}] -> ${rawVal} (click to load)`,
                   color: theme.PTR_BLUE,
-                  anchorY: sl.elemY - 12
+                  anchorY: sl.elemY + c + 12
                 }
               : null,
             cells
@@ -720,7 +722,7 @@
               id: `ull-gidx:${node.id}:${sl.slot}`,
               text: `[${sl.globalIdx}]`,
               x: sl.cx,
-              y: sl.y + c + 39,
+              y: sl.y - 33,
               font: `700 13px ${vp.FONT_CODE}`,
               color: theme.PTR_BLUE,
               align: 'center',
@@ -736,7 +738,7 @@
               x1: sl.cx,
               y1: sl.cy,
               x2: sl.cx,
-              y2: sl.elemY + c,
+              y2: sl.elemY,
               color: refColor,
               lineWidth: cFlags.isGreen || cFlags.isRed ? S.stroke.highlightWidth : lw,
               head
@@ -795,10 +797,10 @@
         baseFontSize: 30,
         fontMode: 'ratio',
         textOffsetY: 1,
-        bottomLabel: {
+        topLabel: {
           text: 'count',
           offsetX: 0,
-          offsetY: 20,
+          offsetY: 10,
           font: `600 13px ${vp.FONT_CODE}`,
           color: theme.TEXT_MUTED,
           baseline: 'alphabetic'
@@ -845,10 +847,10 @@
         dotColor: pColor,
         dotR,
         externalDot: !isNextUninit,
-        bottomLabel: {
+        topLabel: {
           text: 'next',
           offsetX: 0,
-          offsetY: 20,
+          offsetY: 10,
           font: `600 13px ${vp.FONT_CODE}`,
           color: theme.TEXT_MUTED,
           baseline: 'alphabetic'
@@ -951,7 +953,7 @@
           textOffsetY: 1
         })
       );
-      objPosMap.set(obj.id, { x: ox, y: oy, cx: ox + c / 2, bottomY: oy + c });
+      objPosMap.set(obj.id, { x: ox, y: oy, cx: ox + c / 2, topY: oy, bottomY: oy + c });
       if (flashObjSet.has(obj.id)) {
         scene.addOverlay(vp.flashOverlay('boxFlash', { id: `flash:obj:${obj.id}`, x: ox, y: oy, w: c, h: c }));
       }
@@ -975,7 +977,7 @@
           x1: src.cx,
           y1: src.cy,
           x2: dst.cx,
-          y2: dst.bottomY,
+          y2: dst.topY,
           color: arrowCol,
           lineWidth: ref.role === 'green' || ref.role === 'red' ? S.stroke.highlightWidth : lw,
           head
@@ -994,31 +996,33 @@
       scene.addDot(vp.pointerDot({ id: `dot:ull-ref:${sKey}`, x: src.cx, y: src.cy, r: dotR, color: theme.PTR_BLUE }));
     }
 
-    // 6. Local pointer variables (`previous`, `current`, `next`, `newNode`) — labels BELOW, ZERO overlap at start!
+    // 6. Local pointer variables (`previous`, `current`, `next`, `newNode`) — lane ABOVE nodes, labels TOP, ZERO overlap!
     const auxPtrs = Array.isArray(meta.auxPtrs) ? meta.auxPtrs : [];
     const usedX = [];
+    const sideOffset = c + 6; // Right edge sits 6px left of node start
+    const pairSpacing = c + 54; // 112px center-to-center so `"previous"` and `"current"` labels never overlap
     for (const p of auxPtrs) {
       const targetNl = p.nodeId != null && !p.uninit ? nodeLayoutMap.get(p.nodeId) : null;
       const anchorNl = p.anchorNodeId != null ? nodeLayoutMap.get(p.anchorNodeId) : targetNl;
       let px;
       if (p.slotPos === 'initPrev') {
-        px = res.firstNodeX - 4*16;
+        px = res.firstNodeX - sideOffset - pairSpacing;
       } else if (p.slotPos === 'initCur') {
-        px = res.firstNodeX - 4 * 16 + c + 54; // Exact post-init X beside `previous` — ZERO shift when `current` is initialized!
+        px = res.firstNodeX - sideOffset; // Exact post-init X beside `previous` — ZERO shift when `current` is initialized!
       } else if (anchorNl) {
-        px = anchorNl.x - 4 * (p.slotPos === 'prevSide' ? 16 : p.slotPos === 'curSide' ? 16 : p.slotPos === 'nextSide' ? 16 : p.slotPos === 'lastInit' ? 16 : 0);
+        px = anchorNl.x - sideOffset;
       } else {
-        px = res.firstNodeX + (p.id === 'current' ? 16 + c + 54 : 0);
+        px = res.firstNodeX - sideOffset + (p.id === 'current' ? 0 : -pairSpacing);
       }
-      // Guarantee horizontal separation so bottom labels (`previous`, `current`, `next`, `newNode`) never collide
+      // Guarantee horizontal separation so top labels (`previous`, `current`, `next`, `newNode`) never collide
       while (usedX.some(ux => Math.abs(ux - px) < c + 50)) {
-        px += c + 54;
+        px += pairSpacing;
       }
       usedX.push(px);
 
       const py = res.ptrRowY;
       const col = pointerColorForRole(theme, p.role);
-      const targetPt = targetNl ? { x: targetNl.x + c * 0.05, y: targetNl.y + c } : null;
+      const targetPt = targetNl ? { x: targetNl.x, y: targetNl.y } : null;
 
       scene.addBundle(
         vp.pointerVariable(theme, {
@@ -1027,9 +1031,9 @@
           dotId: `dot:auxptr:${p.id}`,
           variant: 'var',
           label: p.label,
-          labelPosition: 'bottom',
+          labelPosition: 'top',
           labelOffsetX: c / 2,
-          labelOffsetY: c + 19,
+          labelOffsetY: -14,
           labelBaseline: 'alphabetic',
           labelFont: S.fonts.pointerLabel,
           x: px,
@@ -1231,32 +1235,32 @@
       }
     }
 
-    // 9. Canonical 2-field Java `Iterator` object (`iterator` handle -> vertical `current` / `index` with LEFT labels!)
-    //    `index` is the GLOBAL list index [0..size-1]; the ENTIRE object shifts smoothly right beneath each chunk!
+    // 9. Canonical 2-field Java `Iterator` object in the lane ABOVE the nodes:
+    //    `iterator` handle (upper-left) -> vertical `index` (top) / `current` (bottom, closest to nodes) with LEFT labels!
+    //    `current` sits slightly left of the target node and points straight down-right to its TOP-LEFT corner `(nl.x, nl.y)`.
     if (meta.iterator) {
       const it = meta.iterator;
       const targetNl = it.nodeId != null && !it.uninit ? nodeLayoutMap.get(it.nodeId) : null;
       const anchorNl = it.anchorNodeId != null ? nodeLayoutMap.get(it.anchorNodeId) : null;
       const lastLayout = res.nodeLayouts[res.nodeLayouts.length - 1] || null;
 
-      const iterPadX = -130; // Shifted right so left label `'iterator'` never overlaps the struct panel or `last` drop line
-      let baseX = res.firstNodeX + iterPadX;
+      const iterLeftOffset = c + 6; // Slightly left of node start (64px)
+      let curX = res.firstNodeX - iterLeftOffset;
       if (it.afterEnd && lastLayout) {
-        baseX = lastLayout.x + lastLayout.w - 20;
+        curX = lastLayout.x + lastLayout.w + 20;
       } else if (anchorNl) {
-        baseX = anchorNl.x + iterPadX;
+        curX = anchorNl.x - iterLeftOffset;
       } else if (targetNl) {
-        baseX = targetNl.x + iterPadX;
+        curX = targetNl.x - iterLeftOffset;
       }
 
-      const handleX = baseX;
+      const handleX = curX - 96;
       const handleY = res.iterHandleY;
-      const curX = handleX + 96;
-      const curY = res.iterCurY;
       const idxY = res.iterIdxY;
+      const curY = res.iterCurY;
       const itColor = pointerColorForRole(theme, it.role);
 
-      // Purple `iterator` handle sits above-left and points diagonally down-right to the top-left of `current`
+      // Purple `iterator` handle sits above-left and points diagonally down-right to the top-left of `index`
       scene.addBundle(
         vp.pointerVariable(theme, {
           id: 'ptr:iterator:obj',
@@ -1275,42 +1279,13 @@
           h: c,
           radius: r,
           dotR,
-          target: { x: curX, y: curY },
+          target: { x: curX, y: idxY },
           lineWidth: lw,
           head
         })
       );
 
-      // `current` field (top row) with LEFT label, pointing UP to horizontal center of target chunk node
-      scene.addBundle(
-        vp.pointerVariable(theme, {
-          id: 'ptr:iterator:cur',
-          arrowId: 'ptr:iterator:arrow',
-          dotId: 'dot:ptr:iterator:cur',
-          variant: 'var',
-          label: 'current',
-          labelPosition: 'left',
-          labelOffsetX: -12,
-          labelOffsetY: c / 2,
-          labelBaseline: 'middle',
-          labelFont: S.fonts.pointerLabel,
-          x: curX,
-          y: curY,
-          w: c,
-          h: c,
-          radius: r,
-          dotR,
-          color: itColor,
-          state: it.uninit ? 'uninitialized' : 'active',
-          target: targetNl ? { x: targetNl.x + targetNl.w * 0.2, y: targetNl.y + targetNl.h } : null,
-          lineWidth: it.role === 'green' || it.role === 'red' ? S.stroke.highlightWidth : lw,
-          head,
-          flash: Boolean(it.flashDot),
-          flashId: 'flash:iterator:cur'
-        })
-      );
-
-      // `index` field (bottom row, vertical directly below `current`, gap = 4px) with LEFT label
+      // `index` field (top row, vertical directly above `current`, gap = 4px) with LEFT label
       scene.addRecord(
         vp.standaloneValueBox(theme, {
           id: 'val:iter:index',
@@ -1331,6 +1306,35 @@
             font: S.fonts.pointerLabel,
             color: theme.TEXT_DARK
           }
+        })
+      );
+
+      // `current` field (bottom row closest to nodes) with LEFT label, pointing down-right to TOP-LEFT corner of target node
+      scene.addBundle(
+        vp.pointerVariable(theme, {
+          id: 'ptr:iterator:cur',
+          arrowId: 'ptr:iterator:arrow',
+          dotId: 'dot:ptr:iterator:cur',
+          variant: 'var',
+          label: 'current',
+          labelPosition: 'left',
+          labelOffsetX: -12,
+          labelOffsetY: c / 2,
+          labelBaseline: 'middle',
+          labelFont: S.fonts.pointerLabel,
+          x: curX,
+          y: curY,
+          w: c,
+          h: c,
+          radius: r,
+          dotR,
+          color: itColor,
+          state: it.uninit ? 'uninitialized' : 'active',
+          target: targetNl ? { x: targetNl.x, y: targetNl.y } : null,
+          lineWidth: it.role === 'green' || it.role === 'red' ? S.stroke.highlightWidth : lw,
+          head,
+          flash: Boolean(it.flashDot),
+          flashId: 'flash:iterator:cur'
         })
       );
 
