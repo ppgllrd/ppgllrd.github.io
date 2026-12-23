@@ -4,7 +4,7 @@
   const domains = (AlgoStruct.domains = AlgoStruct.domains || {});
   const lps = (domains.linearprobingset = domains.linearprobingset || {});
 
-  function compileFlyingElemBox(vp, S, canvas, cx, topY, elem, theme, alpha, idPrefix) {
+  function compileFlyingElemBox(vp, S, canvas, cx, topY, elem, theme, alpha, idPrefix, fillOverride = null, textOverride = null) {
     const size = S.cell;
     const fs = vp.valueFontSize(elem, 28, 'ratio');
 
@@ -17,9 +17,9 @@
         h: size,
         radius: S.radius,
         alpha,
-        fill: theme.FLY_BG,
+        fill: fillOverride || theme.FLY_BG,
         value: elem,
-        textColor: theme.TEXT_ON_BRIGHT,
+        textColor: textOverride || theme.TEXT_ON_BRIGHT,
         font: `700 ${fs}px ${vp.FONT_VALUE}`,
         maxWidth: size - 8
       })
@@ -167,7 +167,13 @@
     const pitch = L.cellPitch;
     const objGap = L.objGap;
     const table = data.table;
-    const hideFlyingDest = meta.flyingMove && morphProgress < 1 ? meta.flyingMove.toIdx : -1;
+    const ca = meta.clusterAnim || null;
+    const hideClusterDest =
+      ca && (ca.stage === 'riseSame' || ca.stage === 'curveMove') ? ca.toIdx : -1;
+    const hideFlyingDest =
+      meta.flyingMove && morphProgress < 1
+        ? meta.flyingMove.toIdx
+        : hideClusterDest;
     const interpolateNull = typeof core.shouldInterpolateNullPointerArrows === 'function'
       ? core.shouldInterpolateNullPointerArrows()
       : true;
@@ -189,6 +195,11 @@
         cellColor = theme.EMPTY_FILL;
         cellStroke = theme.EMPTY_STROKE;
         cellStrokeW = S.stroke.cellBorderWidth;
+      }
+      if (ca && ca.stage === 'markYellow' && ca.idx === i) {
+        cellColor = theme.UPDATE_BG;
+        cellStroke = undefined;
+        cellStrokeW = 0;
       }
       if (meta.highlightIdx === i) {
         if (meta.hit) {
@@ -224,15 +235,27 @@
       let hitBoxes;
       let payload;
       let tooltip = null;
+      let drawInlineArrow = false;
 
       if (occupied) {
         hasReferencedValue = true;
+        const isReconnecting = ca && ca.stage === 'reconnect' && ca.idx === i && morphProgress < 1;
+        drawInlineArrow = !isReconnecting;
+        if (isReconnecting) {
+          const boxY = cy + size + objGap;
+          arrowTipX = dotX;
+          arrowTipY = dotY + (boxY - dotY) * core.easeInOut(morphProgress);
+        }
         const elemVal = table[i];
         displayedValue = elemVal;
         const info = lps.hashDetails(elemVal, data.capacity);
         const dist = lps.probeDistance(info.idx, i, data.capacity);
         const boxY = cy + size + objGap;
 
+        if (ca && ca.stage === 'markYellow' && ca.idx === i) {
+          valFill = theme.UPDATE_BG;
+          valTextColor = theme.TEXT_ON_BRIGHT;
+        }
         if (meta.highlightIdx === i) {
           if (meta.hit) {
             valFill = theme.FOUND;
@@ -298,6 +321,7 @@
 
       slotMetaByIndex.set(i, {
         hasReferencedValue,
+        drawInlineArrow,
         displayedValue,
         cellColor,
         cellStroke,
@@ -365,7 +389,7 @@
           arrowColor: theme.PTR_BLUE,
           arrowWidth: S.stroke.normalWidth,
           arrowId: `${idPrefix}:ref:${cell.i}`,
-          drawInlineArrow: info.hasReferencedValue,
+          drawInlineArrow: info.hasReferencedValue && info.drawInlineArrow,
           valFill: info.valFill,
           valStroke: info.valStroke,
           valLineWidth: info.valLineWidth,
@@ -704,7 +728,12 @@
         !meta.rehashMode && playbackState === 'MORPH' && snapA?.state?.table && !snapA?.meta?.rehashMode
           ? snapA.state.table
           : null;
-      const prevHideFlyingDest = snapA?.meta?.flyingMove ? snapA.meta.flyingMove.toIdx : -1;
+      const prevCA = snapA?.meta?.clusterAnim;
+      const prevHideFlyingDest = snapA?.meta?.flyingMove
+        ? snapA.meta.flyingMove.toIdx
+        : prevCA && (prevCA.stage === 'riseSame' || prevCA.stage === 'curveMove')
+          ? prevCA.toIdx
+          : -1;
       compileArray(
         vp,
         vc,
@@ -733,6 +762,46 @@
         const arcHeight = Math.min(62, 26 + Math.abs(fm.toIdx - fm.fromIdx) * 8);
         const currY = core.lerp(srcY, destY, ease) + Math.sin(morphP * Math.PI) * arcHeight;
         compileFlyingElemBox(vp, S, canvas, currX, currY, fm.key, theme, 1, 'move');
+      }
+
+      if (meta.clusterAnim) {
+        const ca = meta.clusterAnim;
+        const valY = baseY + L.boxSize + L.objGap;
+        // Sits cleanly below any displacement badges (badge ends at valY + L.boxSize + 22)
+        const dropY = valY + L.boxSize + 42;
+        const ease = core.easeInOut(morphP);
+
+        if (ca.stage === 'deleteDisconnect') {
+          const cx = startX + ca.idx * pitch + S.cellCenter;
+          compileFlyingElemBox(vp, S, canvas, cx, valY, ca.key, theme, 1, 'cluster-del', theme.NODE_VAL_BG, theme.VAL_TEXT);
+        } else if (ca.stage === 'deleteFade') {
+          const alpha = Math.max(0, 1 - morphP);
+          if (alpha > 0.02) {
+            const cx = startX + ca.idx * pitch + S.cellCenter;
+            compileFlyingElemBox(vp, S, canvas, cx, valY, ca.key, theme, alpha, 'cluster-del', theme.NODE_VAL_BG, theme.VAL_TEXT);
+          }
+        } else if (ca.stage === 'disconnect') {
+          const cx = startX + ca.idx * pitch + S.cellCenter;
+          compileFlyingElemBox(vp, S, canvas, cx, valY, ca.key, theme, 1, 'cluster-move', theme.UPDATE_BG, theme.TEXT_ON_BRIGHT);
+        } else if (ca.stage === 'dropDown') {
+          const cx = startX + ca.idx * pitch + S.cellCenter;
+          const currY = core.lerp(valY, dropY, ease);
+          compileFlyingElemBox(vp, S, canvas, cx, currY, ca.key, theme, 1, 'cluster-move', theme.UPDATE_BG, theme.TEXT_ON_BRIGHT);
+        } else if (ca.stage === 'holdBottom') {
+          const cx = startX + ca.idx * pitch + S.cellCenter;
+          compileFlyingElemBox(vp, S, canvas, cx, dropY, ca.key, theme, 1, 'cluster-move', theme.UPDATE_BG, theme.TEXT_ON_BRIGHT);
+        } else if (ca.stage === 'riseSame') {
+          const cx = startX + ca.idx * pitch + S.cellCenter;
+          const currY = core.lerp(dropY, valY, ease);
+          compileFlyingElemBox(vp, S, canvas, cx, currY, ca.key, theme, 1, 'cluster-move', theme.UPDATE_BG, theme.TEXT_ON_BRIGHT);
+        } else if (ca.stage === 'curveMove') {
+          const srcX = startX + ca.fromIdx * pitch + S.cellCenter;
+          const destX = startX + ca.toIdx * pitch + S.cellCenter;
+          const currX = core.lerp(srcX, destX, ease);
+          const arcDrop = Math.min(54, 24 + Math.abs(ca.toIdx - ca.fromIdx) * 6);
+          const currY = core.lerp(dropY, valY, ease) + Math.sin(morphP * Math.PI) * arcDrop;
+          compileFlyingElemBox(vp, S, canvas, currX, currY, ca.key, theme, 1, 'cluster-move', theme.UPDATE_BG, theme.TEXT_ON_BRIGHT);
+        }
       }
 
       const prevIter = playbackState === 'MORPH' ? snapA?.meta?.iterator : null;

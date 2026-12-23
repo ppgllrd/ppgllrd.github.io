@@ -237,12 +237,12 @@ test('chrome STRUCTURAL_META_KEYS preserves structural/graph-algorithm apps and 
   const expectedCleanable = [
     'heap', 'leftist', 'maxiphobic', 'skewheap', 'pairingheap',
     'bst', 'avl', 'avldictionary', 'avlbag', 'rbtree', 'treap', 'splaytree', 'twothreetree', 'bplustree',
-    'trie', 'patriciatrie', 'skiplist',
-    'separatechaininggeneric', 'linearprobing', 'linearprobingtombstones', 'linearprobingdictionary', 'linearprobingset', 'linearprobingbag',
+    'trie', 'patriciatrie', 'skiplist', 'segmenttree', 'quadtree',
+    'separatechaininggeneric', 'separatechainingdictionary', 'separatechainingset', 'separatechainingbag', 'linearprobing', 'linearprobingtombstones', 'linearprobingdictionary', 'linearprobingset', 'linearprobingbag', 'robinhood',
     'undirectedgraph', 'directedgraph', 'weightedgraph', 'weighteddigraph', 'matrixcompactgraph', 'unionfind', 'bitset', 'unrolledlinkedlist'
   ];
   const expectedGraphAlgo = [
-    'dft', 'bft', 'dijkstra', 'prim', 'kruskal', 'isforest', 'bicolor', 'findcycle'
+    'dft', 'bft', 'dijkstra', 'prim', 'kruskal', 'isforest', 'bicolor', 'findcycle', 'kahn'
   ];
 
   // Verify weightedgraph's clean template fields do not collide with structuralKeys

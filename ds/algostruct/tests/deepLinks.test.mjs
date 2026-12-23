@@ -447,6 +447,29 @@ test('linearprobingtombstones executes insert, delete (tombstone), and rehash', 
   }
 });
 
+test('robinhood executes cap, alpha, Robin Hood insert swaps, search, and backward-shift delete via URL params', () => {
+  const ctx = mountFakeApp('robinhood');
+  try {
+    const dl = ctx.AlgoStruct.core.deepLink;
+    dl.runDeepLink(
+      {
+        appPlugin: ctx.plugin,
+        descriptor: ctx.plugin.descriptor,
+        toolbarEl: ctx.toolbarApi.element,
+        session: ctx.session
+      },
+      '?cap=11&alpha=0.75&empty=1&instant=1&ops=ins:12,ins:2,ins:23,search:99,del:23'
+    );
+    const st = ctx.getState();
+    assert.equal(st.capacity, 11);
+    assert.equal(st.maxLoadFactor, 0.75);
+    const keys = st.table.filter(s => s !== null && s !== undefined).map(String).sort();
+    assert.deepEqual(keys, ['12', '2']);
+  } finally {
+    ctx.cleanup();
+  }
+});
+
 test('avl, heap, sortedarraydictionary, unionfind, and weightedgraph execute URL scripts', () => {
   // AVL
   {

@@ -43,14 +43,14 @@
           { lead: 'Insert(k):', text: 'Remembers the first tombstone seen, continues probing to prevent duplicates, updates in place if found, or reuses the saved tombstone on reaching null.', complexity: 'O(1) expected / O(n)' },
           { lead: 'Delete(k):', text: 'Locates k (skipping DEL) and lazily replaces it with a tombstone marker without shifting any neighbor keys.', complexity: 'O(1) expected / O(n)' },
           { lead: 'Iterate():', text: 'Skips both null and DEL slots using (currentIndex, yielded) counters and stops as soon as yielded == size.', complexity: 'O(capacity)' },
-          { lead: 'Rehash / Clear():', text: 'Triggers when effective load (size + tombstones) / capacity exceeds Max α. Discards all tombstones while re-inserting active keys (purging in place if active α ≤ Max α, else growing to ≥ 2× prime).', complexity: 'O(n) / O(capacity)' }
+          { lead: 'Rehash / Clear():', text: 'Triggers when effective load (size + tombstones) / capacity exceeds Max α. If active α ≤ Max α and tombstones exist, prunes tombstones in place on the same array and re-inserts affected cluster keys; otherwise allocates a ≥ 2× prime table and copies live keys.', complexity: 'O(n) / O(capacity)' }
         ]
       },
       {
         title: 'Memory Concepts',
         bullets: [
           { lead: 'Effective load factor:', text: 'Tombstones consume probe-chain length just like live keys, so (size + tombstones) / capacity governs rehashing to avoid long degraded runs.' },
-          { lead: 'Lazy deletion & garbage collection (×):', text: 'A deleted slot transitions from live key to the shared DEL sentinel; during Rehash, discarded tombstones are crossed out (×) and reclaimed.' }
+          { lead: 'Lazy deletion & garbage collection (×):', text: 'A deleted slot transitions from live key to the shared DEL sentinel; in-place pruning disconnects and fades DEL markers before relocating affected cluster keys, while growing Rehash crosses out (×) discarded tombstones.' }
         ]
       }
     ]

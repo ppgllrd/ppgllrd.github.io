@@ -171,13 +171,15 @@
       ]
     },
     {
-      text: 'pq.enqueue((null, source, 0))',
+      text: 'pq.enqueue(Ext(null, source, 0))',
       indent: 1,
       tokens: [
         { t: 'var', v: 'pq' },
         { t: 'op', v: '.' },
         { t: 'fn', v: 'enqueue' },
-        { t: 'op', v: '((' },
+        { t: 'op', v: '(' },
+        { t: 'var',v: 'Ext' },
+        { t: 'op', v: '(' },
         { t: 'lit', v: 'null' },
         { t: 'op', v: ', ' },
         { t: 'var', v: 'source' },
@@ -198,9 +200,10 @@
       ]
     },
     {
-      text: '(from, to, cost) ← pq.first()',
+      text: 'Ext(from, to, cost) ← pq.dequeue()',
       indent: 2,
       tokens: [
+        { t: 'var',v: 'Ext' },
         { t: 'op', v: '(' },
         { t: 'var', v: 'from' },
         { t: 'op', v: ', ' },
@@ -210,7 +213,7 @@
         { t: 'op', v: ') ← ' },
         { t: 'var', v: 'pq' },
         { t: 'op', v: '.' },
-        { t: 'fn', v: 'first' },
+        { t: 'fn', v: 'dequeue' },
         { t: 'op', v: '()' }
       ]
     },
@@ -274,14 +277,16 @@
       ]
     },
     {
-      text: 'pq.enqueue((to, v, cost + w))',
+      text: 'pq.enqueue(Ext(to, v, cost + w))',
       indent: 4,
       inIfBody: true,
       tokens: [
         { t: 'var', v: 'pq' },
         { t: 'op', v: '.' },
         { t: 'fn', v: 'enqueue' },
-        { t: 'op', v: '((' },
+        { t: 'op', v: '(' },
+        { t: 'var', v: 'Ext' },
+        { t: 'op', v: '(' },
         { t: 'var', v: 'to' },
         { t: 'op', v: ', ' },
         { t: 'var', v: 'v' },

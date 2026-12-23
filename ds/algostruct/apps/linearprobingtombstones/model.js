@@ -91,6 +91,7 @@
       miss: false,
       probeCheck: false,
       rehashMode: false,
+      purgeInPlace: false,
       phase: null,
       oldTable: null,
       oldCapacity: 0,
@@ -98,6 +99,7 @@
       processedIndices: [],
       discardedIndices: [],
       flyingNode: null,
+      clusterAnim: null,
       iterator: null,
       isCleanup: false,
       ...overrides
@@ -114,6 +116,7 @@
       discardedIndices: metaOverrides.discardedIndices ? [...metaOverrides.discardedIndices] : [],
       oldTable: metaOverrides.oldTable ? metaOverrides.oldTable.map(cloneSlot) : null,
       flyingNode: metaOverrides.flyingNode ? { ...metaOverrides.flyingNode } : null,
+      clusterAnim: metaOverrides.clusterAnim ? { ...metaOverrides.clusterAnim } : null,
       reuseArrow: metaOverrides.reuseArrow ? { ...metaOverrides.reuseArrow } : null,
       hashCalc: metaOverrides.hashCalc ? { ...metaOverrides.hashCalc } : null,
       iterator: metaOverrides.iterator
@@ -205,6 +208,243 @@
         text,
         probeArrows: [],
         isCleanup: true
+      });
+    }
+
+    findIndexSilent(key) {
+      const start = this.hash(key);
+      let idx = start;
+      let steps = 0;
+      while (this.table[idx] !== null && this.table[idx] !== undefined) {
+        if (this.table[idx] === key) return idx;
+        idx = this.advance(idx);
+        steps++;
+        if (steps >= this.capacity) break;
+      }
+      return -1;
+    }
+
+    relocateKeyInPlace(cur, recorder, discardedIndices, extraMeta = {}) {
+      const keyToRelocate = this.table[cur];
+      const { idx: h, desc } = this.hashDetails(keyToRelocate);
+      const baseMeta = {
+        purgeInPlace: true,
+        rehashReason: 'purge',
+        discardedIndices: [...discardedIndices],
+        ...extraMeta
+      };
+
+      // Highlight the cluster element in yellow while still attached
+      emitLPTSnapshot(recorder, this.getSnapshotData(), {
+        ...baseMeta,
+        text: `Cluster key '${keyToRelocate}' at [${cur}] must be re-inserted.`,
+        clusterAnim: { key: keyToRelocate, idx: cur, stage: 'markYellow' },
+        pause: 0.35,
+        speed: 0.85
+      });
+
+      // Disconnect from cell (cell temporarily set to null)
+      this.table[cur] = null;
+      emitLPTSnapshot(recorder, this.getSnapshotData(), {
+        ...baseMeta,
+        text: `Disconnected '${keyToRelocate}': keys[${cur}] temporarily set to null.`,
+        holeIdx: cur,
+        clusterAnim: { key: keyToRelocate, idx: cur, stage: 'disconnect' },
+        pause: 0.25,
+        speed: 0.7
+      });
+
+      // Lower the yellow key box vertically below the table
+      emitLPTSnapshot(recorder, this.getSnapshotData(), {
+        ...baseMeta,
+        text: `Lowering '${keyToRelocate}' to recalculate its slot...`,
+        holeIdx: cur,
+        clusterAnim: { key: keyToRelocate, idx: cur, stage: 'dropDown' },
+        pause: 0.14,
+        speed: 0.55
+      });
+
+      // Show hash box and probe arrows while the key waits underneath
+      emitLPTSnapshot(recorder, this.getSnapshotData(), {
+        ...baseMeta,
+        text: `Recomputing hash for '${keyToRelocate}': ${desc}`,
+        holeIdx: cur,
+        hashCalc: { key: keyToRelocate, hash: h },
+        probeArrows: [],
+        startProbeIdx: h,
+        clusterAnim: { key: keyToRelocate, idx: cur, stage: 'holdBottom' },
+        pause: 0.32,
+        speed: 0.85
+      });
+
+      let dest = h;
+      const path = [];
+      let probeSteps = 0;
+      while (this.table[dest] !== null && probeSteps < this.capacity) {
+        emitLPTSnapshot(recorder, this.getSnapshotData(), {
+          ...baseMeta,
+          text: `Probing index ${dest} ('${this.table[dest]}'). Occupied -> next...`,
+          holeIdx: cur,
+          highlightIdx: dest,
+          probeCheck: true,
+          hashCalc: { key: keyToRelocate, hash: h },
+          probeArrows: [...path],
+          startProbeIdx: h,
+          clusterAnim: { key: keyToRelocate, idx: cur, stage: 'holdBottom' },
+          pause: 0.26,
+          speed: 0.85
+        });
+        const next = this.advance(dest);
+        path.push({ from: dest, to: next });
+        dest = next;
+        probeSteps++;
+      }
+
+      emitLPTSnapshot(recorder, this.getSnapshotData(), {
+        ...baseMeta,
+        text:
+          dest === cur
+            ? `'${keyToRelocate}' stays at its original index ${dest}.`
+            : `Found earlier free slot ${dest} for '${keyToRelocate}' (was at ${cur}).`,
+        holeIdx: cur,
+        highlightIdx: dest,
+        hit: true,
+        hashCalc: { key: keyToRelocate, hash: h },
+        probeArrows: [...path],
+        startProbeIdx: h,
+        clusterAnim: { key: keyToRelocate, idx: cur, stage: 'holdBottom' },
+        pause: 0.35,
+        speed: 0.85
+      });
+
+      this.table[dest] = keyToRelocate;
+
+      if (dest === cur) {
+        emitLPTSnapshot(recorder, this.getSnapshotData(), {
+          ...baseMeta,
+          text: `Returning '${keyToRelocate}' vertically to index ${dest}...`,
+          holeIdx: cur,
+          hashCalc: { key: keyToRelocate, hash: h },
+          probeArrows: [...path],
+          startProbeIdx: h,
+          clusterAnim: { key: keyToRelocate, idx: cur, fromIdx: cur, toIdx: dest, stage: 'riseSame' },
+          pause: 0.12,
+          speed: 0.55
+        });
+      } else {
+        emitLPTSnapshot(recorder, this.getSnapshotData(), {
+          ...baseMeta,
+          text: `Moving '${keyToRelocate}' along curve from ${cur} to ${dest}...`,
+          holeIdx: cur,
+          hashCalc: { key: keyToRelocate, hash: h },
+          probeArrows: [...path],
+          startProbeIdx: h,
+          clusterAnim: { key: keyToRelocate, idx: dest, fromIdx: cur, toIdx: dest, stage: 'curveMove' },
+          pause: 0.12,
+          speed: 0.45
+        });
+      }
+
+      emitLPTSnapshot(recorder, this.getSnapshotData(), {
+        ...baseMeta,
+        text: `Reconnected '${keyToRelocate}' at index ${dest}.`,
+        highlightIdx: dest,
+        hit: true,
+        hashCalc: { key: keyToRelocate, hash: h },
+        probeArrows: [...path],
+        startProbeIdx: h,
+        clusterAnim: { key: keyToRelocate, idx: dest, fromIdx: cur, toIdx: dest, stage: 'reconnect' },
+        pause: 0.42,
+        speed: 0.65
+      });
+    }
+
+    purgeTombstonesInPlace(recorder, reason = 'manual') {
+      const oldSize = this.size;
+      const oldTombstones = this.tombstones;
+      const cap = this.capacity;
+      const tombIndices = [];
+      for (let i = 0; i < cap; i++) {
+        if (isTombstone(this.table[i])) tombIndices.push(i);
+      }
+
+      const introMsg =
+        reason === 'tombstones'
+          ? `Effective α = (${oldSize}+${oldTombstones})/${cap} = ${((oldSize + oldTombstones) / cap).toFixed(2)} > ${this.maxLoadFactor}. Pruning ${oldTombstones} tombstone(s) in place...`
+          : `Pruning ${oldTombstones} tombstone(s) in place (capacity stays ${cap})...`;
+
+      emitLPTSnapshot(recorder, this.getSnapshotData(), {
+        text: introMsg,
+        purgeInPlace: true,
+        rehashReason: 'purge',
+        discardedIndices: [],
+        pause: 0.4,
+        speed: 0.9
+      });
+
+      const discardedIndices = [];
+
+      // 1. Disconnect and fade out every tombstone (DEL -> null) directly in the array
+      for (const tIdx of tombIndices) {
+        this.table[tIdx] = null;
+        this.tombstones--;
+        discardedIndices.push(tIdx);
+
+        emitLPTSnapshot(recorder, this.getSnapshotData(), {
+          text: `Disconnected tombstone (DEL) and set keys[${tIdx}] = null.`,
+          holeIdx: tIdx,
+          purgeInPlace: true,
+          rehashReason: 'purge',
+          discardedIndices: [...discardedIndices],
+          clusterAnim: { key: 'DEL', idx: tIdx, isTombstone: true, stage: 'tombstoneDisconnect' },
+          pause: 0.25,
+          speed: 0.7
+        });
+
+        emitLPTSnapshot(recorder, this.getSnapshotData(), {
+          text: `Removed tombstone (DEL) from index ${tIdx}.`,
+          holeIdx: tIdx,
+          purgeInPlace: true,
+          rehashReason: 'purge',
+          discardedIndices: [...discardedIndices],
+          clusterAnim: { key: 'DEL', idx: tIdx, isTombstone: true, stage: 'tombstoneFade' },
+          pause: 0.22,
+          speed: 0.65
+        });
+      }
+
+      // 2. Re-insert every key sitting in the cluster run immediately after each cleared tombstone
+      for (const tIdx of tombIndices) {
+        let cur = this.advance(tIdx);
+        let guard = 0;
+        while (isOccupied(this.table[cur]) && guard < cap) {
+          guard++;
+          this.relocateKeyInPlace(cur, recorder, discardedIndices);
+          cur = this.advance(cur);
+        }
+      }
+
+      // 3. Safety pass: guarantee every active key is reachable from its home hash (handles wrap-around / multi-hole gaps)
+      let safetyGuard = 0;
+      const maxSafety = cap * cap;
+      while (safetyGuard < maxSafety) {
+        let brokenIdx = -1;
+        for (let i = 0; i < cap; i++) {
+          if (isOccupied(this.table[i]) && this.findIndexSilent(this.table[i]) !== i) {
+            brokenIdx = i;
+            break;
+          }
+        }
+        if (brokenIdx === -1) break;
+        safetyGuard++;
+        this.relocateKeyInPlace(brokenIdx, recorder, discardedIndices);
+      }
+
+      this.resetProbePath();
+      emitLPTSnapshot(recorder, this.getSnapshotData(), {
+        text: `Pruning complete. Removed ${oldTombstones} tombstone(s) in place; capacity stays ${cap}.`,
+        isCleanup: true,
+        pause: true
       });
     }
 
@@ -359,20 +599,23 @@
       const activeLF = oldSize / oldCapacity;
       const purgeInPlace = oldTombstones > 0 && activeLF <= this.maxLoadFactor;
 
-      this.capacity = purgeInPlace ? oldCapacity : nextPrime(oldCapacity * 2);
+      if (purgeInPlace) {
+        this.purgeTombstonesInPlace(recorder, reason);
+        return;
+      }
+
+      this.capacity = nextPrime(oldCapacity * 2);
       this.table = new Array(this.capacity).fill(null);
       this.tombstones = 0;
 
       const reasonMsg =
         reason === 'tombstones'
-          ? `Effective α = (${oldSize}+${oldTombstones})/${oldCapacity} = ${((oldSize + oldTombstones) / oldCapacity).toFixed(2)} > ${this.maxLoadFactor}. Rehashing ${oldCapacity} -> ${this.capacity} to purge tombstones...`
+          ? `Effective α = (${oldSize}+${oldTombstones})/${oldCapacity} = ${((oldSize + oldTombstones) / oldCapacity).toFixed(2)} > ${this.maxLoadFactor}. Rehashing ${oldCapacity} -> ${this.capacity}...`
           : reason === 'load'
             ? `Active α = ${oldSize}/${oldCapacity} = ${activeLF.toFixed(2)} > ${this.maxLoadFactor}. Rehashing ${oldCapacity} -> ${this.capacity}...`
             : reason === 'full'
               ? `No empty slots left. Rehashing ${oldCapacity} -> ${this.capacity}...`
-              : purgeInPlace
-                ? `Manual rehash (${oldCapacity} -> ${this.capacity}) to purge ${oldTombstones} tombstone(s)...`
-                : `Manual rehash (${oldCapacity} -> ${this.capacity})...`;
+              : `Manual rehash (${oldCapacity} -> ${this.capacity})...`;
 
       emitLPTSnapshot(recorder, this.getSnapshotData(), {
         text: reasonMsg,
@@ -380,7 +623,7 @@
         phase: 'SETUP',
         oldTable,
         oldCapacity,
-        rehashReason: purgeInPlace ? 'purge' : 'grow',
+        rehashReason: 'grow',
         processedIndices: [],
         discardedIndices: [],
         pause: true
@@ -401,7 +644,7 @@
             phase: 'DISCARD',
             oldTable,
             oldCapacity,
-            rehashReason: purgeInPlace ? 'purge' : 'grow',
+            rehashReason: 'grow',
             processedIndices: [...processedIndices],
             discardedIndices: [...discardedIndices],
             pause: true
@@ -422,7 +665,7 @@
           phase: 'FLYING',
           oldTable,
           oldCapacity,
-          rehashReason: purgeInPlace ? 'purge' : 'grow',
+          rehashReason: 'grow',
           processedIndices: [...processedIndices],
           discardedIndices: [...discardedIndices],
           flyingNode: { key, fromIdx: i, toIdx: newIdx }
@@ -432,9 +675,7 @@
 
       this.resetProbePath();
       emitLPTSnapshot(recorder, this.getSnapshotData(), {
-        text: purgeInPlace
-          ? `Purge complete. Removed ${oldTombstones} tombstone(s); capacity stays ${this.capacity}.`
-          : `Rehashing complete. Capacity: ${this.capacity}, tombstones: 0.`,
+        text: `Rehashing complete. Capacity: ${this.capacity}, tombstones: 0.`,
         isCleanup: true,
         pause: true
       });

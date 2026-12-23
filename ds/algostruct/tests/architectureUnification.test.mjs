@@ -35,10 +35,10 @@ function loadAppFromHtml(appId) {
   return globalThis.AlgoStruct;
 }
 
-test('all 63 apps load semanticScene.js, normalize via registerApp, expose handlesInterpolation: true, and eliminate per-app performUndo', () => {
+test('all 70 apps load semanticScene.js, normalize via registerApp, expose handlesInterpolation: true, and eliminate per-app performUndo', () => {
   const base = loadAlgoStruct([]);
   const catalog = base.CATALOG;
-  assert.equal(catalog.length, 63, 'Expected 63 apps in AlgoStruct.CATALOG');
+  assert.equal(catalog.length, 70, 'Expected 70 apps in AlgoStruct.CATALOG');
 
   for (const entry of catalog) {
     const html = fs.readFileSync(path.join(ROOT_DIR, `${entry.id}.html`), 'utf8');
@@ -294,6 +294,50 @@ test('playlist, taskscheduler, avl, separatechaining, and linearprobing compile 
     });
   }
 
+  // SeparateChainingDictionary: insert causing collision + update + rehash + delete
+  compileMidFrames('separatechainingdictionary', runtime => {
+    const scd = runtime.domains.separatechainingdictionary;
+    const dict = new scd.SeparateChainingHashDictionary(5, 0.75);
+    const snaps = [{ state: dict.getSnapshotData(), meta: {} }];
+    const record = (st, meta = {}) => snaps.push({ state: st, meta });
+    for (const [k, v] of [['a', 'one'], ['f', 'two'], ['k', 'tri'], ['p', 'for'], ['u', 'fiv']]) {
+      dict.insert(k, v, record, false);
+    }
+    dict.insert('f', 'alt', record, false);
+    dict.delete('f', record, false);
+    return snaps;
+  });
+
+  // SeparateChainingSet: insert + duplicate update + rehash + delete + iterate
+  compileMidFrames('separatechainingset', runtime => {
+    const scs = runtime.domains.separatechainingset;
+    const set = new scs.SeparateChainingHashSet(5, 0.75);
+    const snaps = [{ state: set.getSnapshotData(), meta: {} }];
+    const rec = (state, meta = {}) => snaps.push({ state, meta, text: meta.text });
+    for (const k of ['a', 'f', 'k', 'p', 'u']) {
+      set.insert(k, rec, false);
+    }
+    set.insert('a', rec, false);
+    set.delete('f', rec, false);
+    set.iterate(rec);
+    return snaps;
+  });
+
+  // SeparateChainingBag: insert multiplicities + rehash + decrement/delete + iterate
+  compileMidFrames('separatechainingbag', runtime => {
+    const scb = runtime.domains.separatechainingbag;
+    const ht = new scb.SeparateChainingHashBag(5, 0.75);
+    const snaps = [{ state: ht.getSnapshotData(), meta: {} }];
+    const rec = (state, meta = {}) => snaps.push({ state, meta, text: meta.text });
+    for (const k of ['a', 'a', 'f', 'k', 'p', 'u']) {
+      ht.insert(k, rec);
+    }
+    ht.delete('a', rec);
+    ht.delete('f', rec);
+    ht.iterate(rec);
+    return snaps;
+  });
+
   // LinearProbing: insert causing probe/rehash + delete
   compileMidFrames('linearprobing', runtime => {
     const lp = runtime.domains.linearprobing;
@@ -345,6 +389,72 @@ test('playlist, taskscheduler, avl, separatechaining, and linearprobing compile 
     ht.delete('f', rec);
     return snaps;
   });
+
+  // RobinHood: insert swaps + duplicate update + early-exit search + backward-shift delete + rehash
+  compileMidFrames('robinhood', runtime => {
+    const rh = runtime.domains.robinhood;
+    const ht = new rh.RobinHoodHashTable(5, 0.75);
+    const snaps = [{ state: ht.getSnapshotData(), meta: rh.emptyRHMeta() }];
+    const rec = {
+      emit(st, extra = {}) {
+        snaps.push({ state: st, meta: extra.meta || rh.emptyRHMeta(), text: extra.text });
+      }
+    };
+    for (const k of ['0', '1', '5', '10', '15']) {
+      ht.insert(k, rec);
+    }
+    ht.insert('5', rec);
+    ht.search('99', rec);
+    ht.delete('5', rec);
+    return snaps;
+  });
+
+  // SegmentTree: animated build + range query + point update (both with and without tree[])
+  for (const showTreeArray of [false, true]) {
+    compileMidFrames(
+      'segmenttree',
+      runtime => {
+        const st = runtime.domains.segmenttree;
+        const model = new st.SegmentTreeModel([], 'sum');
+        const snaps = [{ state: model.getState(), meta: st.emptySTMeta() }];
+        const rec = {
+          emit(state, extra = {}) {
+            snaps.push({ state, meta: extra.meta || st.emptySTMeta(), text: extra.text });
+          }
+        };
+        model.buildAnimated([5, 2, 7, 3, 8, 1], 'sum', rec);
+        model.query(1, 4, rec);
+        model.update(2, 10, rec);
+        return snaps;
+      },
+      { showIndices: true, showTreeArray }
+    );
+  }
+
+  // Quadtree: insert + subdivide + search + rangeQuery + delete + merge (both dual and Implementation struct view)
+  for (const structView of [false, true]) {
+    compileMidFrames(
+      'quadtree',
+      runtime => {
+        const qt = runtime.domains.quadtree;
+        const model = new qt.QuadtreeModel(1);
+        const snaps = [{ state: model.getState(), meta: qt.emptyQTMeta() }];
+        const rec = {
+          emit(state, extra = {}) {
+            snaps.push({ state, meta: extra.meta || qt.emptyQTMeta(), text: extra.text });
+          }
+        };
+        model.insert(20, 20, rec);
+        model.insert(30, 30, rec);
+        model.insert(80, 75, rec);
+        model.search(30, 30, rec);
+        model.rangeQuery(10, 10, 45, 45, rec);
+        model.delete(30, 30, rec);
+        return snaps;
+      },
+      { showLabels: true, showNulls: true, structView }
+    );
+  }
 });
 
 test('all 20 apps load trace.js, freeze CORE_THEMES, and produce deterministic seeded initial states with canonical step schema', () => {
@@ -718,12 +828,18 @@ test('all 20 apps disable invalid buttons with Disabled: tooltips when empty and
       case 'heap': return [];
       case 'leftist': return d.leftist.makeLeftistState([], [], null);
       case 'maxiphobic': return d.maxiphobic.makeMaxiState([], [], null);
+      case 'segmenttree': return new d.segmenttree.SegmentTreeModel([], 'sum').getState();
+      case 'quadtree': return new d.quadtree.QuadtreeModel(1).getState();
       case 'linearprobing': return new d.linearprobing.LinearProbingHashTable(11, 0.5).getSnapshotData();
       case 'linearprobingdictionary': return new d.linearprobingdictionary.LinearProbingHashDictionary(11, 0.5).getSnapshotData();
       case 'linearprobingset': return new d.linearprobingset.LinearProbingHashSet(11, 0.5).getSnapshotData();
       case 'linearprobingbag': return new d.linearprobingbag.LinearProbingHashBag(11, 0.5).getSnapshotData();
+      case 'robinhood': return new d.robinhood.RobinHoodHashTable(11, 0.75).getSnapshotData();
       case 'separatechaining': return new d.separatechaining.SeparateChainingHashTable(5, 2).getSnapshotData();
       case 'separatechaininggeneric': return new d.separatechaininggeneric.SeparateChainingHashTable(5, 2).getSnapshotData();
+      case 'separatechainingdictionary': return new d.separatechainingdictionary.SeparateChainingHashDictionary(5, 2).getSnapshotData();
+      case 'separatechainingset': return new d.separatechainingset.SeparateChainingHashSet(5, 2).getSnapshotData();
+      case 'separatechainingbag': return new d.separatechainingbag.SeparateChainingHashBag(5, 2).getSnapshotData();
       case 'dft': return d.dft.createEmptyState('slides', 'A', 'B');
       case 'bft': return d.bft.createEmptyState('slides', 'A', 'B');
       case 'dijkstra': return d.dijkstra.createEmptyState('sample', 'a', 'e', false);
@@ -756,12 +872,18 @@ test('all 20 apps disable invalid buttons with Disabled: tooltips when empty and
     heap: ['Delete Min', 'Minimum', 'Array Mapping', 'Clear'],
     leftist: ['Delete Min', 'Minimum', 'Clear'],
     maxiphobic: ['Delete Min', 'Minimum', 'Clear'],
+    segmenttree: ['Update', 'Query', 'Build', 'Clear'],
+    quadtree: ['Delete', 'Search', 'Query', 'Clear'],
     linearprobing: ['Delete', 'Search', 'Clear'],
     linearprobingdictionary: ['Delete', 'valueOf', 'isDefinedAt', 'Clear'],
     linearprobingset: ['Delete', 'Contains', 'Clear'],
     linearprobingbag: ['Delete', 'Occurrences', 'Clear'],
+    robinhood: ['Delete', 'Search', 'Clear'],
     separatechaining: ['Delete', 'Search', 'Clear'],
     separatechaininggeneric: ['Delete', 'Search', 'Clear'],
+    separatechainingdictionary: ['Delete', 'valueOf', 'isDefinedAt', 'Clear'],
+    separatechainingset: ['Delete', 'Contains', 'Clear'],
+    separatechainingbag: ['Delete', 'Occurrences', 'Clear'],
     dft: ['Path To', 'Reset'],
     bft: ['Path To', 'Reset'],
     dijkstra: ['Path To', 'Reset']

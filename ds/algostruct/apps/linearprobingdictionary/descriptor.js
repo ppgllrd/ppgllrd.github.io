@@ -13,8 +13,8 @@
     helpTitle: 'Hash Dictionary<K, V> (Linear Probing)',
     getLegendItems() {
       return [
-        { id: 'slot-arr', label: 'Array Slot (table[i])', swatchKind: 'colorBox', colorKey: 'NODE_PTR_BG' },
-        { id: 'entry-box', label: 'Entry<K, V> [key* | val*]', swatchKind: 'colorBox', colorKey: 'NODE_PTR_BG', borderColorKey: 'NODE_PTR_BORDER' },
+        { id: 'slot-arr', label: 'Array Slot (table[i] → Entry)', swatchKind: 'colorBox', colorKey: 'STRUCT_ELEM_PTR_BG' },
+        { id: 'entry-box', label: 'Entry<K, V> [key* | val*]', swatchKind: 'colorBox', colorKey: 'NODE_PTR_BG' },
         { id: 'key-box', label: 'Key (K)', swatchKind: 'colorBox', colorKey: 'NODE_VAL_BG' },
         { id: 'val-box', label: 'Value (V)', swatchKind: 'colorBox', colorKey: 'DICT_VAL_BG' },
         { id: 'checking', label: 'Collision / Checking', swatchKind: 'colorBox', colorKey: 'CHECK' },

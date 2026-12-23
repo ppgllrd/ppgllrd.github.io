@@ -13,8 +13,8 @@
     helpTitle: 'HashBag<T> (Linear Probing)',
     getLegendItems() {
       return [
-        { id: 'slot-arr', label: 'Array Slot (table[i])', swatchKind: 'colorBox', colorKey: 'NODE_PTR_BG' },
-        { id: 'entry-box', label: 'Entry [elem* | count]', swatchKind: 'colorBox', colorKey: 'NODE_PTR_BG', borderColorKey: 'NODE_PTR_BORDER' },
+        { id: 'slot-arr', label: 'Array Slot (table[i] → Entry)', swatchKind: 'colorBox', colorKey: 'STRUCT_ELEM_PTR_BG' },
+        { id: 'entry-box', label: 'Entry.elem* Pointer', swatchKind: 'colorBox', colorKey: 'NODE_PTR_BG' },
         { id: 'elem-box', label: 'Element & Count', swatchKind: 'colorBox', colorKey: 'NODE_VAL_BG' },
         { id: 'checking', label: 'Collision / Checking', swatchKind: 'colorBox', colorKey: 'CHECK' },
         { id: 'hit', label: 'Found / Inserted (×1)', swatchKind: 'colorBox', colorKey: 'FOUND' },

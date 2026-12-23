@@ -83,6 +83,7 @@
       flashCountId: null,
       shiftArrow: null,
       flyingMove: null,
+      clusterAnim: null,
       rehashMode: false,
       phase: null,
       oldTable: null,
@@ -106,6 +107,12 @@
       processedIndices: metaOverrides.processedIndices ? [...metaOverrides.processedIndices] : [],
       oldTable: metaOverrides.oldTable ? metaOverrides.oldTable.map(cloneEntry) : null,
       flyingMove: metaOverrides.flyingMove ? { ...metaOverrides.flyingMove } : null,
+      clusterAnim: metaOverrides.clusterAnim
+        ? {
+            ...metaOverrides.clusterAnim,
+            entry: metaOverrides.clusterAnim.entry ? cloneEntry(metaOverrides.clusterAnim.entry) : null
+          }
+        : null,
       flyingNode: metaOverrides.flyingNode ? { ...metaOverrides.flyingNode } : null,
       shiftArrow: metaOverrides.shiftArrow ? { ...metaOverrides.shiftArrow } : null,
       hashCalc: metaOverrides.hashCalc ? { ...metaOverrides.hashCalc } : null,
@@ -581,53 +588,171 @@
           emptyIndex = currentIndex;
         }
       } else {
+        // 1. Disconnect target entry and set cell to null (entry stack stays briefly below)
         this.table[foundIndex] = null;
+        emitLPBSnapshot(recorder, this.getSnapshotData(), {
+          text: `Disconnected '${foundEntry.elem}' (×${foundEntry.count}) and set table[${foundIndex}] = null.`,
+          holeIdx: foundIndex,
+          clusterAnim: { entry: cloneEntry(foundEntry), key: foundEntry.elem, idx: foundIndex, stage: 'deleteDisconnect' },
+          pause: 0.25,
+          speed: 0.7
+        });
+
+        // 2. Fade out and remove the deleted entry stack
+        emitLPBSnapshot(recorder, this.getSnapshotData(), {
+          text: `Removed '${foundEntry.elem}' from memory.`,
+          holeIdx: foundIndex,
+          clusterAnim: { entry: cloneEntry(foundEntry), key: foundEntry.elem, idx: foundIndex, stage: 'deleteFade' },
+          pause: 0.22,
+          speed: 0.65
+        });
+
+        // 3. Re-insert every subsequent entry in the same cluster one by one
         let cur = this.advance(foundIndex);
+        let guard = 0;
 
-        while (this.table[cur] !== null) {
+        while (this.table[cur] !== null && guard < this.capacity) {
+          guard++;
           const entryToRelocate = cloneEntry(this.table[cur]);
-          this.table[cur] = null;
-          const h = this.hash(entryToRelocate.elem);
+          const { idx: h, desc } = this.hashDetails(entryToRelocate.elem);
 
+          // 3a. Highlight the cluster entry in yellow while still attached
           emitLPBSnapshot(recorder, this.getSnapshotData(), {
-            text: `Re-inserting '${entryToRelocate.elem}' (×${entryToRelocate.count}, was at ${cur}). Hash = ${h}.`,
+            text: `Cluster entry '${entryToRelocate.elem}' (×${entryToRelocate.count}) at [${cur}] must be re-inserted.`,
+            clusterAnim: { entry: cloneEntry(entryToRelocate), key: entryToRelocate.elem, idx: cur, stage: 'markYellow' },
+            pause: 0.35,
+            speed: 0.85
+          });
+
+          // 3b. Disconnect from cell (cell temporarily set to null)
+          this.table[cur] = null;
+          emitLPBSnapshot(recorder, this.getSnapshotData(), {
+            text: `Disconnected '${entryToRelocate.elem}': table[${cur}] temporarily set to null.`,
+            holeIdx: cur,
+            clusterAnim: { entry: cloneEntry(entryToRelocate), key: entryToRelocate.elem, idx: cur, stage: 'disconnect' },
+            pause: 0.25,
+            speed: 0.7
+          });
+
+          // 3c. Lower the yellow entry stack vertically below the table
+          emitLPBSnapshot(recorder, this.getSnapshotData(), {
+            text: `Lowering '${entryToRelocate.elem}' (×${entryToRelocate.count}) to recalculate its slot...`,
+            holeIdx: cur,
+            clusterAnim: { entry: cloneEntry(entryToRelocate), key: entryToRelocate.elem, idx: cur, stage: 'dropDown' },
+            pause: 0.14,
+            speed: 0.55
+          });
+
+          // 3d. Show hash box and probe arrows while the entry stack waits underneath
+          emitLPBSnapshot(recorder, this.getSnapshotData(), {
+            text: `Recomputing hash for '${entryToRelocate.elem}': ${desc}`,
             holeIdx: cur,
             hashCalc: { key: entryToRelocate.elem, hash: h },
-            startProbeIdx: h
+            probeArrows: [],
+            startProbeIdx: h,
+            clusterAnim: { entry: cloneEntry(entryToRelocate), key: entryToRelocate.elem, idx: cur, stage: 'holdBottom' },
+            pause: 0.32,
+            speed: 0.85
           });
 
           let dest = h;
           const path = [];
-          while (this.table[dest] !== null) {
+          let probeSteps = 0;
+          while (this.table[dest] !== null && probeSteps < this.capacity) {
+            emitLPBSnapshot(recorder, this.getSnapshotData(), {
+              text: `Probing index ${dest} ('${this.table[dest].elem}'). Occupied -> next...`,
+              holeIdx: cur,
+              highlightIdx: dest,
+              probeCheck: true,
+              hashCalc: { key: entryToRelocate.elem, hash: h },
+              probeArrows: [...path],
+              startProbeIdx: h,
+              clusterAnim: { entry: cloneEntry(entryToRelocate), key: entryToRelocate.elem, idx: cur, stage: 'holdBottom' },
+              pause: 0.26,
+              speed: 0.85
+            });
             const next = this.advance(dest);
             path.push({ from: dest, to: next });
             dest = next;
+            probeSteps++;
           }
-          this.table[dest] = entryToRelocate;
 
           emitLPBSnapshot(recorder, this.getSnapshotData(), {
-            text: `Moving '${entryToRelocate.elem}' (×${entryToRelocate.count}) from ${cur} to ${dest}...`,
+            text:
+              dest === cur
+                ? `'${entryToRelocate.elem}' stays at its original index ${dest}.`
+                : `Found earlier free slot ${dest} for '${entryToRelocate.elem}' (was at ${cur}).`,
             holeIdx: cur,
-            hashCalc: { key: entryToRelocate.elem, hash: h },
-            probeArrows: path,
-            startProbeIdx: h,
-            flyingMove: {
-              id: entryToRelocate.id,
-              elem: entryToRelocate.elem,
-              count: entryToRelocate.count,
-              fromIdx: cur,
-              toIdx: dest
-            }
-          });
-
-          emitLPBSnapshot(recorder, this.getSnapshotData(), {
-            text: `Relocated '${entryToRelocate.elem}' (×${entryToRelocate.count}) to ${dest}.`,
             highlightIdx: dest,
             hit: true,
             hashCalc: { key: entryToRelocate.elem, hash: h },
-            probeArrows: path,
+            probeArrows: [...path],
             startProbeIdx: h,
-            pause: true
+            clusterAnim: { entry: cloneEntry(entryToRelocate), key: entryToRelocate.elem, idx: cur, stage: 'holdBottom' },
+            pause: 0.35,
+            speed: 0.85
+          });
+
+          this.table[dest] = entryToRelocate;
+
+          if (dest === cur) {
+            // 3e. Same cell: rise straight vertically back up to entryTopY
+            emitLPBSnapshot(recorder, this.getSnapshotData(), {
+              text: `Returning '${entryToRelocate.elem}' (×${entryToRelocate.count}) vertically to index ${dest}...`,
+              holeIdx: cur,
+              hashCalc: { key: entryToRelocate.elem, hash: h },
+              probeArrows: [...path],
+              startProbeIdx: h,
+              clusterAnim: {
+                entry: cloneEntry(entryToRelocate),
+                key: entryToRelocate.elem,
+                idx: cur,
+                fromIdx: cur,
+                toIdx: dest,
+                stage: 'riseSame'
+              },
+              pause: 0.12,
+              speed: 0.55
+            });
+          } else {
+            // 3f. Earlier cell: travel horizontally along a smooth curve to the new slot
+            emitLPBSnapshot(recorder, this.getSnapshotData(), {
+              text: `Moving '${entryToRelocate.elem}' (×${entryToRelocate.count}) along curve from ${cur} to ${dest}...`,
+              holeIdx: cur,
+              hashCalc: { key: entryToRelocate.elem, hash: h },
+              probeArrows: [...path],
+              startProbeIdx: h,
+              clusterAnim: {
+                entry: cloneEntry(entryToRelocate),
+                key: entryToRelocate.elem,
+                idx: dest,
+                fromIdx: cur,
+                toIdx: dest,
+                stage: 'curveMove'
+              },
+              pause: 0.12,
+              speed: 0.45
+            });
+          }
+
+          // Reconnect cell arrow to the relocated entry stack
+          emitLPBSnapshot(recorder, this.getSnapshotData(), {
+            text: `Reconnected '${entryToRelocate.elem}' (×${entryToRelocate.count}) at index ${dest}.`,
+            highlightIdx: dest,
+            hit: true,
+            hashCalc: { key: entryToRelocate.elem, hash: h },
+            probeArrows: [...path],
+            startProbeIdx: h,
+            clusterAnim: {
+              entry: cloneEntry(entryToRelocate),
+              key: entryToRelocate.elem,
+              idx: dest,
+              fromIdx: cur,
+              toIdx: dest,
+              stage: 'reconnect'
+            },
+            pause: 0.42,
+            speed: 0.65
           });
 
           cur = this.advance(cur);

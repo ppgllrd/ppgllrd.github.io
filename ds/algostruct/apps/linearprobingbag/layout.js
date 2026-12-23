@@ -66,7 +66,7 @@
     const halfW = arrayWidth(cap) / 2;
     const minY = meta.iterator ? -395 : -175;
     const maxX = meta.iterator ? halfW + LPB_METRICS.cellPitch + 50 : halfW + 50;
-    const maxY = meta.shiftArrow ? 285 : 265;
+    const maxY = 310;
     return {
       minX: -halfW - LPB_METRICS.leftPanelW - 275,
       maxX,

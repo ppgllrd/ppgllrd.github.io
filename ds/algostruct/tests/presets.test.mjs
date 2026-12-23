@@ -168,18 +168,18 @@ function findButtonByLabels(toolbarEl, candidates) {
 const ANIMATED_BUILD_APPS = new Set([
   'heap', 'leftist', 'maxiphobic', 'skewheap', 'pairingheap',
   'bst', 'avl', 'avlset', 'avldictionary', 'avlbag', 'rbtree', 'splaytree', 'treap',
-  'twothreetree', 'bplustree', 'trie', 'patriciatrie', 'skiplist',
-  'separatechaining', 'separatechaininggeneric', 'linearprobing', 'linearprobingtombstones', 'linearprobingdictionary', 'linearprobingset', 'linearprobingbag'
+  'twothreetree', 'bplustree', 'trie', 'patriciatrie', 'skiplist', 'segmenttree', 'quadtree',
+  'separatechaining', 'separatechaininggeneric', 'separatechainingdictionary', 'separatechainingset', 'separatechainingbag', 'linearprobing', 'linearprobingtombstones', 'linearprobingdictionary', 'linearprobingset', 'linearprobingbag', 'robinhood'
 ]);
 
 const GRAPH_TRAVERSAL_ONLY_APPS = new Set(['dft', 'bft']);
 const RANDOMIZED_GRAPH_ALGO_APPS = new Set([
-  'dijkstra', 'prim', 'kruskal', 'isforest', 'bicolor', 'findcycle'
+  'dijkstra', 'prim', 'kruskal', 'isforest', 'bicolor', 'findcycle', 'kahn'
 ]);
 
-test('all 63 apps provide a preset dropdown seeded from presets[0], step-by-step animated rebuilds, and __custom__ re-selection', () => {
+test('all 70 apps provide a preset dropdown seeded from presets[0], step-by-step animated rebuilds, and __custom__ re-selection', () => {
   const base = loadAlgoStruct([]);
-  assert.equal(base.CATALOG.length, 63, 'Expected 63 apps in AlgoStruct.CATALOG');
+  assert.equal(base.CATALOG.length, 70, 'Expected 70 apps in AlgoStruct.CATALOG');
 
   const prevDoc = globalThis.document;
   globalThis.document = {

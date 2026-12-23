@@ -48,7 +48,7 @@
       minX: -halfW - LPS_METRICS.leftPanelW - 275,
       maxX,
       minY,
-      maxY: 255,
+      maxY: 305,
       hasNodes: true,
       centerVertically: false
     };

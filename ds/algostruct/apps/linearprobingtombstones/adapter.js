@@ -4,7 +4,7 @@
   const domains = (AlgoStruct.domains = AlgoStruct.domains || {});
   const lpt = (domains.linearprobingtombstones = domains.linearprobingtombstones || {});
 
-  function compileFlyingKeyBox(vp, S, canvas, cx, topY, key, theme, alpha, idPrefix) {
+  function compileFlyingKeyBox(vp, S, canvas, cx, topY, key, theme, alpha, idPrefix, fillOverride = null, textOverride = null) {
     const size = S.cell;
     const fs = vp.valueFontSize(key, 28, 'ratio');
 
@@ -17,9 +17,35 @@
         h: size,
         radius: S.radius,
         alpha,
-        fill: theme.FLY_BG,
+        fill: fillOverride || theme.FLY_BG,
         value: key,
-        textColor: theme.TEXT_ON_BRIGHT,
+        textColor: textOverride || theme.TEXT_ON_BRIGHT,
+        font: `700 ${fs}px ${vp.FONT_VALUE}`,
+        maxWidth: size - 8
+      })
+    );
+  }
+
+  function compileFlyingTombstoneBox(vp, S, canvas, cx, topY, theme, alpha, idPrefix) {
+    const size = S.cell;
+    const stroke = !theme.IS_DARK ? theme.EMPTY_STROKE : undefined;
+    const fs = vp.valueFontSize('DEL', 20, 'compact');
+
+    canvas.addRecord(
+      vp.standaloneValueBox(theme, {
+        id: `${idPrefix}:flying`,
+        x: cx - size / 2,
+        y: topY,
+        w: size,
+        h: size,
+        radius: S.radius,
+        alpha,
+        fill: theme.EMPTY_FILL,
+        stroke,
+        lineWidth: stroke ? S.stroke.normalWidth : undefined,
+        insetStroke: Boolean(stroke),
+        value: 'DEL',
+        textColor: theme.EMPTY_TEXT,
         font: `700 ${fs}px ${vp.FONT_VALUE}`,
         maxWidth: size - 8
       })
@@ -153,12 +179,15 @@
     }
   }
 
-  function compileArray(vp, vc, S, canvas, x, y, data, meta, morphProgress, theme, hoveredRecordId, idPrefix, prevTable = null) {
+  function compileArray(vp, vc, S, canvas, x, y, data, meta, morphProgress, theme, hoveredRecordId, idPrefix, prevTable = null, prevHideClusterDest = -1) {
     const L = lpt.LPT_METRICS;
     const size = L.boxSize;
     const pitch = L.cellPitch;
     const objGap = L.objGap;
     const table = data.table;
+    const ca = meta.clusterAnim || null;
+    const hideClusterDest =
+      ca && (ca.stage === 'riseSame' || ca.stage === 'curveMove') ? ca.toIdx : -1;
     const interpolateNull = typeof core.shouldInterpolateNullPointerArrows === 'function'
       ? core.shouldInterpolateNullPointerArrows()
       : true;
@@ -172,9 +201,14 @@
       const dotX = cx + S.cellCenter;
       const dotY = cy + S.cellCenter;
       const slot = table[i];
-      const tomb = lpt.isTombstone(slot);
-      const occupied = lpt.isOccupied(slot);
-      const wasActiveOrTomb = Boolean(prevTable && prevTable[i] !== null && prevTable[i] !== undefined);
+      const tomb = lpt.isTombstone(slot) && i !== hideClusterDest;
+      const occupied = lpt.isOccupied(slot) && i !== hideClusterDest;
+      const wasActiveOrTomb = Boolean(
+        prevTable &&
+        prevTable[i] !== null &&
+        prevTable[i] !== undefined &&
+        i !== prevHideClusterDest
+      );
       const isSavedTomb = meta.firstTombstoneIdx === i && tomb;
 
       let cellColor = tomb ? theme.EMPTY_FILL : theme.NODE_PTR_BG;
@@ -182,6 +216,17 @@
       let cellStrokeW = tomb && !theme.IS_DARK ? S.stroke.cellBorderWidth : undefined;
       let dotColor = tomb ? theme.EMPTY_TEXT : theme.PTR_BLUE;
       let arrowColor = tomb ? theme.EMPTY_TEXT : theme.PTR_BLUE;
+
+      if (meta.holeIdx === i) {
+        cellColor = theme.EMPTY_FILL;
+        cellStroke = theme.EMPTY_STROKE;
+        cellStrokeW = S.stroke.cellBorderWidth;
+      }
+      if (ca && ca.stage === 'markYellow' && ca.idx === i) {
+        cellColor = theme.UPDATE_BG;
+        cellStroke = undefined;
+        cellStrokeW = 0;
+      }
 
       if (meta.highlightIdx === i) {
         if (meta.hit) {
@@ -228,15 +273,27 @@
       let hitBoxes;
       let payload;
       let tooltip = null;
+      let drawInlineArrow = false;
 
       if (occupied) {
         hasReferencedValue = true;
+        const isReconnecting = ca && ca.stage === 'reconnect' && ca.idx === i && morphProgress < 1;
+        drawInlineArrow = !isReconnecting;
+        if (isReconnecting) {
+          const boxY = cy + size + objGap;
+          arrowTipX = dotX;
+          arrowTipY = dotY + (boxY - dotY) * core.easeInOut(morphProgress);
+        }
         const keyVal = slot;
         displayedValue = keyVal;
         const info = lpt.hashDetails(keyVal, data.capacity);
         const dist = lpt.probeDistance(info.idx, i, data.capacity);
         const boxY = cy + size + objGap;
 
+        if (ca && ca.stage === 'markYellow' && ca.idx === i) {
+          valFill = theme.UPDATE_BG;
+          valTextColor = theme.TEXT_ON_BRIGHT;
+        }
         if (meta.highlightIdx === i) {
           if (meta.hit) {
             valFill = theme.FOUND;
@@ -297,6 +354,7 @@
         };
       } else if (tomb) {
         hasReferencedValue = true;
+        drawInlineArrow = true;
         displayedValue = 'DEL';
         valFill = theme.EMPTY_FILL;
         valStroke = isSavedTomb
@@ -366,6 +424,7 @@
 
       slotMetaByIndex.set(i, {
         hasReferencedValue,
+        drawInlineArrow,
         displayedValue,
         cellColor,
         cellStroke,
@@ -450,7 +509,7 @@
           arrowColor: info.arrowColor,
           arrowWidth: S.stroke.normalWidth,
           arrowId: `${idPrefix}:ref:${cell.i}`,
-          drawInlineArrow: info.hasReferencedValue,
+          drawInlineArrow: info.hasReferencedValue && info.drawInlineArrow,
           valFill: info.valFill,
           valStroke: info.valStroke,
           valLineWidth: info.valLineWidth,
@@ -798,6 +857,11 @@
         !meta.rehashMode && playbackState === 'MORPH' && snapA?.state?.table && !snapA?.meta?.rehashMode
           ? snapA.state.table
           : null;
+      const prevCA = snapA?.meta?.clusterAnim;
+      const prevHideClusterDest =
+        prevCA && (prevCA.stage === 'riseSame' || prevCA.stage === 'curveMove')
+          ? prevCA.toIdx
+          : -1;
       compileArray(
         vp,
         vc,
@@ -811,8 +875,49 @@
         theme,
         hoveredRecordId,
         'main',
-        prevTable
+        prevTable,
+        prevHideClusterDest
       );
+
+      if (meta.clusterAnim) {
+        const ca = meta.clusterAnim;
+        const valY = baseY + L.boxSize + L.objGap;
+        // Sits cleanly below any displacement badges (badge ends at valY + L.boxSize + 22)
+        const dropY = valY + L.boxSize + 42;
+        const ease = core.easeInOut(morphP);
+
+        if (ca.stage === 'tombstoneDisconnect') {
+          const cx = startX + ca.idx * pitch + S.cellCenter;
+          compileFlyingTombstoneBox(vp, S, canvas, cx, valY, theme, 1, 'cluster-del');
+        } else if (ca.stage === 'tombstoneFade') {
+          const alpha = Math.max(0, 1 - morphP);
+          if (alpha > 0.02) {
+            const cx = startX + ca.idx * pitch + S.cellCenter;
+            compileFlyingTombstoneBox(vp, S, canvas, cx, valY, theme, alpha, 'cluster-del');
+          }
+        } else if (ca.stage === 'disconnect') {
+          const cx = startX + ca.idx * pitch + S.cellCenter;
+          compileFlyingKeyBox(vp, S, canvas, cx, valY, ca.key, theme, 1, 'cluster-move', theme.UPDATE_BG, theme.TEXT_ON_BRIGHT);
+        } else if (ca.stage === 'dropDown') {
+          const cx = startX + ca.idx * pitch + S.cellCenter;
+          const currY = core.lerp(valY, dropY, ease);
+          compileFlyingKeyBox(vp, S, canvas, cx, currY, ca.key, theme, 1, 'cluster-move', theme.UPDATE_BG, theme.TEXT_ON_BRIGHT);
+        } else if (ca.stage === 'holdBottom') {
+          const cx = startX + ca.idx * pitch + S.cellCenter;
+          compileFlyingKeyBox(vp, S, canvas, cx, dropY, ca.key, theme, 1, 'cluster-move', theme.UPDATE_BG, theme.TEXT_ON_BRIGHT);
+        } else if (ca.stage === 'riseSame') {
+          const cx = startX + ca.idx * pitch + S.cellCenter;
+          const currY = core.lerp(dropY, valY, ease);
+          compileFlyingKeyBox(vp, S, canvas, cx, currY, ca.key, theme, 1, 'cluster-move', theme.UPDATE_BG, theme.TEXT_ON_BRIGHT);
+        } else if (ca.stage === 'curveMove') {
+          const srcX = startX + ca.fromIdx * pitch + S.cellCenter;
+          const destX = startX + ca.toIdx * pitch + S.cellCenter;
+          const currX = core.lerp(srcX, destX, ease);
+          const arcDrop = Math.min(54, 24 + Math.abs(ca.toIdx - ca.fromIdx) * 6);
+          const currY = core.lerp(dropY, valY, ease) + Math.sin(morphP * Math.PI) * arcDrop;
+          compileFlyingKeyBox(vp, S, canvas, currX, currY, ca.key, theme, 1, 'cluster-move', theme.UPDATE_BG, theme.TEXT_ON_BRIGHT);
+        }
+      }
 
       const prevIter = playbackState === 'MORPH' ? snapA?.meta?.iterator : null;
       const nextIter = meta.iterator || null;

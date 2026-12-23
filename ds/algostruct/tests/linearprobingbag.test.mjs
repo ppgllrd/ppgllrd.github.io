@@ -128,9 +128,19 @@ test('LinearProbingHashBag scene compiles non-overlapping Entry [elem* | count],
       hoveredRecordId: 'main:cell:3'
     });
 
+    const slotCells = scene.records.filter(r => r.id.startsWith('main:cell:'));
     const entries = scene.records.filter(r => r.id.startsWith('main:entry:'));
     const elems = scene.records.filter(r => r.id.startsWith('main:elem:'));
+    assert.equal(slotCells.length, 7);
+    for (const sc of slotCells) {
+      assert.equal(sc.cells[0].fill, theme.STRUCT_ELEM_PTR_BG);
+      assert.equal(sc.cells[0].stroke, theme.STRUCT_ELEM_PTR_BG);
+    }
     assert.equal(entries.length, 6);
+    for (const en of entries) {
+      assert.equal(en.cells[0].fill, theme.NODE_PTR_BG);
+      assert.equal(en.cells[0].stroke, theme.NODE_PTR_BG);
+    }
     assert.equal(elems.length, 6);
     assert.ok(
       Array.isArray(scene.drawOrder) && scene.drawOrder.length >= scene.records.length + scene.connectors.length,

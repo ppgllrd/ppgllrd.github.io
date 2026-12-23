@@ -56,6 +56,7 @@
       probeCheck: false,
       shiftArrow: null,
       flyingMove: null,
+      clusterAnim: null,
       rehashMode: false,
       phase: null,
       oldTable: null,
@@ -79,6 +80,7 @@
       processedIndices: metaOverrides.processedIndices ? [...metaOverrides.processedIndices] : [],
       oldTable: metaOverrides.oldTable ? [...metaOverrides.oldTable] : null,
       flyingMove: metaOverrides.flyingMove ? { ...metaOverrides.flyingMove } : null,
+      clusterAnim: metaOverrides.clusterAnim ? { ...metaOverrides.clusterAnim } : null,
       flyingNode: metaOverrides.flyingNode ? { ...metaOverrides.flyingNode } : null,
       shiftArrow: metaOverrides.shiftArrow ? { ...metaOverrides.shiftArrow } : null,
       hashCalc: metaOverrides.hashCalc ? { ...metaOverrides.hashCalc } : null,
@@ -503,48 +505,151 @@
           emptyIndex = currentIndex;
         }
       } else {
+        // 1. Disconnect target element and set cell to null (element stays briefly below)
         this.table[foundIndex] = null;
         this.size--;
+        emitLPSSnapshot(recorder, this.getSnapshotData(), {
+          text: `Disconnected '${elem}' and set elements[${foundIndex}] = null.`,
+          holeIdx: foundIndex,
+          clusterAnim: { key: elem, idx: foundIndex, stage: 'deleteDisconnect' },
+          pause: 0.25,
+          speed: 0.7
+        });
+
+        // 2. Fade out and remove the deleted element box
+        emitLPSSnapshot(recorder, this.getSnapshotData(), {
+          text: `Removed '${elem}' from memory.`,
+          holeIdx: foundIndex,
+          clusterAnim: { key: elem, idx: foundIndex, stage: 'deleteFade' },
+          pause: 0.22,
+          speed: 0.65
+        });
+
+        // 3. Re-insert every subsequent element in the same cluster one by one
         let cur = this.advance(foundIndex);
+        let guard = 0;
 
-        while (this.table[cur] !== null) {
+        while (this.table[cur] !== null && guard < this.capacity) {
+          guard++;
           const elemToRelocate = this.table[cur];
-          this.table[cur] = null;
-          const h = this.hash(elemToRelocate);
+          const { idx: h, desc } = this.hashDetails(elemToRelocate);
 
+          // 3a. Highlight the cluster element in yellow while still attached
           emitLPSSnapshot(recorder, this.getSnapshotData(), {
-            text: `Re-inserting '${elemToRelocate}' (was at ${cur}). Hash = ${h}.`,
+            text: `Cluster element '${elemToRelocate}' at [${cur}] must be re-inserted.`,
+            clusterAnim: { key: elemToRelocate, idx: cur, stage: 'markYellow' },
+            pause: 0.35,
+            speed: 0.85
+          });
+
+          // 3b. Disconnect from cell (cell temporarily set to null)
+          this.table[cur] = null;
+          emitLPSSnapshot(recorder, this.getSnapshotData(), {
+            text: `Disconnected '${elemToRelocate}': elements[${cur}] temporarily set to null.`,
+            holeIdx: cur,
+            clusterAnim: { key: elemToRelocate, idx: cur, stage: 'disconnect' },
+            pause: 0.25,
+            speed: 0.7
+          });
+
+          // 3c. Lower the yellow element vertically below the table
+          emitLPSSnapshot(recorder, this.getSnapshotData(), {
+            text: `Lowering '${elemToRelocate}' to recalculate its slot...`,
+            holeIdx: cur,
+            clusterAnim: { key: elemToRelocate, idx: cur, stage: 'dropDown' },
+            pause: 0.14,
+            speed: 0.55
+          });
+
+          // 3d. Show hash box and probe arrows while the element waits underneath
+          emitLPSSnapshot(recorder, this.getSnapshotData(), {
+            text: `Recomputing hash for '${elemToRelocate}': ${desc}`,
             holeIdx: cur,
             hashCalc: { key: elemToRelocate, hash: h },
-            startProbeIdx: h
+            probeArrows: [],
+            startProbeIdx: h,
+            clusterAnim: { key: elemToRelocate, idx: cur, stage: 'holdBottom' },
+            pause: 0.32,
+            speed: 0.85
           });
 
           let dest = h;
           const path = [];
-          while (this.table[dest] !== null) {
+          let probeSteps = 0;
+          while (this.table[dest] !== null && probeSteps < this.capacity) {
+            emitLPSSnapshot(recorder, this.getSnapshotData(), {
+              text: `Probing index ${dest} ('${this.table[dest]}'). Occupied -> next...`,
+              holeIdx: cur,
+              highlightIdx: dest,
+              probeCheck: true,
+              hashCalc: { key: elemToRelocate, hash: h },
+              probeArrows: [...path],
+              startProbeIdx: h,
+              clusterAnim: { key: elemToRelocate, idx: cur, stage: 'holdBottom' },
+              pause: 0.26,
+              speed: 0.85
+            });
             const next = this.advance(dest);
             path.push({ from: dest, to: next });
             dest = next;
+            probeSteps++;
           }
-          this.table[dest] = elemToRelocate;
 
           emitLPSSnapshot(recorder, this.getSnapshotData(), {
-            text: `Moving '${elemToRelocate}' from ${cur} to ${dest}...`,
+            text:
+              dest === cur
+                ? `'${elemToRelocate}' stays at its original index ${dest}.`
+                : `Found earlier free slot ${dest} for '${elemToRelocate}' (was at ${cur}).`,
             holeIdx: cur,
-            hashCalc: { key: elemToRelocate, hash: h },
-            probeArrows: path,
-            startProbeIdx: h,
-            flyingMove: { key: elemToRelocate, fromIdx: cur, toIdx: dest }
-          });
-
-          emitLPSSnapshot(recorder, this.getSnapshotData(), {
-            text: `Relocated '${elemToRelocate}' to ${dest}.`,
             highlightIdx: dest,
             hit: true,
             hashCalc: { key: elemToRelocate, hash: h },
-            probeArrows: path,
+            probeArrows: [...path],
             startProbeIdx: h,
-            pause: true
+            clusterAnim: { key: elemToRelocate, idx: cur, stage: 'holdBottom' },
+            pause: 0.35,
+            speed: 0.85
+          });
+
+          this.table[dest] = elemToRelocate;
+
+          if (dest === cur) {
+            // 3e. Same cell: rise straight vertically back up to valY
+            emitLPSSnapshot(recorder, this.getSnapshotData(), {
+              text: `Returning '${elemToRelocate}' vertically to index ${dest}...`,
+              holeIdx: cur,
+              hashCalc: { key: elemToRelocate, hash: h },
+              probeArrows: [...path],
+              startProbeIdx: h,
+              clusterAnim: { key: elemToRelocate, idx: cur, fromIdx: cur, toIdx: dest, stage: 'riseSame' },
+              pause: 0.12,
+              speed: 0.55
+            });
+          } else {
+            // 3f. Earlier cell: travel horizontally along a smooth curve to the new slot
+            emitLPSSnapshot(recorder, this.getSnapshotData(), {
+              text: `Moving '${elemToRelocate}' along curve from ${cur} to ${dest}...`,
+              holeIdx: cur,
+              hashCalc: { key: elemToRelocate, hash: h },
+              probeArrows: [...path],
+              startProbeIdx: h,
+              clusterAnim: { key: elemToRelocate, idx: dest, fromIdx: cur, toIdx: dest, stage: 'curveMove' },
+              pause: 0.12,
+              speed: 0.45
+            });
+          }
+
+          // Reconnect cell arrow to the relocated element
+          emitLPSSnapshot(recorder, this.getSnapshotData(), {
+            text: `Reconnected '${elemToRelocate}' at index ${dest}.`,
+            highlightIdx: dest,
+            hit: true,
+            hashCalc: { key: elemToRelocate, hash: h },
+            probeArrows: [...path],
+            startProbeIdx: h,
+            clusterAnim: { key: elemToRelocate, idx: dest, fromIdx: cur, toIdx: dest, stage: 'reconnect' },
+            pause: 0.42,
+            speed: 0.65
           });
 
           cur = this.advance(cur);

@@ -160,7 +160,8 @@
     h: 'h',
     height: 'h',
     setop: 'setOp',
-    op: 'setOp'
+    op: 'setOp',
+    container: 'container'
   });
 
   const CONFIG_PARAM_OUTPUT_KEY = Object.freeze({
@@ -178,7 +179,8 @@
     dst: 'dst',
     p: 'p',
     h: 'h',
-    setOp: 'setOp'
+    setOp: 'setOp',
+    container: 'container'
   });
 
   function extractSearchString(input) {
@@ -513,7 +515,8 @@
       dst: s => s.normLabel === 'dest' || s.normLabel === 'target' || s.normId.includes('dest'),
       p: s => s.normLabel === 'p' || s.normId.includes('prob'),
       h: s => s.normLabel === 'h' || s.normId.includes('height'),
-      setOp: s => s.normLabel === 'op' || s.normId.includes('setop')
+      setOp: s => s.normLabel === 'op' || s.normId.includes('setop'),
+      container: s => s.normLabel === 'container' || s.normId.includes('container')
     };
     const fn = matchers[canonicalKey];
     if (!fn) return null;
@@ -660,6 +663,7 @@
         'check2color',
         'checkforest',
         'findcycle',
+        'runkahn',
         'run'
       ],
       path: ['pathto', 'paths', 'path'],
@@ -1208,6 +1212,7 @@
     check2color: 'run',
     checkforest: 'run',
     findcycle: 'run',
+    runkahn: 'run',
     pathto: 'path',
     paths: 'paths',
     clear: 'clear',

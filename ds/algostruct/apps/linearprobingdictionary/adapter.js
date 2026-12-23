@@ -4,7 +4,7 @@
   const domains = (AlgoStruct.domains = AlgoStruct.domains || {});
   const lpd = (domains.linearprobingdictionary = domains.linearprobingdictionary || {});
 
-  function compileFlyingEntryUnit(vp, S, L, canvas, cx, topY, entry, theme, alpha, idPrefix) {
+  function compileFlyingEntryUnit(vp, S, L, canvas, cx, topY, entry, theme, alpha, idPrefix, styleOverride = null) {
     const entryLeft = cx - L.entryW / 2;
     const entryMidY = topY + L.entryH / 2;
     const keyPtrOffsetX = L.entryPtrW / 2;
@@ -18,6 +18,15 @@
     const radius = Math.min(S.radius, 6);
     const keyStr = String(entry.key ?? '');
     const valStr = String(entry.value ?? '');
+
+    const borderless = Boolean(styleOverride?.borderless);
+    const stroke = borderless ? undefined : theme.DANGLING;
+    const lineWidth = borderless ? undefined : S.stroke.normalWidth;
+    const entryFill = styleOverride?.entryFill || theme.FLY_BG;
+    const keyFill = styleOverride?.keyFill || theme.FLY_BG;
+    const keyTextColor = styleOverride?.keyTextColor || theme.TEXT_ON_BRIGHT;
+    const valFill = styleOverride?.valFill || theme.DICT_VAL_BG;
+    const valTextColor = styleOverride?.valTextColor || theme.DICT_VAL_TEXT;
 
     canvas.addRecord(
       vp.recordBox({
@@ -34,10 +43,10 @@
             w: L.entryPtrW,
             h: L.entryH,
             radius,
-            fill: theme.FLY_BG,
-            stroke: theme.DANGLING,
-            lineWidth: S.stroke.normalWidth,
-            insetStroke: true,
+            fill: entryFill,
+            stroke,
+            lineWidth,
+            insetStroke: !borderless,
             dotColor: theme.PTR_BLUE,
             dotR: L.dotR
           }),
@@ -47,10 +56,10 @@
             w: L.entryPtrW,
             h: L.entryH,
             radius,
-            fill: theme.FLY_BG,
-            stroke: theme.DANGLING,
-            lineWidth: S.stroke.normalWidth,
-            insetStroke: true,
+            fill: entryFill,
+            stroke,
+            lineWidth,
+            insetStroke: !borderless,
             dotColor: theme.PTR_BLUE,
             dotR: L.dotR
           })
@@ -95,11 +104,11 @@
         h: L.keyBoxH,
         radius: S.radius,
         alpha,
-        fill: theme.FLY_BG,
-        stroke: theme.DANGLING,
-        lineWidth: S.stroke.normalWidth,
+        fill: keyFill,
+        stroke,
+        lineWidth,
         value: keyStr,
-        textColor: theme.TEXT_ON_BRIGHT,
+        textColor: keyTextColor,
         font: `700 ${vp.valueFontSize(keyStr, 18, 'compact')}px ${vp.FONT_VALUE}`,
         maxWidth: L.keyBoxW - 6
       })
@@ -114,11 +123,11 @@
         h: L.valBoxH,
         radius: S.radius,
         alpha,
-        fill: theme.DICT_VAL_BG,
-        stroke: theme.DANGLING,
-        lineWidth: S.stroke.normalWidth,
+        fill: valFill,
+        stroke,
+        lineWidth,
         value: valStr,
-        textColor: theme.DICT_VAL_TEXT,
+        textColor: valTextColor,
         font: `700 ${vp.valueFontSize(valStr, 18, 'compact')}px ${vp.FONT_VALUE}`,
         maxWidth: L.valBoxW - 6
       })
@@ -276,7 +285,13 @@
     const pitch = L.cellPitch;
     const objGap = L.objGap;
     const table = data.table;
-    const hideFlyingDest = meta.flyingMove && morphProgress < 1 ? meta.flyingMove.toIdx : -1;
+    const ca = meta.clusterAnim || null;
+    const hideClusterDest =
+      ca && (ca.stage === 'riseSame' || ca.stage === 'curveMove') ? ca.toIdx : -1;
+    const hideFlyingDest =
+      meta.flyingMove && morphProgress < 1
+        ? meta.flyingMove.toIdx
+        : hideClusterDest;
     const interpolateNull = typeof core.shouldInterpolateNullPointerArrows === 'function'
       ? core.shouldInterpolateNullPointerArrows()
       : true;
@@ -287,7 +302,7 @@
       const dotX = cx + S.cellCenter;
       const dotY = cy + S.cellCenter;
 
-      let cellColor = theme.NODE_PTR_BG;
+      let cellColor = theme.STRUCT_ELEM_PTR_BG;
       let cellStroke;
       let cellStrokeW;
 
@@ -295,6 +310,11 @@
         cellColor = theme.EMPTY_FILL;
         cellStroke = theme.EMPTY_STROKE;
         cellStrokeW = S.stroke.cellBorderWidth;
+      }
+      if (ca && ca.stage === 'markYellow' && ca.idx === i) {
+        cellColor = theme.UPDATE_BG;
+        cellStroke = undefined;
+        cellStrokeW = 0;
       }
       if (meta.highlightIdx === i) {
         if (meta.hit) {
@@ -406,6 +426,13 @@
         let valStrokeW;
         let valTextColor = theme.DICT_VAL_TEXT;
 
+        if (ca && ca.stage === 'markYellow' && ca.idx === i) {
+          entryBg = theme.UPDATE_BG;
+          keyFill = theme.UPDATE_BG;
+          keyTextColor = theme.TEXT_ON_BRIGHT;
+          valFill = theme.UPDATE_BG;
+          valTextColor = theme.TEXT_ON_BRIGHT;
+        }
         if (meta.highlightIdx === i) {
           if (meta.hit) {
             if (meta.lookupKind === 'valueOf') {
@@ -435,14 +462,18 @@
           }
         }
 
-        // Slot -> Entry arrow
+        // Slot -> Entry arrow (grows smoothly during cluster reconnect)
+        const isReconnecting = ca && ca.stage === 'reconnect' && ca.idx === i && morphProgress < 1;
+        const slotArrowTipY = isReconnecting
+          ? dotY + (entryTopY - dotY) * core.easeInOut(morphProgress)
+          : entryTopY;
         canvas.addConnector(
           vp.pointerArrow({
             id: `${idPrefix}:slot-arrow:${i}`,
             x1: dotX,
             y1: dotY,
             x2: dotX,
-            y2: entryTopY,
+            y2: slotArrowTipY,
             color: theme.PTR_BLUE,
             lineWidth: S.stroke.normalWidth,
             head: S.stroke.arrowHeadLength,
@@ -988,7 +1019,12 @@
         !meta.rehashMode && playbackState === 'MORPH' && snapA?.state?.table && !snapA?.meta?.rehashMode
           ? snapA.state.table
           : null;
-      const prevHideFlyingDest = snapA?.meta?.flyingMove ? snapA.meta.flyingMove.toIdx : -1;
+      const prevCA = snapA?.meta?.clusterAnim;
+      const prevHideFlyingDest = snapA?.meta?.flyingMove
+        ? snapA.meta.flyingMove.toIdx
+        : prevCA && (prevCA.stage === 'riseSame' || prevCA.stage === 'curveMove')
+          ? prevCA.toIdx
+          : -1;
       compileArray(
         vp,
         S,
@@ -1016,6 +1052,62 @@
         const arcHeight = Math.min(62, 26 + Math.abs(fm.toIdx - fm.fromIdx) * 8);
         const currY = core.lerp(srcY, destY, ease) + Math.sin(morphP * Math.PI) * arcHeight;
         compileFlyingEntryUnit(vp, S, L, canvas, currX, currY, fm, theme, 1, 'move');
+      }
+
+      if (meta.clusterAnim && meta.clusterAnim.entry) {
+        const ca = meta.clusterAnim;
+        const entryTopY = baseY + L.boxSize + L.objGap;
+        // Sits cleanly below any displacement badges (badge bottom at baseY + L.slotStackHeight)
+        const dropY = baseY + L.slotStackHeight + 24;
+        const ease = core.easeInOut(morphP);
+        const normalStyle = {
+          borderless: true,
+          entryFill: theme.NODE_PTR_BG,
+          keyFill: theme.NODE_VAL_BG,
+          keyTextColor: theme.VAL_TEXT,
+          valFill: theme.DICT_VAL_BG,
+          valTextColor: theme.DICT_VAL_TEXT
+        };
+        const yellowStyle = {
+          borderless: true,
+          entryFill: theme.UPDATE_BG,
+          keyFill: theme.UPDATE_BG,
+          keyTextColor: theme.TEXT_ON_BRIGHT,
+          valFill: theme.UPDATE_BG,
+          valTextColor: theme.TEXT_ON_BRIGHT
+        };
+
+        if (ca.stage === 'deleteDisconnect') {
+          const cx = startX + ca.idx * pitch + S.cellCenter;
+          compileFlyingEntryUnit(vp, S, L, canvas, cx, entryTopY, ca.entry, theme, 1, 'cluster-del', normalStyle);
+        } else if (ca.stage === 'deleteFade') {
+          const alpha = Math.max(0, 1 - morphP);
+          if (alpha > 0.02) {
+            const cx = startX + ca.idx * pitch + S.cellCenter;
+            compileFlyingEntryUnit(vp, S, L, canvas, cx, entryTopY, ca.entry, theme, alpha, 'cluster-del', normalStyle);
+          }
+        } else if (ca.stage === 'disconnect') {
+          const cx = startX + ca.idx * pitch + S.cellCenter;
+          compileFlyingEntryUnit(vp, S, L, canvas, cx, entryTopY, ca.entry, theme, 1, 'cluster-move', yellowStyle);
+        } else if (ca.stage === 'dropDown') {
+          const cx = startX + ca.idx * pitch + S.cellCenter;
+          const currY = core.lerp(entryTopY, dropY, ease);
+          compileFlyingEntryUnit(vp, S, L, canvas, cx, currY, ca.entry, theme, 1, 'cluster-move', yellowStyle);
+        } else if (ca.stage === 'holdBottom') {
+          const cx = startX + ca.idx * pitch + S.cellCenter;
+          compileFlyingEntryUnit(vp, S, L, canvas, cx, dropY, ca.entry, theme, 1, 'cluster-move', yellowStyle);
+        } else if (ca.stage === 'riseSame') {
+          const cx = startX + ca.idx * pitch + S.cellCenter;
+          const currY = core.lerp(dropY, entryTopY, ease);
+          compileFlyingEntryUnit(vp, S, L, canvas, cx, currY, ca.entry, theme, 1, 'cluster-move', yellowStyle);
+        } else if (ca.stage === 'curveMove') {
+          const srcX = startX + ca.fromIdx * pitch + S.cellCenter;
+          const destX = startX + ca.toIdx * pitch + S.cellCenter;
+          const currX = core.lerp(srcX, destX, ease);
+          const arcDrop = Math.min(54, 24 + Math.abs(ca.toIdx - ca.fromIdx) * 6);
+          const currY = core.lerp(dropY, entryTopY, ease) + Math.sin(morphP * Math.PI) * arcDrop;
+          compileFlyingEntryUnit(vp, S, L, canvas, currX, currY, ca.entry, theme, 1, 'cluster-move', yellowStyle);
+        }
       }
 
       const prevIter = playbackState === 'MORPH' ? snapA?.meta?.iterator : null;

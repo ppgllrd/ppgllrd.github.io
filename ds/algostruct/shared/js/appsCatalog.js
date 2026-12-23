@@ -358,6 +358,22 @@
       fullTitle: 'Skip List<T> · Probabilistic Express-Lane List',
       subtitle: 'Generic ordered Skip List<T> implemented in Java style with Node<T>[] next pointer arrays, animated coin-flip tower heights, update[] linking, range scans, and memory struct view'
     },
+    {
+      id: 'segmenttree',
+      category: 'tree',
+      href: 'segmenttree.html',
+      shortLabel: 'Segment Tree',
+      fullTitle: 'Segment Tree · Range Query & Point Update',
+      subtitle: 'Array-backed binary segment tree supporting Sum, Min, and Max range queries over [L, R], O(log n) point updates, recursive interval decomposition, and synchronized tree + A[] / tree[] mapping'
+    },
+    {
+      id: 'quadtree',
+      category: 'tree',
+      href: 'quadtree.html',
+      shortLabel: 'Quadtree',
+      fullTitle: 'Quadtree · 2D Point-Region Spatial Index',
+      subtitle: 'Point-Region (PR) Quadtree partitioning a 2D [0..100]² plane into NW, NE, SW, and SE quadrants with animated subdivision, merge-on-delete, rectangular range queries, and Implementation struct view'
+    },
     /*
     {
       id: 'separatechaining',
@@ -372,15 +388,39 @@
       id: 'separatechaininggeneric',
       category: 'hash',
       href: 'separatechaininggeneric.html',
-      shortLabel: 'Separate Chaining',
+      shortLabel: 'Separate Chaining Table',
       fullTitle: 'Hash Table<K> · Separate Chaining',
       subtitle: 'Generic hash table resolving collisions with Node<K> records storing separate element and next pointers, Finder search, load-factor rehashing, and bucket-skipping Iterator'
+    },
+    {
+      id: 'separatechainingdictionary',
+      category: 'hash',
+      href: 'separatechainingdictionary.html',
+      shortLabel: 'Separate Chaining Dictionary',
+      fullTitle: 'Hash Dictionary<K, V> · Separate Chaining',
+      subtitle: 'Generic separate-chaining hash dictionary storing Node<Entry<K, V>> records with vertical staggered Entry, Key, and Value objects, Finder lookup, load-factor rehashing, and entry Iterator'
+    },
+    {
+      id: 'separatechainingset',
+      category: 'hash',
+      href: 'separatechainingset.html',
+      shortLabel: 'Separate Chaining Set',
+      fullTitle: 'HashSet<T> · Separate Chaining',
+      subtitle: 'Generic unordered separate-chaining hash set storing Node<T> chains with [next* | elem*] records, in-place duplicate updates, Contains lookup, load-factor rehashing, and bucket-skipping Iterator'
+    },
+    {
+      id: 'separatechainingbag',
+      category: 'hash',
+      href: 'separatechainingbag.html',
+      shortLabel: 'Separate Chaining Bag',
+      fullTitle: 'HashBag<T> · Separate Chaining',
+      subtitle: 'Generic unordered separate-chaining hash multiset storing Node<Entry<T>> chains with distinct Entry [elem* | count] records, Occurrences lookup, decrement-or-unlink deletion, load-factor rehashing, and multi-copy Iterator'
     },
     {
       id: 'linearprobing',
       category: 'hash',
       href: 'linearprobing.html',
-      shortLabel: 'Linear Probing',
+      shortLabel: 'Linear Probing Table',
       fullTitle: 'Hash Table<K> · Linear Probing Open Addressing',
       subtitle: 'Generic open-addressing hash table probing sequentially modulo capacity, with displacement tracking, cluster/backward-shift deletion, and rehashing'
     },
@@ -415,6 +455,14 @@
       shortLabel: 'Linear Probing Bag',
       fullTitle: 'HashBag<T> · Linear Probing Open Addressing',
       subtitle: 'Generic unordered open-addressing hash multiset storing distinct Entry<T> [elem* | count] records with linear probing, Occurrences lookup, decrement-or-repair deletion, rehashing, and multi-copy iterator'
+    },
+    {
+      id: 'robinhood',
+      category: 'hash',
+      href: 'robinhood.html',
+      shortLabel: 'Robin Hood Hashing',
+      fullTitle: 'Hash Table<K> · Robin Hood Open Addressing',
+      subtitle: 'Generic open-addressing hash table minimizing probe variance via Robin Hood swaps when incoming PSL exceeds resident PSL, early-exit lookup, backward-shift deletion, and rehashing'
     },
     {
       id: 'undirectedgraph',
@@ -542,6 +590,14 @@
       shortLabel: 'Cycle Finder',
       fullTitle: 'FindCycle<V> · Undirected Cycle Detection & Extraction',
       subtitle: 'Finds and extracts a simple cycle in an undirected graph via step-by-step DFT/BFT over (parent → v) edges, parentOf dictionary, unprocessed set, and LCA trace'
+    },
+    {
+      id: 'kahn',
+      category: 'graph',
+      href: 'kahn.html',
+      shortLabel: 'Kahn (Topo Sort)',
+      fullTitle: 'Kahn<V> · Topological Sort & Directed Cycle Detection',
+      subtitle: 'Computes a topological ordering on a directed graph via live inDegree dictionary, FIFO Queue or lexicographical Min-PQ, relaxed edge dimming, and blocked-subgraph cycle detection'
     },
     {
       id: 'unionfind',

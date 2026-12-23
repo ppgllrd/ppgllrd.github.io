@@ -5,7 +5,7 @@
 
   linearprobing.descriptor = {
     id: 'linearprobing',
-    shortLabel: 'Linear Probing',
+    shortLabel: 'Linear Probing Table',
     fullTitle: 'Hash Table<K> · Linear Probing Open Addressing',
     subtitle: 'Generic open-addressing hash table probing sequentially modulo capacity, with displacement tracking, cluster/backward-shift deletion, and rehashing',
     drawerTitle: 'Hash Table Metrics & Entries',

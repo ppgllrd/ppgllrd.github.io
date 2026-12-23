@@ -2,7 +2,7 @@
   const domain = root.AlgoStruct.domains.separatechaininggeneric;
   domain.descriptor = {
     id: 'separatechaininggeneric',
-    shortLabel: 'Separate Chaining',
+    shortLabel: 'Separate Chaining Table',
     fullTitle: 'Hash Table<K> · Separate Chaining',
     subtitle: 'Generic hash table resolving collisions with Node<K> records storing separate element and next pointers, Finder search, load-factor rehashing, and bucket-skipping Iterator',
     drawerTitle: 'Buckets',

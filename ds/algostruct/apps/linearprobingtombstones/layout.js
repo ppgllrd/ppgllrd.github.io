@@ -48,7 +48,7 @@
       minX: -halfW - LPT_METRICS.leftPanelW - 275,
       maxX,
       minY,
-      maxY: 295,
+      maxY: 305,
       hasNodes: true,
       centerVertically: false
     };

@@ -73,7 +73,7 @@
     const halfW = arrayWidth(cap) / 2;
     const minY = meta.iterator ? -365 : -175;
     const maxX = meta.iterator ? halfW + LPD_METRICS.cellPitch + 50 : halfW + 50;
-    const maxY = meta.shiftArrow ? 320 : 295;
+    const maxY = 365;
     return {
       minX: -halfW - LPD_METRICS.leftPanelW - 275,
       maxX,
