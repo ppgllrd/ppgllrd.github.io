@@ -35,10 +35,10 @@ function loadAppFromHtml(appId) {
   return globalThis.AlgoStruct;
 }
 
-test('all 61 apps load semanticScene.js, normalize via registerApp, expose handlesInterpolation: true, and eliminate per-app performUndo', () => {
+test('all 63 apps load semanticScene.js, normalize via registerApp, expose handlesInterpolation: true, and eliminate per-app performUndo', () => {
   const base = loadAlgoStruct([]);
   const catalog = base.CATALOG;
-  assert.equal(catalog.length, 61, 'Expected 61 apps in AlgoStruct.CATALOG');
+  assert.equal(catalog.length, 63, 'Expected 63 apps in AlgoStruct.CATALOG');
 
   for (const entry of catalog) {
     const html = fs.readFileSync(path.join(ROOT_DIR, `${entry.id}.html`), 'utf8');
@@ -307,6 +307,41 @@ test('playlist, taskscheduler, avl, separatechaining, and linearprobing compile 
     for (const k of ['a', 'f', 'k', 'p', 'u']) {
       ht.insert(k, rec);
     }
+    ht.delete('f', rec);
+    return snaps;
+  });
+
+  // LinearProbingSet: insert causing probe/rehash + delete
+  compileMidFrames('linearprobingset', runtime => {
+    const lps = runtime.domains.linearprobingset;
+    const ht = new lps.LinearProbingHashSet(5, 0.75);
+    const snaps = [{ state: ht.getSnapshotData(), meta: lps.emptyLPSMeta() }];
+    const rec = {
+      emit(st, extra = {}) {
+        snaps.push({ state: st, meta: extra.meta || lps.emptyLPSMeta(), text: extra.text });
+      }
+    };
+    for (const k of ['a', 'f', 'k', 'p', 'u']) {
+      ht.insert(k, rec);
+    }
+    ht.delete('f', rec);
+    return snaps;
+  });
+
+  // LinearProbingBag: insert with multiplicities + rehash + decrement/delete
+  compileMidFrames('linearprobingbag', runtime => {
+    const lpb = runtime.domains.linearprobingbag;
+    const ht = new lpb.LinearProbingHashBag(5, 0.75);
+    const snaps = [{ state: ht.getSnapshotData(), meta: lpb.emptyLPBMeta() }];
+    const rec = {
+      emit(st, extra = {}) {
+        snaps.push({ state: st, meta: extra.meta || lpb.emptyLPBMeta(), text: extra.text });
+      }
+    };
+    for (const k of ['a', 'a', 'f', 'k', 'p', 'u']) {
+      ht.insert(k, rec);
+    }
+    ht.delete('a', rec);
     ht.delete('f', rec);
     return snaps;
   });
@@ -685,6 +720,8 @@ test('all 20 apps disable invalid buttons with Disabled: tooltips when empty and
       case 'maxiphobic': return d.maxiphobic.makeMaxiState([], [], null);
       case 'linearprobing': return new d.linearprobing.LinearProbingHashTable(11, 0.5).getSnapshotData();
       case 'linearprobingdictionary': return new d.linearprobingdictionary.LinearProbingHashDictionary(11, 0.5).getSnapshotData();
+      case 'linearprobingset': return new d.linearprobingset.LinearProbingHashSet(11, 0.5).getSnapshotData();
+      case 'linearprobingbag': return new d.linearprobingbag.LinearProbingHashBag(11, 0.5).getSnapshotData();
       case 'separatechaining': return new d.separatechaining.SeparateChainingHashTable(5, 2).getSnapshotData();
       case 'separatechaininggeneric': return new d.separatechaininggeneric.SeparateChainingHashTable(5, 2).getSnapshotData();
       case 'dft': return d.dft.createEmptyState('slides', 'A', 'B');
@@ -721,6 +758,8 @@ test('all 20 apps disable invalid buttons with Disabled: tooltips when empty and
     maxiphobic: ['Delete Min', 'Minimum', 'Clear'],
     linearprobing: ['Delete', 'Search', 'Clear'],
     linearprobingdictionary: ['Delete', 'valueOf', 'isDefinedAt', 'Clear'],
+    linearprobingset: ['Delete', 'Contains', 'Clear'],
+    linearprobingbag: ['Delete', 'Occurrences', 'Clear'],
     separatechaining: ['Delete', 'Search', 'Clear'],
     separatechaininggeneric: ['Delete', 'Search', 'Clear'],
     dft: ['Path To', 'Reset'],

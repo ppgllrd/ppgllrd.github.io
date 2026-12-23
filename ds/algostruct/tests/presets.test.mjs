@@ -169,7 +169,7 @@ const ANIMATED_BUILD_APPS = new Set([
   'heap', 'leftist', 'maxiphobic', 'skewheap', 'pairingheap',
   'bst', 'avl', 'avlset', 'avldictionary', 'avlbag', 'rbtree', 'splaytree', 'treap',
   'twothreetree', 'bplustree', 'trie', 'patriciatrie', 'skiplist',
-  'separatechaining', 'separatechaininggeneric', 'linearprobing', 'linearprobingtombstones', 'linearprobingdictionary'
+  'separatechaining', 'separatechaininggeneric', 'linearprobing', 'linearprobingtombstones', 'linearprobingdictionary', 'linearprobingset', 'linearprobingbag'
 ]);
 
 const GRAPH_TRAVERSAL_ONLY_APPS = new Set(['dft', 'bft']);
@@ -177,9 +177,9 @@ const RANDOMIZED_GRAPH_ALGO_APPS = new Set([
   'dijkstra', 'prim', 'kruskal', 'isforest', 'bicolor', 'findcycle'
 ]);
 
-test('all 61 apps provide a preset dropdown seeded from presets[0], step-by-step animated rebuilds, and __custom__ re-selection', () => {
+test('all 63 apps provide a preset dropdown seeded from presets[0], step-by-step animated rebuilds, and __custom__ re-selection', () => {
   const base = loadAlgoStruct([]);
-  assert.equal(base.CATALOG.length, 61, 'Expected 61 apps in AlgoStruct.CATALOG');
+  assert.equal(base.CATALOG.length, 63, 'Expected 63 apps in AlgoStruct.CATALOG');
 
   const prevDoc = globalThis.document;
   globalThis.document = {

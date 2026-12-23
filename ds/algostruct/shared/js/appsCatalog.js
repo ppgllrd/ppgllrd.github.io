@@ -401,6 +401,22 @@
       subtitle: 'Generic open-addressing hash dictionary storing Entry<K, V> records with staggered Key and Value objects, sequential linear probing, cluster/backward-shift deletion, rehashing, and entry iterator'
     },
     {
+      id: 'linearprobingset',
+      category: 'hash',
+      href: 'linearprobingset.html',
+      shortLabel: 'Linear Probing Set',
+      fullTitle: 'HashSet<T> · Linear Probing Open Addressing',
+      subtitle: 'Generic unordered open-addressing hash set probing sequentially modulo capacity, with in-place duplicate updates, Contains lookup, cluster/backward-shift deletion, rehashing, and element iterator'
+    },
+    {
+      id: 'linearprobingbag',
+      category: 'hash',
+      href: 'linearprobingbag.html',
+      shortLabel: 'Linear Probing Bag',
+      fullTitle: 'HashBag<T> · Linear Probing Open Addressing',
+      subtitle: 'Generic unordered open-addressing hash multiset storing distinct Entry<T> [elem* | count] records with linear probing, Occurrences lookup, decrement-or-repair deletion, rehashing, and multi-copy iterator'
+    },
+    {
       id: 'undirectedgraph',
       category: 'graph',
       href: 'undirectedgraph.html',
