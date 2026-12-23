@@ -12,6 +12,7 @@
   const WRAP_TOP_PAD = 42;
   const WRAP_BOTTOM_PAD = 48;
   const NEXT_TOP_ENTRY_OFFSET_X = V.cell / 2;
+;
 
   function dotYForPrev(node, S, refNode = node) {
     const isNull = node.prev === UNINITIALIZED ? refNode?.prev == null : node.prev == null;

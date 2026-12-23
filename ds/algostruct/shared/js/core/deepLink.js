@@ -2,6 +2,16 @@
   const AlgoStruct = (root.AlgoStruct = root.AlgoStruct || {});
   const core = (AlgoStruct.core = AlgoStruct.core || {});
 
+  let internalDispatchDepth = 0;
+  function withInternalDispatch(fn) {
+    internalDispatchDepth += 1;
+    try {
+      return fn();
+    } finally {
+      internalDispatchDepth -= 1;
+    }
+  }
+
   function normalizeToken(str) {
     return String(str || '')
       .toLowerCase()
@@ -547,6 +557,10 @@
       findx: ['findx', 'find'],
       contains: ['contains', 'search', 'find'],
       get: ['get', 'search', 'find'],
+      valueof: ['valueof'],
+      val: ['valueof'],
+      isdefinedat: ['isdefinedat'],
+      def: ['isdefinedat'],
       push: ['push', 'insertfront', 'prepend'],
       pop: ['pop', 'deletefront'],
       enq: ['enqueue', 'insertend', 'append', 'push'],
@@ -883,80 +897,82 @@
   }
 
   function dispatchScriptCommand(ctx, cmd) {
-    if (!cmd) return { ok: false, message: 'Empty command.' };
+    return withInternalDispatch(() => {
+      if (!cmd) return { ok: false, message: 'Empty command.' };
 
-    // Optional per-app override hook
-    if (typeof ctx.appPlugin?.script === 'function') {
-      const handled = ctx.appPlugin.script(cmd, ctx);
-      if (handled === true || (handled && typeof handled === 'object' && handled.handled)) {
-        return { ok: true, message: handled?.message || '' };
+      // Optional per-app override hook
+      if (typeof ctx.appPlugin?.script === 'function') {
+        const handled = ctx.appPlugin.script(cmd, ctx);
+        if (handled === true || (handled && typeof handled === 'object' && handled.handled)) {
+          return { ok: true, message: handled?.message || '' };
+        }
       }
-    }
 
-    const controls = collectControls(ctx.toolbarEl, ctx.playbackRowEl);
-    const norm = cmd.normName;
-    const args = cmd.args || [];
+      const controls = collectControls(ctx.toolbarEl, ctx.playbackRowEl);
+      const norm = cmd.normName;
+      const args = cmd.args || [];
 
-    if (norm === 'undo') {
-      ctx.session?.undo?.();
-      return { ok: true };
-    }
-
-    if (norm === 'preset' || norm === 'graph') {
-      const presetSel = controls.selects.find(s => s.isPreset);
-      if (presetSel && args[0] !== undefined) {
-        const ok = setSelectValue(presetSel, args.join(':'));
-        return ok
-          ? { ok: true }
-          : { ok: false, message: `Preset "${args.join(':')}" not found.` };
+      if (norm === 'undo') {
+        ctx.session?.undo?.();
+        return { ok: true };
       }
-      return { ok: false, message: 'No preset selector available.' };
-    }
 
-    // Graph traversal helpers: run:A or path:A:D
-    if (norm === 'run' && args.length >= 1) {
-      const srcSel = findConfigSelect(controls, 'src');
-      if (srcSel) setSelectValue(srcSel, args[0]);
-      if (args[1] !== undefined) {
-        const dstSel = findConfigSelect(controls, 'dst');
-        if (dstSel) setSelectValue(dstSel, args[1]);
+      if (norm === 'preset' || norm === 'graph') {
+        const presetSel = controls.selects.find(s => s.isPreset);
+        if (presetSel && args[0] !== undefined) {
+          const ok = setSelectValue(presetSel, args.join(':'));
+          return ok
+            ? { ok: true }
+            : { ok: false, message: `Preset "${args.join(':')}" not found.` };
+        }
+        return { ok: false, message: 'No preset selector available.' };
       }
-    } else if ((norm === 'path' || norm === 'pathto' || norm === 'paths') && args.length >= 1) {
-      if (args.length >= 2) {
+
+      // Graph traversal helpers: run:A or path:A:D
+      if (norm === 'run' && args.length >= 1) {
         const srcSel = findConfigSelect(controls, 'src');
-        const dstSel = findConfigSelect(controls, 'dst');
         if (srcSel) setSelectValue(srcSel, args[0]);
-        if (dstSel) setSelectValue(dstSel, args[1]);
-      } else {
-        const dstSel = findConfigSelect(controls, 'dst');
-        if (dstSel) setSelectValue(dstSel, args[0]);
+        if (args[1] !== undefined) {
+          const dstSel = findConfigSelect(controls, 'dst');
+          if (dstSel) setSelectValue(dstSel, args[1]);
+        }
+      } else if ((norm === 'path' || norm === 'pathto' || norm === 'paths') && args.length >= 1) {
+        if (args.length >= 2) {
+          const srcSel = findConfigSelect(controls, 'src');
+          const dstSel = findConfigSelect(controls, 'dst');
+          if (srcSel) setSelectValue(srcSel, args[0]);
+          if (dstSel) setSelectValue(dstSel, args[1]);
+        } else {
+          const dstSel = findConfigSelect(controls, 'dst');
+          if (dstSel) setSelectValue(dstSel, args[0]);
+        }
       }
-    }
 
-    // Prefer action buttons over query-param config aliases so e.g. del:10 and union:0:1 work as commands
-    const btn = findButtonSmart(controls, norm);
-    if (!btn) {
-      if (CONFIG_KEY_ALIASES[norm]) {
-        const canonical = CONFIG_KEY_ALIASES[norm];
-        const ok = applyConfigParam(controls, canonical, args[0] ?? '1');
-        return ok
-          ? { ok: true }
-          : { ok: false, message: `Setting "${cmd.name}" is not available in this structure.` };
+      // Prefer action buttons over query-param config aliases so e.g. del:10 and union:0:1 work as commands
+      const btn = findButtonSmart(controls, norm);
+      if (!btn) {
+        if (CONFIG_KEY_ALIASES[norm]) {
+          const canonical = CONFIG_KEY_ALIASES[norm];
+          const ok = applyConfigParam(controls, canonical, args[0] ?? '1');
+          return ok
+            ? { ok: true }
+            : { ok: false, message: `Setting "${cmd.name}" is not available in this structure.` };
+        }
+        return { ok: false, message: `Unknown URL command: "${cmd.name}".` };
       }
-      return { ok: false, message: `Unknown URL command: "${cmd.name}".` };
-    }
-    if (btn.el.disabled) {
-      return { ok: false, message: `Command "${cmd.name}" is currently disabled.` };
-    }
+      if (btn.el.disabled) {
+        return { ok: false, message: `Command "${cmd.name}" is currently disabled.` };
+      }
 
-    // Only touch inputs if args were supplied (avoid wiping inputs unnecessarily for e.g. clear/rand)
-    if (args.length > 0) {
-      clearInputs(controls);
-      fillInputsForCommand(controls, cmd);
-    }
+      // Only touch inputs if args were supplied (avoid wiping inputs unnecessarily for e.g. clear/rand)
+      if (args.length > 0) {
+        clearInputs(controls);
+        fillInputsForCommand(controls, cmd);
+      }
 
-    btn.el.click();
-    return { ok: true };
+      btn.el.click();
+      return { ok: true };
+    });
   }
 
   function applyInitialConfig(ctx, parsed) {
@@ -1046,9 +1062,11 @@
           {
             instant: runInstant,
             onComplete: () => {
-              if (instantCb && runInstant !== initialInstant && parsed.playback.instant === undefined) {
-                setCheckboxValue(instantCb, initialInstant);
-              }
+              withInternalDispatch(() => {
+                if (instantCb && runInstant !== initialInstant && parsed.playback.instant === undefined) {
+                  setCheckboxValue(instantCb, initialInstant);
+                }
+              });
             }
           }
         );
@@ -1058,7 +1076,7 @@
         }
       }
     } else if (parsed.playback.instant !== undefined && instantCb) {
-      setCheckboxValue(instantCb, parsed.playback.instant);
+      withInternalDispatch(() => setCheckboxValue(instantCb, parsed.playback.instant));
     }
 
     return true;
@@ -1129,6 +1147,8 @@
     find: 'find',
     findx: 'find',
     get: 'get',
+    valueof: 'valueOf',
+    isdefinedat: 'isDefinedAt',
     set: 'set',
     flip: 'flip',
     setb: 'setB',
@@ -1157,6 +1177,7 @@
     buildbottomup: 'build',
     iterate: 'iter',
     iterator: 'iter',
+    inorder: 'inOrder',
     range: 'range',
     split: 'split',
     startswith: 'startsWith',
@@ -1193,7 +1214,7 @@
   });
 
   function readArgsForRecordedButton(controls, normBtn, cmdName) {
-    if (cmdName === 'clear' || cmdName === 'reset' || cmdName === 'delMin' || cmdName === 'delMax' || cmdName === 'pop' || cmdName === 'deq' || cmdName === 'min' || cmdName === 'max' || cmdName === 'top' || cmdName === 'first' || cmdName === 'last' || cmdName === 'rehash' || cmdName === 'iter' || cmdName === 'random' || cmdName === 'buildHeap' || cmdName === 'build' || cmdName === 'merge') {
+    if (cmdName === 'clear' || cmdName === 'reset' || cmdName === 'delMin' || cmdName === 'delMax' || cmdName === 'pop' || cmdName === 'deq' || cmdName === 'min' || cmdName === 'max' || cmdName === 'top' || cmdName === 'first' || cmdName === 'last' || cmdName === 'rehash' || cmdName === 'iter' || cmdName === 'inOrder' || cmdName === 'random' || cmdName === 'buildHeap' || cmdName === 'build' || cmdName === 'merge') {
       return [];
     }
     if (cmdName === 'addE' || cmdName === 'delE') {
@@ -1293,7 +1314,7 @@
     };
 
     const onToolbarClick = e => {
-      if (suppressRecording) return;
+      if (suppressRecording || internalDispatchDepth > 0 || session?.isScriptDispatching?.()) return;
       const target = e.target;
       const btn = target?.closest ? target.closest('button') : target?.tagName === 'BUTTON' ? target : null;
       if (!btn || btn.disabled) return;
@@ -1329,7 +1350,7 @@
     };
 
     const onToolbarChange = e => {
-      if (suppressRecording) return;
+      if (suppressRecording || internalDispatchDepth > 0 || session?.isScriptDispatching?.()) return;
       const target = e.target;
       if (!target) return;
       const tag = String(target.tagName || '').toUpperCase();

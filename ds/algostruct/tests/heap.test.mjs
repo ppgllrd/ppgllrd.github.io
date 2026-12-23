@@ -106,7 +106,7 @@ test('AlgoStruct catalog exposes the apps with relative HTML links', () => {
     'arraystack', 'arrayqueue', 'arraylist', 'sortedarrayset',
     'linkedstack', 'linkedqueue', 'linkedlist', 'sortedlinkedset', 'sortedlinkeddictionary',
     'heap', 'leftist', 'maxiphobic', 'bst', 'avl', 'avldictionary',
-    'separatechaining', 'linearprobing'
+    'separatechaininggeneric', 'linearprobing'
   ]) {
     assert.ok(ids.has(requiredId), `Missing catalog app ${requiredId}`);
   }
@@ -117,7 +117,7 @@ test('AlgoStruct catalog exposes the apps with relative HTML links', () => {
   for (const [id, title] of [
     ['bst', 'Binary Search Tree'], ['leftist', 'Weight-Biased Leftist'],
     ['linearprobing', 'Linear Probing'], ['sortedarrayset', 'SortedArraySet'],
-    ['separatechaining', 'Separate Chaining']
+    ['separatechaininggeneric', 'Separate Chaining']
   ]) {
     assert.ok(AlgoStruct.CATALOG.find(entry => entry.id === id).fullTitle.includes(title));
   }

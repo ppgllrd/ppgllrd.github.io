@@ -29,16 +29,20 @@
   function flattenNodes(snap) {
     const res = [];
     const { layout, metrics } = snap.resolved;
+    const meta = snap.meta || {};
+    const processedSet = new Set(meta.processedIds || []);
     const trav = (n, p, pPos, side) => {
       if (!n) return;
       const pos = layout.get(n.id);
       const m = metrics.get(n.id) || { depth: 0, height: 1, bf: 0, size: 1 };
+      let colorKey = meta.highlights?.get(n.id);
+      if (!colorKey && processedSet.has(n.id)) colorKey = 'PROCESSED';
       res.push({
         id: n.id,
         x: pos.x,
         y: pos.y,
         value: n.value,
-        colorKey: snap.meta.highlights.get(n.id) || 'DEFAULT',
+        colorKey: colorKey || 'DEFAULT',
         scale: 1,
         alpha: 1,
         parentId: p ? p.id : null,
@@ -66,6 +70,14 @@
     const result = [];
     const allIds = new Set([...mapA.keys(), ...mapB.keys()]);
 
+    const getColorKey = (snap, id) => {
+      const meta = snap.meta || {};
+      const key = meta.highlights?.get(id);
+      if (key) return key;
+      if ((meta.processedIds || []).includes(id)) return 'PROCESSED';
+      return 'DEFAULT';
+    };
+
     allIds.forEach(id => {
       const dA = mapA.get(id);
       const dB = mapB.get(id);
@@ -76,7 +88,7 @@
         const refSnap = t > 0.5 ? snapB : snapA;
         const refNode = t > 0.5 ? dB.node : dA.node;
         const refMetrics = refSnap.resolved.metrics.get(id) || { depth: 0, height: 1, bf: 0, size: 1 };
-        const colorKey = refSnap.meta.highlights.get(id) || 'DEFAULT';
+        const colorKey = getColorKey(refSnap, id);
 
         let pX;
         let pY;
@@ -145,7 +157,7 @@
         const x = startX + (dB.x - startX) * t;
         const y = startY + (dB.y - startY) * t;
         const mB = snapB.resolved.metrics.get(id) || { depth: 0, height: 1, bf: 0, size: 1 };
-        const colorKey = snapB.meta.highlights.get(id) || 'DEFAULT';
+        const colorKey = getColorKey(snapB, id);
 
         let pX;
         let pY;
@@ -289,6 +301,16 @@
       const showNulls = Boolean(viewOpts?.showNulls);
 
       const scene = core.createSceneCanvas();
+
+      const activeMeta = (t > 0.5 && snapB ? snapB.meta : snapA?.meta) || {};
+      if (activeMeta.sequence && activeMeta.sequence.length > 0) {
+        scene.screenOverlays.push({
+          kind: 'sequenceRibbon',
+          label: 'In-Order:',
+          sequence: activeMeta.sequence,
+          highlightLast: activeMeta.sequenceHighlightLast !== false
+        });
+      }
 
       if (!snapA || (!snapA.state && !snapB?.state)) {
         if (structView) {

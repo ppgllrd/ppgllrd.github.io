@@ -271,6 +271,14 @@
       subtitle: 'Generic self-balancing search tree enforcing balance factor ∈ {-1, 0, 1} via single and double rotations for guaranteed O(log n) operations'
     },
     {
+      id: 'avlset',
+      category: 'tree',
+      href: 'avlset.html',
+      shortLabel: 'AVL Set',
+      fullTitle: 'AVLSet<T> · Self-Balancing Sorted Set',
+      subtitle: 'Generic sorted set of unique elements backed by a height-balanced AVL tree with O(log n) Contains, Insert, Delete, Minimum/Maximum, and In-Order Iterator'
+    },
+    {
       id: 'avldictionary',
       category: 'tree',
       href: 'avldictionary.html',
@@ -350,6 +358,7 @@
       fullTitle: 'Skip List<T> · Probabilistic Express-Lane List',
       subtitle: 'Generic ordered Skip List<T> implemented in Java style with Node<T>[] next pointer arrays, animated coin-flip tower heights, update[] linking, range scans, and memory struct view'
     },
+    /*
     {
       id: 'separatechaining',
       category: 'hash',
@@ -357,6 +366,15 @@
       shortLabel: 'Separate Chaining',
       fullTitle: 'Hash Table<K> · Separate Chaining',
       subtitle: 'Generic hash table resolving collisions with linked bucket chains, Finder search, load-factor rehashing, and bucket-skipping Iterator'
+    },
+    */
+    {
+      id: 'separatechaininggeneric',
+      category: 'hash',
+      href: 'separatechaininggeneric.html',
+      shortLabel: 'Separate Chaining',
+      fullTitle: 'Hash Table<K> · Separate Chaining',
+      subtitle: 'Generic hash table resolving collisions with Node<K> records storing separate element and next pointers, Finder search, load-factor rehashing, and bucket-skipping Iterator'
     },
     {
       id: 'linearprobing',
@@ -373,6 +391,14 @@
       shortLabel: 'Linear Probing (Tombstones)',
       fullTitle: 'Hash Table<K> · Linear Probing with Tombstones',
       subtitle: 'Generic open-addressing hash table using lazy tombstone deletion, first-tombstone reuse on insert, duplicate detection past tombstones, and tombstone-clearing rehashing'
+    },
+    {
+      id: 'linearprobingdictionary',
+      category: 'hash',
+      href: 'linearprobingdictionary.html',
+      shortLabel: 'Linear Probing Dictionary',
+      fullTitle: 'Hash Dictionary<K, V> · Linear Probing Open Addressing',
+      subtitle: 'Generic open-addressing hash dictionary storing Entry<K, V> records with staggered Key and Value objects, sequential linear probing, cluster/backward-shift deletion, rehashing, and entry iterator'
     },
     {
       id: 'undirectedgraph',

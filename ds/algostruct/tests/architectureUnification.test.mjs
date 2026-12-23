@@ -35,10 +35,10 @@ function loadAppFromHtml(appId) {
   return globalThis.AlgoStruct;
 }
 
-test('all 59 apps load semanticScene.js, normalize via registerApp, expose handlesInterpolation: true, and eliminate per-app performUndo', () => {
+test('all 61 apps load semanticScene.js, normalize via registerApp, expose handlesInterpolation: true, and eliminate per-app performUndo', () => {
   const base = loadAlgoStruct([]);
   const catalog = base.CATALOG;
-  assert.equal(catalog.length, 59, 'Expected 59 apps in AlgoStruct.CATALOG');
+  assert.equal(catalog.length, 61, 'Expected 61 apps in AlgoStruct.CATALOG');
 
   for (const entry of catalog) {
     const html = fs.readFileSync(path.join(ROOT_DIR, `${entry.id}.html`), 'utf8');
@@ -279,18 +279,20 @@ test('playlist, taskscheduler, avl, separatechaining, and linearprobing compile 
     );
   }
 
-  // SeparateChaining: insert causing rehash + delete
-  compileMidFrames('separatechaining', runtime => {
-    const sc = runtime.domains.separatechaining;
-    const table = new sc.SeparateChainingHashTable(5, 0.75);
-    const snaps = [{ state: table.getSnapshotData(), meta: {} }];
-    const record = (st, meta = {}) => snaps.push({ state: st, meta });
-    for (const k of ['a', 'f', 'k', 'p', 'u']) {
-      table.insert(k, record, false);
-    }
-    table.delete('f', record, false);
-    return snaps;
-  });
+  // SeparateChaining & SeparateChainingGeneric: insert causing rehash + delete
+  for (const [appId, domainKey] of [['separatechaining', 'separatechaining'], ['separatechaininggeneric', 'separatechaininggeneric']]) {
+    compileMidFrames(appId, runtime => {
+      const sc = runtime.domains[domainKey];
+      const table = new sc.SeparateChainingHashTable(5, 0.75);
+      const snaps = [{ state: table.getSnapshotData(), meta: {} }];
+      const record = (st, meta = {}) => snaps.push({ state: st, meta });
+      for (const k of ['a', 'f', 'k', 'p', 'u']) {
+        table.insert(k, record, false);
+      }
+      table.delete('f', record, false);
+      return snaps;
+    });
+  }
 
   // LinearProbing: insert causing probe/rehash + delete
   compileMidFrames('linearprobing', runtime => {
@@ -378,7 +380,7 @@ test('shared UI validators and createToolbarFromSchema handle valid and invalid 
 });
 
 test('tree apps emit declarative record.relatedIds and avl/heap snapshots carry declarative layoutKey', () => {
-  for (const appId of ['avl', 'avldictionary', 'bst', 'leftist', 'maxiphobic']) {
+  for (const appId of ['avl', 'avlset', 'avldictionary', 'bst', 'leftist', 'maxiphobic']) {
     const runtime = loadAppFromHtml(appId);
     const plugin = runtime.getApp(appId);
     assert.equal(plugin.layoutEngine.getRelatedIds, undefined, `${appId} layout must not define imperative getRelatedIds`);
@@ -403,7 +405,7 @@ test('tree apps emit declarative record.relatedIds and avl/heap snapshots carry 
     }
   }
 
-  for (const appId of ['avl', 'avldictionary', 'heap']) {
+  for (const appId of ['avl', 'avlset', 'avldictionary', 'heap']) {
     const runtime = loadAppFromHtml(appId);
     const plugin = runtime.getApp(appId);
     assert.equal(plugin.layoutEngine.getCacheKey, undefined, `${appId} layout must not define imperative getCacheKey`);
@@ -675,13 +677,16 @@ test('all 20 apps disable invalid buttons with Disabled: tooltips when empty and
       case 'playlist': return d.playlist.EMPTY_PLAYLIST_STATE;
       case 'taskscheduler': return d.taskscheduler.EMPTY_STATE;
       case 'avl': return null;
+      case 'avlset': return null;
       case 'avldictionary': return null;
       case 'bst': return null;
       case 'heap': return [];
       case 'leftist': return d.leftist.makeLeftistState([], [], null);
       case 'maxiphobic': return d.maxiphobic.makeMaxiState([], [], null);
       case 'linearprobing': return new d.linearprobing.LinearProbingHashTable(11, 0.5).getSnapshotData();
+      case 'linearprobingdictionary': return new d.linearprobingdictionary.LinearProbingHashDictionary(11, 0.5).getSnapshotData();
       case 'separatechaining': return new d.separatechaining.SeparateChainingHashTable(5, 2).getSnapshotData();
+      case 'separatechaininggeneric': return new d.separatechaininggeneric.SeparateChainingHashTable(5, 2).getSnapshotData();
       case 'dft': return d.dft.createEmptyState('slides', 'A', 'B');
       case 'bft': return d.bft.createEmptyState('slides', 'A', 'B');
       case 'dijkstra': return d.dijkstra.createEmptyState('sample', 'a', 'e', false);
@@ -707,14 +712,17 @@ test('all 20 apps disable invalid buttons with Disabled: tooltips when empty and
     sortedlinkeddictionary: ['Delete', 'valueOf', 'isDefinedAt', 'minimum', 'maximum', 'Iterate', 'Clear'],
     playlist: ['Insert after', 'Insert before', 'Delete front', 'Delete song', 'Previous', 'Next', 'Playing song', 'Print', 'Sort', 'Delete all'],
     taskscheduler: ['First', 'Dequeue', 'Print', 'Run first', 'Clear'],
-    avl: ['Delete', 'Search', 'Clear'],
+    avl: ['Delete', 'Search', 'Min', 'Max', 'InOrder', 'Clear'],
+    avlset: ['Delete', 'Contains', 'Minimum', 'Maximum', 'Iterate', 'Clear'],
     avldictionary: ['delete', 'valueOf', 'isDefinedAt', 'minimum', 'maximum', 'Clear'],
     bst: ['Delete', 'Search', 'Min', 'Max', 'InOrder', 'Clear'],
     heap: ['Delete Min', 'Minimum', 'Array Mapping', 'Clear'],
     leftist: ['Delete Min', 'Minimum', 'Clear'],
     maxiphobic: ['Delete Min', 'Minimum', 'Clear'],
     linearprobing: ['Delete', 'Search', 'Clear'],
+    linearprobingdictionary: ['Delete', 'valueOf', 'isDefinedAt', 'Clear'],
     separatechaining: ['Delete', 'Search', 'Clear'],
+    separatechaininggeneric: ['Delete', 'Search', 'Clear'],
     dft: ['Path To', 'Reset'],
     bft: ['Path To', 'Reset'],
     dijkstra: ['Path To', 'Reset']

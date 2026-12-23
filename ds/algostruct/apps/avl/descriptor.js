@@ -25,6 +25,7 @@
         { id: 'delete', label: 'Deleting', swatchKind: 'dot', colorKey: 'DELETE' },
         { id: 'pivot', label: 'Pivot', swatchKind: 'dot', colorKey: 'PIVOT' },
         { id: 'child', label: 'Child', swatchKind: 'dot', colorKey: 'CHILD' },
+        { id: 'processed', label: 'In-Order Visited', swatchKind: 'dot', colorKey: 'PROCESSED' },
         { id: 'active-path', label: 'Active Path', swatchKind: 'line', colorKey: 'PATH_EDGE' },
         { id: 'unbalanced', label: 'Unbalanced Path', swatchKind: 'line', colorKey: 'UNBALANCED_EDGE', thick: true },
         { id: 'rot', label: 'Rotation', swatchKind: 'symbol', symbol: '↻', colorKey: 'RED' },
@@ -48,6 +49,8 @@
           { lead: 'Search(x):', text: 'Follows left/right branches along logarithmic height.', complexity: 'O(log n)' },
           { lead: 'Insert(x):', text: 'Performs BST insertion, updates ancestor heights, and restores balance with at most one single (LL/RR) or double (LR/RL) rotation.', complexity: 'O(log n)' },
           { lead: 'Delete(x):', text: 'Performs BST deletion (with in-order successor replacement for two-child nodes) and rebalances ancestors back to the root.', complexity: 'O(log n)' },
+          { lead: 'Min() / Max():', text: 'Follows leftmost or rightmost pointers along logarithmic height to the extreme element.', complexity: 'O(log n)' },
+          { lead: 'InOrder():', text: 'Iterates Left → Node → Right to yield all elements in sorted ascending order.', complexity: 'O(n)' },
           { lead: 'Rotation Presets / Clear():', text: 'Demonstrates canonical Right (LL), Left (RR), LR, RL, and deletion rotations (O(log n)), or resets root = null (O(1)).', complexity: 'O(log n) / O(1)' }
         ]
       },

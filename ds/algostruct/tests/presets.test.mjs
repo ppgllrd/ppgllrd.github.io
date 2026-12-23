@@ -167,9 +167,9 @@ function findButtonByLabels(toolbarEl, candidates) {
 
 const ANIMATED_BUILD_APPS = new Set([
   'heap', 'leftist', 'maxiphobic', 'skewheap', 'pairingheap',
-  'bst', 'avl', 'avldictionary', 'avlbag', 'rbtree', 'splaytree', 'treap',
+  'bst', 'avl', 'avlset', 'avldictionary', 'avlbag', 'rbtree', 'splaytree', 'treap',
   'twothreetree', 'bplustree', 'trie', 'patriciatrie', 'skiplist',
-  'separatechaining', 'linearprobing', 'linearprobingtombstones'
+  'separatechaining', 'separatechaininggeneric', 'linearprobing', 'linearprobingtombstones', 'linearprobingdictionary'
 ]);
 
 const GRAPH_TRAVERSAL_ONLY_APPS = new Set(['dft', 'bft']);
@@ -177,9 +177,9 @@ const RANDOMIZED_GRAPH_ALGO_APPS = new Set([
   'dijkstra', 'prim', 'kruskal', 'isforest', 'bicolor', 'findcycle'
 ]);
 
-test('all 59 apps provide a preset dropdown seeded from presets[0], step-by-step animated rebuilds, and __custom__ re-selection', () => {
+test('all 61 apps provide a preset dropdown seeded from presets[0], step-by-step animated rebuilds, and __custom__ re-selection', () => {
   const base = loadAlgoStruct([]);
-  assert.equal(base.CATALOG.length, 59, 'Expected 59 apps in AlgoStruct.CATALOG');
+  assert.equal(base.CATALOG.length, 61, 'Expected 61 apps in AlgoStruct.CATALOG');
 
   const prevDoc = globalThis.document;
   globalThis.document = {

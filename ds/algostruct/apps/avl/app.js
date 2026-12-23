@@ -131,6 +131,48 @@
         });
       };
 
+      const handleMin = () => {
+        if (engine.isBusy()) return;
+        const domainState = getState();
+        const tree = new avl.AVLTree(domainState);
+        const recorder = createAVLRecorder(tree.root);
+        const m = tree.findMin(recorder);
+        engine.runOperation(recorder.snapshots, {
+          nextState: tree.root,
+          instant,
+          recordHistory: false,
+          logText: m !== null ? `Min -> ${m}` : undefined
+        });
+      };
+
+      const handleMax = () => {
+        if (engine.isBusy()) return;
+        const domainState = getState();
+        const tree = new avl.AVLTree(domainState);
+        const recorder = createAVLRecorder(tree.root);
+        const m = tree.findMax(recorder);
+        engine.runOperation(recorder.snapshots, {
+          nextState: tree.root,
+          instant,
+          recordHistory: false,
+          logText: m !== null ? `Max -> ${m}` : undefined
+        });
+      };
+
+      const handleInOrder = () => {
+        if (engine.isBusy()) return;
+        const domainState = getState();
+        const tree = new avl.AVLTree(domainState);
+        const recorder = createAVLRecorder(tree.root);
+        const seq = tree.inOrderIterator(recorder);
+        engine.runOperation(recorder.snapshots, {
+          nextState: tree.root,
+          instant,
+          recordHistory: false,
+          logText: `InOrder -> [${seq.join(', ')}]`
+        });
+      };
+
       const runDemo = (setupValues, actionFn, setupMsg, logMsg) => {
         if (engine.isBusy()) return;
         const domainState = getState();
@@ -209,6 +251,24 @@
         color: 'sky',
         title: 'Search for a value in the AVL tree',
         onClick: handleSearch
+      });
+      const minBtn = ui.createBtn({
+        label: 'Min',
+        color: 'cyan',
+        title: 'Find minimum key by following left pointers',
+        onClick: handleMin
+      });
+      const maxBtn = ui.createBtn({
+        label: 'Max',
+        color: 'cyan',
+        title: 'Find maximum key by following right pointers',
+        onClick: handleMax
+      });
+      const inOrderBtn = ui.createBtn({
+        label: 'InOrder',
+        color: 'purple',
+        title: 'Animate In-Order iterator with sorted sequence ribbon',
+        onClick: handleInOrder
       });
       const demoLL = ui.createBtn({
         label: 'Right',
@@ -297,13 +357,17 @@
         onClick: handleClear
       });
 
-      const actionButtons = [insertBtn, deleteBtn, searchBtn, demoLL, demoLR, demoRR, demoRL, /* demoDel */ randomBtn, clearBtn];
+      const actionButtons = [insertBtn, deleteBtn, searchBtn, minBtn, maxBtn, inOrderBtn, demoLL, demoLR, demoRR, demoRL, /* demoDel */ randomBtn, clearBtn];
 
       const row = ui.el('div', { className: 'toolbar-row' }, [
         inputCtrl.wrapper,
         insertBtn,
         deleteBtn,
         searchBtn,
+        ui.createDivider(),
+        minBtn,
+        maxBtn,
+        inOrderBtn,
         ui.createDivider(),
         demoLL,
         demoLR,
@@ -334,6 +398,9 @@
           const emptyHint = 'Disabled: the tree is empty.';
           ui.setBtnAvailability(deleteBtn, isBusy, isEmpty, emptyHint);
           ui.setBtnAvailability(searchBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(minBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(maxBtn, isBusy, isEmpty, emptyHint);
+          ui.setBtnAvailability(inOrderBtn, isBusy, isEmpty, emptyHint);
           ui.setBtnAvailability(clearBtn, isBusy, isEmpty, 'Disabled: the tree is already empty.');
           undoBtn.disabled = isBusy || !canUndo;
         }

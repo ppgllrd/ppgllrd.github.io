@@ -238,7 +238,7 @@ test('chrome STRUCTURAL_META_KEYS preserves structural/graph-algorithm apps and 
     'heap', 'leftist', 'maxiphobic', 'skewheap', 'pairingheap',
     'bst', 'avl', 'avldictionary', 'avlbag', 'rbtree', 'treap', 'splaytree', 'twothreetree', 'bplustree',
     'trie', 'patriciatrie', 'skiplist',
-    'separatechaining', 'linearprobing', 'linearprobingtombstones',
+    'separatechaininggeneric', 'linearprobing', 'linearprobingtombstones', 'linearprobingdictionary',
     'undirectedgraph', 'directedgraph', 'weightedgraph', 'weighteddigraph', 'matrixcompactgraph', 'unionfind', 'bitset', 'unrolledlinkedlist'
   ];
   const expectedGraphAlgo = [

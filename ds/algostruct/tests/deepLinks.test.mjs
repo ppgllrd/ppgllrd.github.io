@@ -306,7 +306,7 @@ test('all catalog html pages load shared/js/core/deepLink.js before session.js',
     .readdirSync(ROOT_DIR)
     .filter(f => f.endsWith('.html') && f !== 'index.html')
     .sort();
-  assert.ok(htmlFiles.length >= 59, `Expected >= 59 app HTML pages, found ${htmlFiles.length}`);
+  assert.ok(htmlFiles.length >= 60, `Expected >= 60 app HTML pages, found ${htmlFiles.length}`);
   for (const file of htmlFiles) {
     const scripts = extractPageScripts(file);
     const dlIdx = scripts.indexOf('shared/js/core/deepLink.js');
@@ -641,3 +641,171 @@ test('every catalog app mounts scriptRecorder and serializes a valid share URL',
     }
   }
 });
+
+test('async animated script executes all operations (>2) without cancelling or duplicating recorded ops', async () => {
+  const ctx = mountFakeApp('separatechaining');
+  try {
+    const dl = ctx.AlgoStruct.core.deepLink;
+    const parsed = dl.parseDeepLink('?cap=7&alpha=1&empty=1&ops=ins:10,ins:24,del:10,ins:31,ins:45');
+    let domainState = ctx.getState();
+    let busy = false;
+    let queue = [];
+    let advancing = false;
+    let onDone = null;
+
+    const asyncSession = {
+      engineHandle: {
+        ...ctx.session.engineHandle,
+        isBusy: () => busy,
+        resetView(next) { domainState = next; },
+        runOperation(snaps, opts = {}) {
+          if (opts.nextState !== undefined) domainState = opts.nextState;
+          busy = true;
+          setTimeout(() => {
+            busy = false;
+            if (queue.length > 0 && !advancing) {
+              setTimeout(pump, 5);
+            } else if (queue.length === 0 && onDone) {
+              const cb = onDone;
+              onDone = null;
+              cb();
+            }
+          }, 5);
+        }
+      },
+      getSnapshot: () => ({ domainState, viewOpts: {}, speed: 1, stepMode: false, themeMode: 'light' }),
+      setSpeed() {},
+      setStepMode() {},
+      setAutoFit() {},
+      setThemeMode() {},
+      startScript(items, opts = {}) {
+        queue = items.slice();
+        onDone = opts.onComplete || null;
+        pump();
+      },
+      cancelScript() { queue = []; onDone = null; },
+      isScriptRunning: () => queue.length > 0,
+      isScriptDispatching: () => advancing
+    };
+
+    const toolbar = ctx.plugin.createToolbar({
+      engine: asyncSession.engineHandle,
+      getState: () => domainState
+    });
+    toolbar.update?.({ isBusy: false, canUndo: false, domainState });
+
+    let finishedResolve;
+    const finished = new Promise(r => { finishedResolve = r; });
+
+    function pump() {
+      if (advancing || queue.length === 0 || busy) return;
+      advancing = true;
+      try {
+        const item = queue.shift();
+        item.run();
+        if (queue.length === 0 && !busy) {
+          onDone?.();
+          finishedResolve();
+        }
+      } finally {
+        advancing = false;
+      }
+    }
+
+    const origStart = asyncSession.startScript;
+    asyncSession.startScript = (items, opts = {}) => {
+      const prevComplete = opts.onComplete;
+      origStart(items, {
+        ...opts,
+        onComplete: () => {
+          prevComplete?.();
+          finishedResolve();
+        }
+      });
+    };
+
+    const rec = dl.createScriptRecorder({
+      toolbarEl: toolbar.element,
+      session: asyncSession,
+      initialParsed: parsed
+    });
+
+    rec.withSuppressed(() =>
+      dl.runDeepLink(
+        {
+          appPlugin: ctx.plugin,
+          descriptor: ctx.plugin.descriptor,
+          toolbarEl: toolbar.element,
+          session: asyncSession
+        },
+        parsed
+      )
+    );
+
+    await finished;
+    const keys = domainState.table.flat().map(e => String(e.key)).sort();
+    assert.deepEqual(keys, ['24', '31', '45']);
+    assert.equal(rec.getState().ops.length, 5);
+    rec.destroy();
+  } finally {
+    ctx.cleanup();
+  }
+});
+
+test('avl executes Min, Max, and InOrder via UI and deep links', () => {
+  const ctx = mountFakeApp('avl');
+  try {
+    const dl = ctx.AlgoStruct.core.deepLink;
+    dl.runDeepLink(
+      {
+        appPlugin: ctx.plugin,
+        descriptor: ctx.plugin.descriptor,
+        toolbarEl: ctx.toolbarApi.element,
+        session: ctx.session
+      },
+      '?empty=1&instant=1&ops=ins:30,ins:10,ins:50,ins:20,min,max,inOrder'
+    );
+    const logs = ctx.getLogs();
+    assert.ok(logs.includes('Min -> 10'), `Expected Min -> 10 log, got ${JSON.stringify(logs)}`);
+    assert.ok(logs.includes('Max -> 50'), `Expected Max -> 50 log, got ${JSON.stringify(logs)}`);
+    assert.ok(logs.includes('InOrder -> [10, 20, 30, 50]'), `Expected InOrder log, got ${JSON.stringify(logs)}`);
+  } finally {
+    ctx.cleanup();
+  }
+});
+
+test('avlset exposes sorted set interface without two-set ops and runs operations & deep links', () => {
+  const ctx = mountFakeApp('avlset');
+  try {
+    const dl = ctx.AlgoStruct.core.deepLink;
+    const controls = dl.collectControls(ctx.toolbarApi.element);
+    const labels = new Set(controls.buttons.map(b => b.label));
+    for (const expected of ['Insert', 'Delete', 'Contains', 'Minimum', 'Maximum', 'Iterate', 'Empty', 'Clear', 'Random']) {
+      assert.ok(labels.has(expected), `avlset missing expected button ${expected}`);
+    }
+    for (const forbidden of ['Union', 'Intersection', 'Difference']) {
+      assert.equal(labels.has(forbidden), false, `avlset must not include two-set button ${forbidden}`);
+    }
+
+    dl.runDeepLink(
+      {
+        appPlugin: ctx.plugin,
+        descriptor: ctx.plugin.descriptor,
+        toolbarEl: ctx.toolbarApi.element,
+        session: ctx.session
+      },
+      '?empty=1&instant=1&ops=ins:30,ins:10,ins:10,ins:50,ins:20,contains:20,min,max,iter,del:10'
+    );
+    const stats = ctx.plugin.getStats(ctx.getState());
+    assert.equal(stats.rows[0].value, '{20, 30, 50}');
+    const logs = ctx.getLogs();
+    assert.ok(logs.includes('Update: 10'), `Expected duplicate insert Update: 10 log, got ${JSON.stringify(logs)}`);
+    assert.ok(logs.includes('Contains(20) -> true'));
+    assert.ok(logs.includes('Minimum -> 10'));
+    assert.ok(logs.includes('Maximum -> 50'));
+    assert.ok(logs.includes('Iterate -> {10, 20, 30, 50}'));
+  } finally {
+    ctx.cleanup();
+  }
+});
+

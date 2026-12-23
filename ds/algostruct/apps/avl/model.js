@@ -3,7 +3,7 @@
   const domains = (AlgoStruct.domains = AlgoStruct.domains || {});
   const avl = (domains.avl = domains.avl || {});
 
-  function emptyAVLMeta() {
+  function emptyAVLMeta(overrides = {}) {
     return {
       highlights: new Map(),
       pathIds: [],
@@ -12,7 +12,11 @@
       activeNull: null,
       rotation: null,
       arrows: [],
-      transfer: null
+      transfer: null,
+      processedIds: [],
+      sequence: [],
+      sequenceHighlightLast: true,
+      ...overrides
     };
   }
 
@@ -100,16 +104,17 @@
       opts.highlights instanceof Map
         ? new Map(opts.highlights)
         : new Map(opts.highlights || []);
-      return {
-        ...emptyAVLMeta(),
-        ...opts,
-
-        pathIds: [...(opts.pathIds || [])],
-        unbalancedPathIds: [...(opts.unbalancedPathIds || [])],
-        arrows: [...(opts.arrows || [])],
-
-        highlights
-      };
+    return {
+      ...emptyAVLMeta(),
+      ...opts,
+      pathIds: [...(opts.pathIds || [])],
+      unbalancedPathIds: [...(opts.unbalancedPathIds || [])],
+      arrows: [...(opts.arrows || [])],
+      processedIds: [...(opts.processedIds || [])],
+      sequence: [...(opts.sequence || [])],
+      sequenceHighlightLast: opts.sequenceHighlightLast !== false,
+      highlights
+    };
   }
 
   class AVLTree {
@@ -620,6 +625,136 @@
         text: found ? `Found ${value}. Ready.` : `Value ${value} not found.`
       });
       return found;
+    }
+
+    emitStep(recorder, highlights, pathIds, text, opts = {}) {
+      const processedIds = opts.processedIds || [];
+      const sequence = opts.sequence || [];
+      recorder.emit(this.root, {
+        text,
+        pause: opts.pause ?? true,
+        meta: makeMeta({
+          highlights,
+          pathIds,
+          processedIds,
+          sequence,
+          sequenceHighlightLast: opts.sequenceHighlightLast !== false
+        })
+      });
+    }
+
+    findMin(recorder) {
+      let cur = this.root;
+      const pathIds = [];
+      if (!cur) {
+        this.emitStep(recorder, new Map(), [], 'Tree is empty; no minimum.');
+        this.emitStep(recorder, new Map(), [], 'Ready.', { pause: false });
+        return null;
+      }
+
+      while (cur.left) {
+        pathIds.push(cur.id);
+        this.emitStep(
+          recorder,
+          new Map([[cur.id, 'VISIT']]),
+          pathIds,
+          `Node ${cur.value} has left child -> moving left`
+        );
+        cur = cur.left;
+      }
+      pathIds.push(cur.id);
+      this.emitStep(
+        recorder,
+        new Map([[cur.id, 'FOUND']]),
+        pathIds,
+        `Minimum element is ${cur.value}`
+      );
+      this.emitStep(recorder, new Map(), [], `Minimum is ${cur.value}. Ready.`, { pause: false });
+      return cur.value;
+    }
+
+    findMax(recorder) {
+      let cur = this.root;
+      const pathIds = [];
+      if (!cur) {
+        this.emitStep(recorder, new Map(), [], 'Tree is empty; no maximum.');
+        this.emitStep(recorder, new Map(), [], 'Ready.', { pause: false });
+        return null;
+      }
+
+      while (cur.right) {
+        pathIds.push(cur.id);
+        this.emitStep(
+          recorder,
+          new Map([[cur.id, 'VISIT']]),
+          pathIds,
+          `Node ${cur.value} has right child -> moving right`
+        );
+        cur = cur.right;
+      }
+      pathIds.push(cur.id);
+      this.emitStep(
+        recorder,
+        new Map([[cur.id, 'FOUND']]),
+        pathIds,
+        `Maximum element is ${cur.value}`
+      );
+      this.emitStep(recorder, new Map(), [], `Maximum is ${cur.value}. Ready.`, { pause: false });
+      return cur.value;
+    }
+
+    inOrderTraversal(recorder) {
+      if (!this.root) {
+        this.emitStep(recorder, new Map(), [], 'Tree is empty; in-order sequence is []');
+        this.emitStep(recorder, new Map(), [], 'Ready.', { pause: false });
+        return [];
+      }
+
+      const processedIds = [];
+      const sequence = [];
+      const stackIds = [];
+
+      const visit = node => {
+        if (!node) return;
+        stackIds.push(node.id);
+        this.emitStep(
+          recorder,
+          new Map([[node.id, 'VISIT']]),
+          stackIds,
+          `Descending left subtree of ${node.value}`,
+          { processedIds, sequence }
+        );
+
+        if (node.left) visit(node.left);
+
+        processedIds.push(node.id);
+        sequence.push(node.value);
+        this.emitStep(
+          recorder,
+          new Map([[node.id, 'PROCESSED']]),
+          stackIds,
+          `Visited ${node.value} -> In-Order: [${sequence.join(', ')}]`,
+          { processedIds, sequence }
+        );
+
+        if (node.right) visit(node.right);
+        stackIds.pop();
+      };
+
+      visit(this.root);
+      this.emitStep(
+        recorder,
+        new Map(),
+        [],
+        `In-Order iterator complete: [${sequence.join(', ')}]`,
+        { processedIds, sequence, sequenceHighlightLast: false, pause: true }
+      );
+      this.emitStep(recorder, new Map(), [], 'Ready.', { processedIds: [], sequence: [], pause: false });
+      return sequence;
+    }
+
+    inOrderIterator(recorder) {
+      return this.inOrderTraversal(recorder);
     }
   }
 

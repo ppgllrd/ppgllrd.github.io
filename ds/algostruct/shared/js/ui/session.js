@@ -138,7 +138,15 @@
       scriptQueue = [];
       scriptOnComplete = null;
       scriptInstant = false;
-      if (typeof cb === 'function') cb();
+      if (typeof cb === 'function') {
+        const prevAdvancing = scriptAdvancing;
+        scriptAdvancing = true;
+        try {
+          cb();
+        } finally {
+          scriptAdvancing = prevAdvancing;
+        }
+      }
     };
 
     const cancelScript = () => {
@@ -364,6 +372,7 @@
       },
       cancelScript,
       isScriptRunning: () => scriptQueue.length > 0 || Boolean(scriptTimer),
+      isScriptDispatching: () => scriptAdvancing,
       destroy: () => {
         cancelScript();
         engine.destroy();
