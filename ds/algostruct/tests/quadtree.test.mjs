@@ -558,3 +558,100 @@ test('Quadtree draws struct arrows above node boxes, backs NW/NE/SW/SE labels wi
   assert.deepEqual(lastRun.snaps[0].meta.selectedPointIds, []);
 });
 
+test('Quadtree smoothly interpolates new nodes (fade-in, scale, glide from parent) on subdivide and merge in both views', () => {
+  const runtime = loadQuadtree();
+  const plugin = runtime.getApp('quadtree');
+  const qt = runtime.domains.quadtree;
+  const theme = runtime.core.CORE_THEMES.light;
+
+  const model = new qt.QuadtreeModel(1);
+  const rec = makeRecorder(model.getState(), qt);
+  model.insert(20, 22, rec);
+  const preSplitIdx = rec.snaps.length;
+  model.insert(80, 78, rec);
+
+  // Locate the split transition: snapA has undivided root, snapB has 4 new children
+  const splitIdx = rec.snaps.findIndex((s, i) => i > preSplitIdx && s.state.root.divided && !rec.snaps[i - 1].state.root.divided);
+  assert.ok(splitIdx > 0, 'Expected subdivision transition snapshot');
+  const snapA = rec.snaps[splitIdx - 1];
+  const snapB = rec.snaps[splitIdx];
+  const nwId = snapB.state.root.children.nw.id;
+  const pt1Id = snapB.state.root.children.nw.points[0].id;
+
+  // Dual view interpolation
+  const dualOpts = { showLabels: true, showNulls: true, structView: false };
+  const dualResA = plugin.layoutEngine.resolve(snapA, dualOpts);
+  const dualResB = plugin.layoutEngine.resolve(snapB, dualOpts);
+  const endDual = plugin.sceneCompiler.compile({
+    snapA: { ...snapB, resolved: dualResB },
+    snapB: null,
+    t: 1,
+    rawMorphProgress: 1,
+    playbackState: 'IDLE',
+    theme,
+    viewOpts: dualOpts
+  });
+  const endChild = endDual.records.find(r => r.id === `qt:node:${nwId}`);
+  const endRoot = endDual.records.find(r => r.id === 'qt:node:1');
+
+  const midDual = plugin.sceneCompiler.compile({
+    snapA: { ...snapA, resolved: dualResA },
+    snapB: { ...snapB, resolved: dualResB },
+    t: 0.4,
+    rawMorphProgress: 0.4,
+    playbackState: 'MORPH',
+    theme,
+    viewOpts: dualOpts
+  });
+  const midChild = midDual.records.find(r => r.id === `qt:node:${nwId}`);
+  assert.ok(midChild, 'New child must exist during morph');
+  assert.ok(midChild.alpha > 0 && midChild.alpha < 1, `Expected fade-in alpha (got ${midChild.alpha})`);
+  assert.ok(midChild.scale > 0.3 && midChild.scale < 1, `Expected scale-up (got ${midChild.scale})`);
+  assert.ok(midChild.y > endRoot.y && midChild.y < endChild.y, 'Child should glide smoothly downward from parent');
+  const midEdge = midDual.connectors.find(c => c.id === `qt:edge:1:${nwId}`);
+  assert.ok(midEdge && midEdge.alpha > 0 && midEdge.alpha < 1, 'New child edge must fade in smoothly');
+
+  // Implementation (structView) interpolation: child struct fades/glides and redistributed point box glides smoothly
+  const structOpts = { showLabels: true, showNulls: true, structView: true };
+  const stResA = plugin.layoutEngine.resolve(snapA, structOpts);
+  const stResB = plugin.layoutEngine.resolve(snapB, structOpts);
+  const startStruct = plugin.sceneCompiler.compile({
+    snapA: { ...snapA, resolved: stResA },
+    snapB: null,
+    t: 1,
+    rawMorphProgress: 1,
+    playbackState: 'IDLE',
+    theme,
+    viewOpts: structOpts
+  });
+  const endStruct = plugin.sceneCompiler.compile({
+    snapA: { ...snapB, resolved: stResB },
+    snapB: null,
+    t: 1,
+    rawMorphProgress: 1,
+    playbackState: 'IDLE',
+    theme,
+    viewOpts: structOpts
+  });
+  const midStruct = plugin.sceneCompiler.compile({
+    snapA: { ...snapA, resolved: stResA },
+    snapB: { ...snapB, resolved: stResB },
+    t: 0.4,
+    rawMorphProgress: 0.4,
+    playbackState: 'MORPH',
+    theme,
+    viewOpts: structOpts
+  });
+  const midStructChild = midStruct.records.find(r => r.id === `qt:struct:${nwId}`);
+  const endStructChild = endStruct.records.find(r => r.id === `qt:struct:${nwId}`);
+  assert.ok(midStructChild.alpha > 0 && midStructChild.alpha < 1, 'New struct node must fade in smoothly');
+  assert.ok(midStructChild.scale > 0.3 && midStructChild.scale < 1, 'New struct node must scale smoothly');
+  assert.ok(midStructChild.y < endStructChild.y, 'New struct node must glide downward from parent');
+
+  const startPtBox = startStruct.records.find(r => r.id === `qt:struct:pt:${pt1Id}`);
+  const midPtBox = midStruct.records.find(r => r.id === `qt:struct:pt:${pt1Id}`);
+  const endPtBox = endStruct.records.find(r => r.id === `qt:struct:pt:${pt1Id}`);
+  assert.ok(midPtBox.y > startPtBox.y && midPtBox.y < endPtBox.y, 'Redistributed point box must glide smoothly to new child leaf');
+});
+
+

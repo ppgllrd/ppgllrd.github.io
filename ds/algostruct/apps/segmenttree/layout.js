@@ -11,7 +11,7 @@
     nodeH: 42,
     nodeRadius: 9,
     leafStepX: 82,
-    levelH: 94,
+    levelH: 104,
     topY: 48,
     cellSize: 54,
     cellGap: 6,

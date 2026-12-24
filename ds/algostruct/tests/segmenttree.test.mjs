@@ -131,6 +131,19 @@ test('SegmentTree scene compiler renders borderless nodes, [l, r] labels, option
           assert.equal(pill.stroke, pill.fill, 'Result pill should be borderless');
           sawResultPill = true;
         }
+
+        const rootNode = nodeRecs.find(r => r.id === 'st:node:1');
+        const rootRange = scene.overlays.find(ov => ov.id === 'st:range:1');
+        assert.equal(rootRange?.kind, 'pill', 'Range label must use pill background');
+        assert.equal(rootRange?.fill, theme.BADGE_BG, 'Range pill must use theme.BADGE_BG');
+        const rootEdges = scene.connectors.filter(c => c.id.startsWith('st:edge:1:'));
+        for (const edge of rootEdges) {
+          assert.ok(
+            edge.y1 >= rootRange.y + rootRange.h / 2 - 1,
+            'Child edges must start at or below the [l, r] pill bottom so arcs never mix with the label'
+          );
+          assert.ok(edge.y1 > rootNode.y + rootNode.h, 'Child edges must originate below the node box and pill');
+        }
       }
     }
   }

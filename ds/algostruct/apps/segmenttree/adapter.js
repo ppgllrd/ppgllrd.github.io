@@ -102,7 +102,7 @@
               id: `st:edge:${nd.idx}:${childIdx}`,
               route: 'straight',
               x1: nd.x,
-              y1: nd.y + M.nodeH / 2,
+              y1: nd.y + M.nodeH / 2 + 19,
               x2: ch.x,
               y2: ch.y - M.nodeH / 2,
               color: isHot ? theme.PATH_EDGE : isDisjoint ? theme.INACTIVE_EDGE : theme.PTR_BLUE,
@@ -190,20 +190,23 @@
           }
         });
 
-        // Range label [l, r] directly below the node
-        canvas.addOverlay(
-          vp.textLabel({
-            id: `st:range:${nd.idx}`,
-            x: nd.x,
-            y: nd.y + M.nodeH / 2 + 12,
-            text: rangeText,
-            font: `700 10px ${S.fonts.codeFamily}`,
-            align: 'center',
-            baseline: 'middle',
-            color: role === 'covered' ? theme.POSITIVE_LABEL : theme.TEXT_MUTED,
-            alpha
-          })
-        );
+        // Range label [l, r] in an opaque badge directly below the node so child arcs never overlap it
+        canvas.addOverlay({
+          id: `st:range:${nd.idx}`,
+          kind: 'pill',
+          x: nd.x,
+          y: nd.y + M.nodeH / 2 + 11,
+          h: 16,
+          padX: 6,
+          radius: 4,
+          fill: theme.BADGE_BG,
+          stroke: theme.BADGE_BG,
+          lineWidth: 1,
+          text: rangeText,
+          textColor: role === 'covered' ? theme.POSITIVE_LABEL : theme.TEXT_MUTED,
+          font: `700 10px ${S.fonts.codeFamily}`,
+          alpha
+        });
 
         // Optional 1-based backing array index p badge
         if (showIndices) {
